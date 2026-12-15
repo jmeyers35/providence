@@ -18,7 +18,8 @@ export function chapters(events, opening, closing, lookup) {
     add('town', e.site, e.other)
     add('realm', e.realm, e.to, e.partner)
     if (e.type === 'birth' || e.type === 'schism') faiths.set(e.faith, e.id)
-    for (const name of [e.faith, e.previous, e.credit]) if (name) add('faith', faiths.get(name) ?? name)
+    for (const name of [e.faith, e.previous, e.credit, e.predecessor])
+      if (name) add('faith', faiths.get(name) ?? name)
     add('god', gods[e.god]?.uid, gods[e.peer]?.uid)
     const succession = e.type === 'crown' || e.type === 'dynasty'
     for (const id of [e.person, succession ? rulers.get(e.realm) : null]) {
@@ -41,6 +42,8 @@ const stakes = {
   reform: 7,
   dynasty: 6,
   miracle: 6,
+  evidence: 4,
+  ambition: 3,
   deceit: 6,
   command: 6,
   divine: 5,
@@ -54,6 +57,10 @@ const stakes = {
   famine: 3,
   letter: 3,
   plague: 3,
+}
+function importance(e) {
+  if (e.type === 'ambition' && e.kind === 'miracle') return 7
+  return stakes[e.type] ?? (e.kind === 'default' ? 4 : 1)
 }
 const signature = (e) => [e.type, e.kind, e.site, e.god, e.to, e.faith].join('/')
 
@@ -71,10 +78,7 @@ export function headlines(records, interests = new Set()) {
   const ranked = []
   for (const [story, events] of stories) {
     const score = (e) =>
-      (stakes[e.type] ?? (e.kind === 'default' ? 4 : 1)) +
-      (effects.get(e.id) ?? 0) +
-      (e.cause ? 1 : 0) +
-      2 / counts.get(signature(e))
+      importance(e) + (effects.get(e.id) ?? 0) + (e.cause ? 1 : 0) + 2 / counts.get(signature(e))
     const lead = events.reduce((a, b) => (score(a) > score(b) ? a : b))
     const personal = events.some((e) => e.tags.some((t) => interests.has(t)))
     if (score(lead) >= 6 || personal)

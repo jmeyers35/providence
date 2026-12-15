@@ -10,6 +10,8 @@ The [Atlas](http://127.0.0.1:8791/) is the landing page. Choose **Find** or pres
 
 Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for prayers, rivalries and the next Oracle. Read about [the Oracle and mortality trials](docs/oracle.md).
 
+A god’s portrait tracks [sanctuary vows](docs/ambitions.md) and what the god gave up to answer a prayer. Open **Temple inquiries** to see which [witnesses](docs/knowledge.md) the court believed. **What the Oracle sees** shows the last 24 years of need. Open **Relics** to trace [a vacant seat](docs/succession.md) from the death of one god to a rival’s challenge.
+
 In the Pantheon, choose a god and open **Private letters**. A request for rain can bring two gods together against a stronger rival. Open a promise to trace [the bargain and its consequences](docs/voices.md#promises-of-rain).
 
 Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy, follow grain loans and compare winters. [See how to read the charts](docs/ledger.md) and [the five experimental scenarios](docs/markets-measured.md).

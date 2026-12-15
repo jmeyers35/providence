@@ -199,7 +199,7 @@ export function temple(w: World, t: Town) {
  ${parts.map(([k, n]) => link('rite:' + encodeURIComponent(k), `${glyph(k)}<span>${k}</span><strong>${pct(n)}</strong>`, 'faith-row compact')).join('')}
  <h4>${p.office} · Authority ${number(p.authority)}/100</h4>
  <h3>${p.name}</h3><p>Serving ${faith(p.faith)} since year ${p.since}.</p>
- ${c ? '<h4>Who sent the sign?</h4>' + entry(c, (w.gods[c.god]?.name ?? c.godName) + ' acted. ' + (c.disputed ? (c.forgery ? 'The false attribution was challenged against ' : 'The god disputed the attribution to ') + (c.original ?? c.rival) + '.' : c.priest + ' credited ' + c.credit + '.')) : ''}
+ ${c ? '<h4>Who sent the sign?</h4>' + entry(c, (w.gods[c.god]?.name ?? c.godName) + ' acted. ' + (c.disputed ? 'The shrine once credited ' + (c.original ?? c.rival) + '.' : c.priest + ' credited ' + c.credit + '.')) : ''}
  ${q ? '<h4>Prediction · ' + q.name + '</h4>' + entry(q, q.prediction) : ''}</section>`
 }
 export function rite(w: World, name: string) {

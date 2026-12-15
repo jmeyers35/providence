@@ -28,6 +28,8 @@ export function icon(key: string) {
 }
 
 const symbols: Record<string, string[]> = {
+  ambition: ['#eac48a', 'Divine ambition', paths.sun],
+  evidence: ['#99d6c1', 'Temple inquiry', paths.book],
   birth: ['#ffe09c', 'Divine birth', paths.sun],
   death: ['#bfaad3', 'Divine death', paths.moon],
   miracle: ['#ffd381', 'Divine gift', paths.sun],

@@ -104,6 +104,45 @@ function memorial(w: World) {
       .join('')}</details>`
 }
 
+function readings(w: World) {
+  const { pressure, vacancies } = w.oracle
+  if (!pressure || !Object.keys(pressure).length) return ''
+  const signs: Record<string, string> = {
+    Harvest: 'Hunger or drought',
+    Dominion: 'Fortifications',
+    Wisdom: 'Unfinished studies',
+    Tides: 'Busy trade',
+    Hearth: 'Plague',
+    Night: 'Scars of conquest',
+  }
+  return `<details class="readings"><summary>What the Oracle sees</summary>
+   <p>Years of need in the last 24. Vacant seats and surviving churches also weigh in the reading.</p>
+   ${Object.entries(pressure)
+     .sort((a, b) => b[1] - a[1])
+     .map(
+       ([domain, years]) =>
+         `<div class="sign"><span>${text(domain)}<small>${signs[domain]}${vacancies[domain] ? ' · Vacant · ' + faith(vacancies[domain]) : ''}</small></span>
+     <span class="life-track"><span style="width:${(100 * years) / 24}%;background:${regalia[domain][0]}"></span></span>${years}</div>`,
+     )
+     .join('')}</details>`
+}
+
+function relics(w: World) {
+  return details(
+    'Relics',
+    Object.values(w.faiths)
+      .filter((f) => f.relic)
+      .sort((a, b) => b.relic.year - a.relic.year)
+      .map(({ name, relic: r }) =>
+        link(
+          'rite:' + encodeURIComponent(name),
+          `<span><small>Year ${r.year} · ${text(r.domain)} · ${r.claimant ? 'Disputed' : r.successor ? 'Claimed' : 'Unclaimed'}</small>${text(name)} · ${text(r.name)}</span>${icon('next')}`,
+          'testimony',
+        ),
+      ),
+  )
+}
+
 export function heaven(w: World) {
   if (!w.oracle) return ''
   const gods = w.gods.filter((g) => !g.died)
@@ -117,6 +156,7 @@ export function heaven(w: World) {
     <img alt="" src="eye.svg"/>
     <div><small>The Oracle</small><strong>${next}</strong></div>
    </div>
+   ${readings(w)}
    ${gods.length ? gods.map(celestial).join('') : '<p class="empty">No living gods remain. The Oracle will seek a new voice.</p>'}
    ${
      oracle.length
@@ -129,6 +169,14 @@ export function heaven(w: World) {
        : ''
    }
    ${memorial(w)}
+   ${relics(w)}
+   ${details(
+     'Temple inquiries',
+     w.towns
+       .filter((t) => t.evidence)
+       .sort((a, b) => b.evidence.id - a.evidence.id)
+       .map((t) => finding(t)),
+   )}
    ${appeals(prayers)}
   </section>`
 }
@@ -146,6 +194,25 @@ const pactLabel: Record<Correspondence['pact'], string> = {
   refused: 'Rain refused',
   kept: 'Promise kept',
   broken: 'Promise broken',
+}
+
+function ambition(g: God) {
+  const a = g.ambition
+  if (!a) return ''
+  const labels: Record<string, string> = {
+    miracle: 'Sanctuary raised',
+    setback: 'Setback',
+    abandon: 'Change of plans',
+    milestone: 'Vow kept',
+    wait: 'Saving power',
+  }
+  const history = [...g.milestones].reverse().map((m) => entry(m, m.text, labels[m.kind]))
+  const goal = g.died
+    ? ''
+    : `<h4>Ambition since year ${a.since}</h4><p>${text(a.aim)}</p>
+    <div class="pledge">${Array.from({ length: a.target }, (_, i) => `<i aria-hidden="true" class="${i < a.progress ? 'kept' : ''}"></i>`).join('')}
+    ${a.progress} of ${a.target} vows · Requires 7 power</div>`
+  return `<section class="ambition">${goal}${history[0] ?? ''}${details('Earlier milestones', history.slice(1))}</section>`
 }
 
 export function divinity(w: World, g: God) {
@@ -172,6 +239,7 @@ export function divinity(w: World, g: God) {
     </div>
    </div>
    ${g.died ? '<p>Died in year ' + g.died + '.</p>' : `<p class="divine-power">Power ${g.power} of 7 · Regains ${recovery(w, g)} after acting</p>`}
+   ${ambition(g)}
    ${g.warning && g.vitality <= 25 ? entry(g.warning, 'The first warning of decline') : ''}
    ${w.faiths[g.name] ? '<p>Patron of ' + faith(g.name) + ' and its branches.</p>' : ''}
    <h4>Divine gift · ${text(g.signature)}</h4>
@@ -193,6 +261,10 @@ const agendas: Record<string, string> = {
   court: 'Court influence',
   missions: 'Missions',
 }
+function finding(t: Town) {
+  return entry(t.evidence, t.evidence.title, 'Evidence ' + t.evidence.status)
+}
+
 export function sanctuary(w: World, t: Town) {
   const m = t.temple
   if (!m) return ''
@@ -204,6 +276,7 @@ export function sanctuary(w: World, t: Town) {
   <p>Priority · ${text(agendas[m.agenda] ?? m.agenda)}</p>
   ${m.prayer ? '<h4>Prayer until year ' + m.prayer.until + '</h4>' + appeal(t, 'prayer') : ''}
   ${m.law ? '<h4>Commandment until year ' + m.law.until + '</h4>' + appeal(t, 'law') : ''}
+  ${t.evidence ? '<h4>Temple inquiry</h4>' + finding(t) : ''}
   ${m.last ? entry(m.last, m.last.text) : ''}
   ${t.claim?.forgery ? entry(t.claim.forgery, 'Read the false claim to the sign at ' + t.name) : ''}</section>`
 }
@@ -215,9 +288,19 @@ export function church(w: World, name: string) {
     .sort((a, b) => b.temple.treasury - a.temple.treasury)
   const f = w.faiths[name]
   const patron = f?.lostPatron ?? (w.gods[f?.patron]?.died ? w.gods[f.patron].name : null)
-  const legacy = patron
-    ? '<h4>Faith of a departed god</h4><p>The rites of ' + text(patron) + ' outlived their patron.</p>'
+  const r = f?.relic
+  const relic = r
+    ? `<section class="relic"><h4>Relic of ${text(r.domain)} · ${text(r.name)}</h4>
+    <p>Kept at ${town(w.towns[r.site])}. ${r.successor ? text(r.successor) + ' claimed the relic.' : 'The seat is vacant.'}
+    ${r.claimant ? text(r.claimant) + ' disputed the claim.' : ''}</p>
+    ${entry(r, 'The death of ' + name)}
+    ${r.birth ? entry(r.birth, 'The birth of ' + r.successor) : ''}</section>`
     : ''
+  const legacy =
+    relic ||
+    (patron
+      ? '<h4>Faith of a departed god</h4><p>The rites of ' + text(patron) + ' outlived their patron.</p>'
+      : '')
   if (!seats.length) return legacy
   const silver = seats.reduce((total, t) => total + t.temple.treasury, 0)
   return `<section class="parishes">${legacy}<h4>Temple treasuries · ${count(silver)} silver</h4>

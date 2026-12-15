@@ -107,6 +107,57 @@ try {
     await page.waitForSelector('[data-do="watch:' + outcome.actionId + '"]')
     console.log('Traced', outcome.title)
   }
+  const milestone =
+    records.find((e) => e.type === 'ambition' && e.kind === 'miracle') ??
+    records.find((e) => e.type === 'ambition')
+  const finding =
+    records.find((e) => e.type === 'evidence' && e.kind === 'accepted' && e.text.includes('Trust')) ??
+    records.find((e) => e.type === 'evidence')
+  const succession = records.find((e) => e.type === 'birth' && e.predecessor && e.claimant)
+  for (const [width, height] of [
+    [1440, 950],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const open = async (e) => {
+      await visit(e.year, e.id)
+      if (width < 760 && (await page.locator('.expand[aria-label="Expand panel"]').count()))
+        await click('.expand')
+    }
+    const trace = async (section, e, name) => {
+      const link = page.locator(section + ' [data-do="visit:' + e.year + ',' + e.id + '"]')
+      await link.scrollIntoViewIfNeeded()
+      await shot(name + '-' + width)
+      await link.click()
+      await page.waitForSelector('[data-do="watch:' + e.id + '"]')
+      assert.ok((await page.locator('#panel').innerText()).includes(e.title))
+      console.log('Traced', e.title, width)
+    }
+    if (milestone) {
+      await open(milestone)
+      await cmd('god:' + milestone.god)
+      await trace('.ambition', milestone, 'ambition')
+    }
+    if (finding) {
+      await open(finding)
+      await cmd('town:' + finding.site)
+      await trace('.sanctuary', finding, 'inquiry')
+      await shot('evidence-' + width)
+    }
+    if (succession) {
+      await open(succession)
+      await cmd('rite:' + encodeURIComponent(succession.predecessor))
+      assert.ok((await page.locator('.relic').innerText()).includes(succession.claimant))
+      await trace('.relic', succession, 'succession')
+      await cmd('rite:' + encodeURIComponent(succession.predecessor))
+      await cmd('visit:' + succession.causeYear + ',' + succession.cause)
+      await page.waitForSelector('[data-do="watch:' + succession.cause + '"]')
+      await cmd('gods')
+      await click('.readings summary')
+      assert.ok((await page.locator('.readings').innerText()).includes(succession.predecessor))
+      await shot('oracle-' + width)
+    }
+  }
   assert.deepEqual(errors, [])
   console.log('Passed live, legacy links, birth, shrine, ledger, mobile and historic traversal')
 } finally {

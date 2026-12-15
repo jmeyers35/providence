@@ -53,6 +53,8 @@ const groups: Record<string, string[]> = {
     'pact',
     'dispute',
     'miracle',
+    'ambition',
+    'evidence',
     'birth',
     'death',
     'fading',
@@ -62,11 +64,11 @@ const groups: Record<string, string[]> = {
     'prayer',
     'command',
   ],
-  'Prayers and temples': ['prayer', 'command', 'church', 'prophecy', 'schism'],
+  'Prayers and temples': ['prayer', 'command', 'church', 'evidence', 'prophecy', 'schism'],
   Markets: ['market', 'trade', 'famine', 'drought', 'invention'],
   Livelihoods: ['market', 'migration', 'trade', 'invention'],
   Calamities: ['plague', 'drought', 'famine'],
-  Belief: ['divine', 'faith', 'prophecy', 'dispute', 'schism'],
+  Belief: ['divine', 'evidence', 'faith', 'prophecy', 'dispute', 'schism'],
 }
 let playId = 0,
   sessionHintSeen = false
@@ -426,6 +428,7 @@ function detail(id: number) {
  ${e.actionId ? action('visit:' + e.year + ',' + e.actionId, 'See the decision') : ''}
  ${world.economy && e.year >= world.economy.since && ['market', 'trade', 'famine', 'drought', 'prophecy', 'alliance', 'dispute'].includes(e.type) ? action('ledger:' + e.site + ',' + e.year, icon('ledger') + 'Ledger') : ''}
  ${world.people?.[e.person] ? action('person:' + e.person, world.people[e.person].name) : ''}
+ ${e.predecessor && world.faiths?.[e.predecessor] ? action('rite:' + encodeURIComponent(e.predecessor), 'Relic of ' + escape(e.predecessor)) : ''}
  ${e.faith && world.faiths?.[e.faith] ? action('rite:' + encodeURIComponent(e.faith), e.faith) : ''}
  ${e.to != null ? action('realm:' + e.to, world.realms[e.to].name) : ''}
  ${e.god != null ? ((world.gods[e.god]?.born ?? 0) > e.year ? action('visit:' + e.year + ',' + e.id, 'Visit this year') : action('god:' + e.god, world.gods[e.god].name)) : ''}</div></div>` +
