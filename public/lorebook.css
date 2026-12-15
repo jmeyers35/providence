@@ -128,8 +128,7 @@ section {
   margin: auto;
 }
 .years,
-h1,
-.byline {
+h1 {
   text-align: center;
   text-wrap: balance;
 }
@@ -144,12 +143,7 @@ h1 {
     600 clamp(26px, 5vw, 40px)/1.1 'EB Garamond',
     Georgia,
     serif;
-  margin: 8px 0;
-}
-.byline {
-  color: #615443;
-  font-size: 13px;
-  margin-bottom: 26px;
+  margin: 8px 0 26px;
 }
 p {
   font:

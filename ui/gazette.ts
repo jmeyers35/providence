@@ -108,7 +108,7 @@ function news(e: Chapter, article?: Article, events: Chapter[] = []) {
       e.speech && e.speaker
         ? `<p><b>${esc(e.speaker)} said</b> “${esc(e.speech)}” ${visit(e, '#' + e.id)}</p>`
         : ''
-    return `<div class="article-copy"><small><span title="Written by Inkling from the Gazette archives">By ${penName}</span> · ${visit(e, 'Source #' + e.id)}</small>
+    return `<div class="article-copy"><small>By ${penName} · ${visit(e, 'Source #' + e.id)}</small>
       <p>${lines.join(' ')}</p>${quote}</div>`
   }
   const quote = e.speech && e.speaker && e.text.startsWith('“' + e.speech + '”')

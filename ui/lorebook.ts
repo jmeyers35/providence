@@ -3,7 +3,7 @@ import { menu } from './desktop.js'
 type Entry = { since: number; until: number; title: string }
 type Book = {
   contents: Entry[]
-  chapter: (Entry & { author: 'Inkling'; paragraphs: { text: string; events: number[] }[] }) | null
+  chapter: (Entry & { paragraphs: { text: string; events: number[] }[] }) | null
   sources: { id: number; year: number; title: string }[]
 }
 
@@ -45,7 +45,6 @@ function render({ chapter, contents: entries, sources }: Book) {
   article.querySelector('section').innerHTML = `
     <div class="years">${years(chapter)}</div>
     <h1>${esc(chapter.title)}</h1>
-    <div class="byline">Written by ${esc(chapter.author)} (AI) from the Chronicle</div>
     ${paragraphs.join('')}
     <details><summary>Chronicle sources</summary><ol>${notes.join('')}</ol></details>
     <footer>
