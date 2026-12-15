@@ -28,6 +28,21 @@ PORT=8792 PROVIDENCE_DB=data/trial.sqlite YEAR_MS=1000 node server.js
 
 ## Cloudflare
 
+### Continuous deployment
+
+[GitHub Actions](https://github.com/jmeyers35/providence/actions/workflows/deploy.yml) checks pull requests to `main` and deploys pushes to `main`. The [workflow](../.github/workflows/deploy.yml) uses Node 24 and the committed `public/world.wasm`. Rebuild and commit it with any Rust changes. Installation skips dependency scripts. The test and deploy scripts each compile the UI.
+
+Tests, the morning simulation, recorded Inkling decisions and a Wrangler dry run must all pass. Production runs serialize and check the current tip of `main` before publishing. To retry, choose **Run workflow** on `main`. After publication, `node verify-hosted.js` checks the public archive against local replay. If that check fails, the release may already be live. Inspect the run and the [recovery notes](#recovery) before shipping a fix. There is no automated rollback.
+
+For setup or rotation, restrict the GitHub `production` environment to the `main` branch and set these environment secrets:
+
+- `CLOUDFLARE_ACCOUNT_ID` holds the account ID for the public Worker.
+- `CLOUDFLARE_API_TOKEN` holds a dedicated [account token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/) with [Workers Editor](https://developers.cloudflare.com/workers/authorization/workers/) scoped to the existing `providence-atlas` Worker.
+
+Only the publish step receives these credentials. Keep `PROV_TINKER_KEY` on the Worker. Leave `PROV_OPENING` and `YEAR_MS` unset for continuous deployment.
+
+### Local preview and manual deployment
+
 Use a clean checkout and the Workers Free plan. The Worker serves files in `public/` directly. Only the four API paths address the SQLite Durable Object named `providence`.
 
 1. Run `npm ci`.
