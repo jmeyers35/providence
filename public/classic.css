@@ -1,0 +1,409 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --paper: #d8d7ca;
+  --ink: #151615;
+  --edge: inset 2px 2px #fffff5, inset -2px -2px #797a75;
+  --sunken: inset 2px 2px #626460, inset -2px -2px #fffff5;
+}
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 35px minmax(0, 1fr) 34px;
+  font:
+    bold 15px Geneva,
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: #23251c;
+  user-select: none;
+}
+canvas {
+  image-rendering: pixelated;
+  display: block;
+}
+button,
+select,
+a {
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  background: none;
+}
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 3px solid #f44;
+  outline-offset: -3px;
+}
+header,
+footer,
+.select,
+.city,
+.plot > div {
+  display: flex;
+  align-items: center;
+}
+header,
+footer {
+  background: var(--paper);
+  box-shadow: var(--edge);
+}
+header {
+  padding: 0 9px;
+  border-bottom: 2px solid #151515;
+  background: #f1f1e6;
+  gap: 2px;
+}
+header > * {
+  padding: 5px 11px;
+}
+#about {
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -0.45px;
+  font-size: 17px;
+}
+header a:hover,
+header button:hover,
+#inspect:hover {
+  background: #162778;
+  color: white;
+}
+#about canvas {
+  width: 24px;
+}
+#date {
+  margin-left: auto;
+  white-space: nowrap;
+}
+#date:before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  vertical-align: 1px;
+  background: #2dad42;
+  box-shadow: 0 0 0 1px black;
+  margin-right: 8px;
+}
+#date.offline:before {
+  background: #c55432;
+}
+main {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+#scene {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#scene:active {
+  cursor: grabbing;
+}
+section,
+dialog {
+  position: absolute;
+  width: 252px;
+  box-shadow:
+    var(--edge),
+    3px 4px #10182099;
+  border: 2px solid #161618;
+  padding: 4px;
+  background: var(--paper);
+}
+h2 {
+  margin: 0;
+  padding: 0 22px;
+  height: 25px;
+  background: #152d73;
+  position: relative;
+  cursor: move;
+  touch-action: none;
+  text-align: center;
+  font-size: 15px;
+  color: white;
+  line-height: 24px;
+}
+h2 button {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  background: var(--paper);
+  box-shadow: var(--edge);
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  color: #111;
+  line-height: 16px;
+}
+#tools {
+  top: 19px;
+  left: 18px;
+  width: 102px;
+}
+#tools h2 {
+  padding: 0;
+}
+.tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px 1px;
+  gap: 2px;
+}
+.tools > *,
+.select button,
+#inspect,
+footer button,
+dialog form button {
+  box-shadow: var(--edge);
+  border: 1px solid #393a35;
+  display: grid;
+  place-items: center;
+  height: 43px;
+  padding: 0;
+}
+.tools > *:hover,
+.select button:hover,
+footer button:hover {
+  background: #f4edcf;
+}
+.tools > *:active,
+.select button:active,
+footer button:active {
+  box-shadow: var(--sunken);
+}
+.tools canvas {
+  width: 32px;
+}
+.scale {
+  text-align: center;
+  font: bold 14px monospace;
+  background: #282c29;
+  color: #bbfe80;
+  box-shadow: var(--sunken);
+  padding: 5px;
+}
+#world {
+  top: 19px;
+  right: 18px;
+}
+#mini {
+  width: 100%;
+  border: 3px inset #efefeb;
+  cursor: crosshair;
+  margin: 4px 0;
+}
+.select {
+  gap: 4px;
+}
+.select button,
+#inspect,
+footer button {
+  height: 28px;
+  width: 32px;
+}
+select {
+  flex: 1;
+  border-radius: 0;
+  height: 28px;
+  border: 1px solid #444;
+  background: #fffdf1;
+  padding-left: 6px;
+}
+#report {
+  right: 18px;
+  top: 275px;
+}
+.info {
+  padding: 7px 5px 2px;
+}
+.city {
+  gap: 9px;
+  font-size: 13px;
+}
+.city canvas {
+  width: 44px;
+}
+.city strong {
+  font-size: 21px;
+  line-height: 1.22;
+  letter-spacing: -0.5px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 8px 0;
+  font-size: 14px;
+}
+dt,
+dd {
+  border-top: 1px solid #aaa99e;
+  padding: 3px 0;
+}
+dd {
+  margin: 0;
+  text-align: right;
+  font-family: monospace;
+}
+.plot {
+  background: #142324;
+  color: #edffe8;
+  padding: 8px 5px 5px;
+  box-shadow: var(--sunken);
+  font: bold 13px monospace;
+}
+.plot > div {
+  justify-content: space-between;
+  padding: 0 4px;
+}
+#metric {
+  padding: 0;
+}
+#graph {
+  width: 100%;
+  margin: 4px 0;
+  cursor: pointer;
+}
+#period {
+  color: #c4d4c7;
+  font: 12px monospace;
+}
+#inspect {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 14px;
+}
+footer {
+  gap: 8px;
+  padding: 3px 5px;
+}
+footer b {
+  padding: 0 8px;
+}
+#news {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #1d2728;
+  color: #ffe180;
+  padding: 4px 10px;
+  font: bold 15px monospace;
+  box-shadow: var(--sunken);
+}
+dialog {
+  width: min(94vw, 380px);
+  font-weight: normal;
+  line-height: 1.35;
+}
+dialog h2 {
+  cursor: auto;
+}
+dialog p {
+  padding: 0 14px;
+}
+dialog form button {
+  margin: 8px auto;
+  width: 85px;
+  height: 29px;
+}
+@media (max-height: 720px) {
+  #report {
+    top: auto;
+    bottom: 10px;
+  }
+  #world {
+    top: 10px;
+  }
+  #mini {
+    height: 107px;
+  }
+  dl {
+    margin: 4px 0;
+  }
+  dt,
+  dd {
+    padding: 2px 0;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    padding: 0 4px;
+    gap: 0;
+  }
+  header > * {
+    padding: 5px;
+    font-size: 14px;
+  }
+  #about {
+    font-size: 15px;
+  }
+  header a:not(:first-of-type) {
+    display: none;
+  }
+  #tools {
+    left: 6px;
+    top: 8px;
+    width: 54px;
+  }
+  .tools {
+    display: flex;
+    flex-direction: column;
+  }
+  .tools > * {
+    height: 36px;
+  }
+  #tools h2,
+  .scale,
+  footer b {
+    display: none;
+  }
+  .tools canvas {
+    width: 28px;
+  }
+  #report,
+  #world {
+    top: auto;
+    bottom: 8px;
+    right: 6px;
+    width: 211px;
+  }
+  .city canvas {
+    width: 30px;
+  }
+  .city strong {
+    font-size: 16px;
+  }
+  #graph {
+    height: 44px;
+  }
+  dl {
+    margin: 4px 0;
+    font-size: 13px;
+  }
+  dt,
+  dd {
+    padding: 1px 0;
+  }
+  .tools {
+    padding: 1px 0;
+  }
+  .plot {
+    font-size: 12px;
+  }
+  #news {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Providence • Town Survey</title>
+    <link rel="stylesheet" href="./classic.css" />
+    <link rel="icon" href="./eye.svg" />
+  </head>
+  <body>
+    <header>
+      <button id="about" aria-label="About this view">
+        <canvas width="16" height="16" data-art="world"></canvas>Providence
+      </button>
+      <a href="./">Atlas</a><a href="./?view=realms">Realms</a><a href="./?view=faiths">Faiths</a
+      ><a href="./?view=gods">Pantheon</a><a id="ledger" href="./ledger.html">Ledger</a>
+      <span id="date">Loading…</span>
+    </header>
+    <main>
+      <canvas id="scene" aria-label="Illustrated town. Drag to pan and scroll to zoom."></canvas>
+      <section id="tools">
+        <h2>Survey</h2>
+        <div class="tools">
+          <button id="home" title="Center town" aria-label="Center town">
+            <canvas data-art="keep"></canvas>
+          </button>
+          <button id="next" title="Next town" aria-label="Next town">
+            <canvas data-art="arrow"></canvas>
+          </button>
+          <button id="plus" title="Zoom in" aria-label="Zoom in"><canvas data-art="in"></canvas></button>
+          <button id="minus" title="Zoom out" aria-label="Zoom out">
+            <canvas data-art="out"></canvas>
+          </button>
+          <button data-open="world" title="World map" aria-label="World map">
+            <canvas data-art="world"></canvas>
+          </button>
+          <button data-open="report" title="Census" aria-label="Census">
+            <canvas data-art="graph"></canvas>
+          </button>
+          <a href="./?view=gods" title="Pantheon" aria-label="Pantheon"
+            ><canvas data-art="sun"></canvas
+          ></a>
+          <a id="books" href="./ledger.html" title="Market ledger" aria-label="Market ledger"
+            ><canvas data-art="books"></canvas
+          ></a>
+        </div>
+        <div class="scale" id="scale">2×</div>
+      </section>
+      <section id="world">
+        <h2><button aria-label="Close map">×</button>World Map</h2>
+        <canvas id="mini" width="232" height="148" aria-label="Select a town on the map"></canvas>
+        <div class="select">
+          <button id="prev" aria-label="Previous town">◀</button
+          ><select id="town" aria-label="Town"></select
+          ><button id="forward" aria-label="Next town">▶</button>
+        </div>
+      </section>
+      <section id="report">
+        <h2><button aria-label="Close census">×</button>Town Census</h2>
+        <div class="info">
+          <div class="city">
+            <canvas data-art="keep"></canvas>
+            <div>
+              <strong id="place"></strong>
+              <div id="realm"></div>
+            </div>
+          </div>
+          <dl></dl>
+          <div class="plot">
+            <div>
+              <button id="metric" title="Change graph">Population ▾</button><span id="trend"></span>
+            </div>
+            <canvas width="224" height="72" id="graph" aria-label="Historical trend"></canvas>
+            <div id="period"></div>
+          </div>
+          <a id="inspect" href="./">Town record ↗</a>
+        </div>
+      </section>
+      <dialog>
+        <h2>Town Survey</h2>
+        <p>
+          This is a spectator view of Providence. The census and map follow the live world. The streets
+          illustrate each town’s size. Individual buildings and boats are scenery.
+        </p>
+        <p>
+          Drag the map or the window titles. Choose a settlement on the world map. Click the graph heading
+          to switch measures.
+        </p>
+        <form method="dialog"><button>OK</button></form>
+      </dialog>
+    </main>
+    <footer>
+      <b>Bulletin</b><a id="news" href="./"></a><button id="more" aria-label="Next story">▶</button>
+    </footer>
+    <script type="module" src="./classic.js"></script>
+  </body>
+</html>

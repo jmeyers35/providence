@@ -1,5 +1,7 @@
 # Providence
 
+[Open the classic town survey](http://127.0.0.1:8791/classic.html) to explore the same world in a pixel-art window. Use the mini map to change towns or click the graph title to cycle measures. The map, census, flag color and bulletin come from the live archive. Streets and buildings illustrate the town. Run `node inspect-classic.mjs` with the local server running to check this view.
+
 Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for prayers, rivalries and the next Oracle. In [a separate history](http://127.0.0.1:8791/?study=oracle), follow a god from a first congregation to a surviving religion. Read about [the Oracle and mortality trials](docs/oracle.md).
 
 Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy, follow grain loans and compare winters. [See how to read the charts](docs/ledger.md) and [the five experimental scenarios](docs/markets-measured.md).
