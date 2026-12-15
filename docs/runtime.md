@@ -28,7 +28,7 @@ PORT=8792 PROVIDENCE_DB=data/trial.sqlite YEAR_MS=1000 node server.js
 
 ## Cloudflare
 
-Use a clean checkout and the Workers Free plan. The Worker serves files in `public/` directly. Only the three API paths address the SQLite Durable Object named `providence`.
+Use a clean checkout and the Workers Free plan. The Worker serves files in `public/` directly. Only the four API paths address the SQLite Durable Object named `providence`.
 
 1. Run `npm ci`.
 2. Run `npm run preview -- --local --var YEAR_MS:1000`. Open the local URL Wrangler prints.
@@ -48,12 +48,25 @@ The first cloud birth in year 163 used instinct. The launch Worker rejected the 
 
 On Node, the same two environment variables enable Serving if no local model is configured. With `PROV_WATCH_TINKER=1`, a nonempty `data/tinker.key` takes priority over both settings. An absent file restores the previous policy. A failed request falls back to the engine for that year.
 
+## Morning Chronicle
+
+The archive indexes events as the clock advances. Opening an older save builds the missing index from history and snapshots in 32-year blocks, without rewriting either. Back up the database first. The `chapters`, `press` and `editions` tables store event pointers and dated subject identities, progress, ordered headline IDs and any approved copy. A story inherits its recorded cause's root. An explicit prayer answer joins the petition and the recorded act. Shared subjects supply related reading only. Gods use permanent IDs, new faiths use founding events, and houses are scoped to a realm.
+
+The clock publishes up to four stories at every multiple of ten years. The default edition uses the archive digest. With billing approval, set `PROV_HISTORIAN=1` alongside `PROV_LLM=inkling` and `PROV_TINKER_KEY` to have Inkling write and review articles. The writer receives dated source events and up to two direct consequences of the lead. Each sentence cites one event. The reader shows quotations and attributions from the archive. The [local trial](gazette.md) works without a running world.
+
+The clock reserves two attempts together before writing. A council in the same year takes precedence. The editor shares the daily limit and token accounting with the Oracle. A rejected article falls back to its source. Unavailable inference, backlog and interrupted work use the digest. Reading and replay never call the model.
+
+Before the new endpoint is deployed, `npm run mirror` builds a temporary in-memory index on a Gazette 404 using the public event log and one historical state per 32 years. The first preview may take a few seconds. The local mirror has no clock or editor.
+
 ## Read the archive
 
 - `GET /api/world` reads the latest state, including up to 120 recent events. Its ETag identifies the seed, year and rule version. Conditional requests can return 304.
 - `GET /api/world?year=115` replays the recorded decisions after the nearest snapshot. It makes zero inference calls.
 - `GET /api/events?since=80&until=120` returns events in years 81 through 120 in order. Use `since=-1` to include genesis. Page through at most 500 years per request. Missing bounds default to the latest year and up to 500 years before the end.
 - `GET /api/ledger?start=50&until=150` returns the opening world and the public decisions for each subsequent year. The maximum span is 160 simulated years. The browser replays the years locally, applying the court and market changes at the two recorded dates. Older charts can still display population and reserves.
+- `GET /api/gazette?edition=latest` returns the most recent issue, its dated source records and up to 24 issue dates. Use `edition=210` for the last issue published by year 210. The next available year is included when browsing older issues.
+- `GET /api/gazette?since=192&until=224` returns dated chapters and published selections for years 193–224. At most 500 years per request. `GET /api/gazette?event=357&until=228` returns up to 80 chapters in order. Use `before` with the earliest returned event ID for older coverage. The requested event must exist by the cutoff.
+- A hypothetical comparison reads the ledger, events and final world. The browser checks the complete event sequence and endpoint, then replays the original choice using ranked policy and legal abstention through at most four further years. Later recorded decisions stand if the same actor can still take them. Otherwise the engine chooses locally and the comparison lists those years. Only 16 summaries are kept in memory. Alternate frames never enter the atlas or database.
 - Invalid years and oversized ranges return 400. The API rejects writes with 405.
 
 ## Recovery
