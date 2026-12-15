@@ -6,7 +6,7 @@ Open **Gazette** beside Atlas to read the latest issue. The clock publishes on y
 
 Run `npm start -- --gazette-trial` and open [year 150](http://127.0.0.1:8791/?edition=150). This starts a frozen, in-memory copy of the public record through year 228. It uses the [saved Inkling replies](../research/gazette-150.json) and any newer trial results in `artifacts/`. It requires no key, makes no model calls and leaves the local world alone.
 
-Ilia ran short of grain in year 148. Click #189 for the size of the shortfall, #190 for the change in ruler and #196 for the later shipment. Use Back after each visit. The AI correspondent label appears only on approved articles. Run `LIVE_HISTORY=1 AI_ISSUE=150 node inspect-gazette.mjs` against the preview to check these views in Chrome.
+Ilia ran short of grain in year 148. Click #189 for the size of the shortfall, #190 for the change in ruler and #196 for the later shipment. Use Back after each visit. The Gazette prints approved Inkling articles under the pen name **Sable Rook**. Run `LIVE_HISTORY=1 AI_ISSUE=150 node inspect-gazette.mjs` against the preview to check these views in Chrome.
 
 ## Tune Inkling
 

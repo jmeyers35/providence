@@ -33,6 +33,7 @@ export type Page = {
 type Frame = (year: number) => Promise<World>
 type Read = (path: string) => Promise<any>
 
+const penName = 'Sable Rook'
 const interests = new Map<string, Interest>()
 const esc = (s: unknown) =>
   String(s)
@@ -110,7 +111,7 @@ function news(e: Chapter, article?: Article, events: Chapter[] = []) {
       e.speech && e.speaker
         ? `<p><b>${esc(e.speaker)} said</b> “${esc(e.speech)}” ${visit(e, '#' + e.id)}</p>`
         : ''
-    return `<div class="article-copy"><small>AI correspondent · ${visit(e, 'Source #' + e.id)}</small>
+    return `<div class="article-copy"><small><span title="Written by Inkling from the Gazette archives">By ${penName}</span> · ${visit(e, 'Source #' + e.id)}</small>
       <p>${lines.join(' ')}</p>${quote}</div>`
   }
   const quote = e.speech && e.speaker && e.text.startsWith('“' + e.speech + '”')
@@ -295,7 +296,7 @@ export async function gazette(page: Page, read: Read, frame: Frame, latest: numb
     : edition
       ? 'Morning Chronicle · ' +
         (editionPlan?.articles?.length
-          ? 'AI coverage'
+          ? 'Dispatches'
           : editionPlan?.editor === 'model'
             ? 'Editor’s selection'
             : 'Archive digest')
@@ -357,7 +358,9 @@ export async function gazette(page: Page, read: Read, frame: Frame, latest: numb
   const shelf = edition
     ? ''
     : editions
-        .map((d) => button('edition:' + d.year, 'Year ' + d.year + (d.articles?.length ? ' · AI' : '')))
+        .map((d) =>
+          button('edition:' + d.year, 'Year ' + d.year + (d.articles?.length ? ' · ' + penName : '')),
+        )
         .join(' ') + (older && !editions.length ? button('edition:' + older, 'Year ' + older) : '')
   const extra = more.slice(3).filter((s) => s.personal)
   const former = census(past)[0][0],

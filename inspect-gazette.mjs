@@ -70,6 +70,8 @@ try {
     await p.goto(base + '/?view=gazette')
     await p.selectOption('#issue', '150')
     await p.waitForSelector('.lead .article-copy')
+    assert.match(await p.textContent('.lead .article-copy small'), /By Sable Rook/)
+    assert.doesNotMatch(await p.textContent('.briefs .brief:first-child'), /By Sable Rook/)
     await shot('inkling')
     for (const [year, id] of [
       [148, 189],
