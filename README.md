@@ -6,17 +6,17 @@ The Worker runs a [Rust/Wasm simulation core](docs/wasm.md) with JavaScript soci
 
 [Open the town survey](http://127.0.0.1:8791/classic.html) to explore the same world in a pixel-art window. Use the mini map to change towns or click the graph title to cycle measures. The map, census, flag color and bulletin come from the live archive. Streets and buildings illustrate the town. Run `node inspect-classic.mjs` with the local server running to check this view.
 
-Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for prayers, rivalries and the next Oracle. In [a separate history](http://127.0.0.1:8791/?study=oracle), follow a god from a first congregation to a surviving religion. Read about [the Oracle and mortality trials](docs/oracle.md).
+Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for prayers, rivalries and the next Oracle. Visit [the birth of Serreis](http://127.0.0.1:8791/?year=163&event=242) and open the new god’s portrait. Read about [the Oracle and mortality trials](docs/oracle.md).
 
 Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy, follow grain loans and compare winters. [See how to read the charts](docs/ledger.md) and [the five experimental scenarios](docs/markets-measured.md).
 
 Watch one world grow older, then see what happened in your absence. Open [the live atlas](http://127.0.0.1:8791/?view=atlas) in the same browser on return. Choose **Realms**, select a court and choose **Follow** to give its history priority in **While away**. Preferences and the last visit stay in that browser. On a first visit, the recap covers the latest 96 years. Spectators cannot change the world.
 
-Explore [the schism at Nera](http://127.0.0.1:8791/?study=1&year=141&event=203) in a separate 300-year simulation. Choose **Pilgrims of Nera** to read the new teaching. Follow **What led to this** to see the prophecy. **Exit replay** returns you to the live world. See [what changed and the measured results](docs/upgrade.md).
+Read [Mali Crow’s prophecy](http://127.0.0.1:8791/?year=150&event=195), check [Rill’s grain reserves](http://127.0.0.1:8791/ledger.html?until=153&town=1&metric=reserve&year=153), then visit [the schism in Rill](http://127.0.0.1:8791/?year=153&event=206). These links follow the public archive. A fresh local simulation has its own events.
 
-Try [the revolt of Cael](http://127.0.0.1:8791/?year=64&event=83). Under **What led to this**, follow the conquest back to Vael's intervention. Select **Replay** to watch the map before and after a change. Click the year below the map to jump to an exact date. **Live** returns to the current year. Compare the [vellum map](http://127.0.0.1:8791/?palette=vellum) with the blue sea.
+Try [the revolt of Cael](http://127.0.0.1:8791/?year=64&event=83). Under **What led to this**, follow the conquest back to Vael's intervention. Select **Replay** to watch the map before and after a change. Click the year below the map to jump to an exact date. **Live** returns to the current year.
 
-Open [the recorded Inkling century](http://127.0.0.1:8791/?trial=inkling) and click **Inkling replay** to compare three towns. The browser reconstructs this alternate history locally. It never calls Tinker.
+The site shows a single world. Bookmarks for retired studies open the live view. Recorded experiments remain available offline in `research/` and run as part of `npm test`. See [simulation experiments](docs/upgrade.md) and [model results](docs/models.md).
 
 ## Run
 
@@ -26,7 +26,7 @@ One year elapses every five minutes. The clock persists in SQLite. The first 128
 
 ## Verify
 
-Run `npm ci` for the optional tools. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-society.mjs`, `node inspect-ledger.mjs` and `node inspect-heavens.mjs` for the desktop and mobile checks. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
+Run `npm ci` for the optional tools. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-society.mjs`, `node inspect-ledger.mjs` and `node inspect-heavens.mjs` for the desktop and mobile checks. Set `LIVE_HISTORY=1` when testing the mirror to include checks for specific recorded events. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
 
 * [Runtime, recovery and deployment](docs/runtime.md)
 * [Cloudflare capacity and Tinker pricing](docs/capacity.md)

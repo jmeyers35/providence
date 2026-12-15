@@ -508,14 +508,6 @@ select option {
     flex-wrap: wrap;
   }
 }
-@media (max-width: 760px) {
-  #source {
-    grid-row: 1;
-    grid-column: 2;
-    font-size: 12px;
-    padding: 6px;
-  }
-}
 @media (max-width: 399px) {
   #place {
     min-width: 0;
@@ -533,20 +525,6 @@ select option {
   }
 }
 
-.stories {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  font: 14px var(--sans);
-  margin: -9px 0 17px;
-}
-.stories .cap {
-  color: var(--dim);
-}
-.stories a {
-  color: var(--jade);
-}
 #register details {
   margin: 10px 0;
 }
@@ -554,49 +532,6 @@ select option {
   font: 14px var(--sans);
   color: var(--gold);
   cursor: pointer;
-}
-@media (max-width: 650px) {
-  .stories {
-    font-size: 12px;
-    gap: 12px;
-    margin-top: 0;
-  }
-  .stories .cap {
-    display: none;
-  }
-}
-
-#compare:not(:empty) {
-  border-top: 1px solid var(--rule);
-  margin-top: 15px;
-  padding: 18px 0 8px;
-}
-#compare h2 {
-  margin-top: 6px;
-}
-#compare p {
-  color: var(--sub);
-  font: 14px/1.5 var(--sans);
-  margin: 8px 0;
-}
-.result {
-  display: grid;
-  grid-template-columns: 90px 1fr 65px;
-  text-align: right;
-  align-items: center;
-  padding: 6px 0;
-  font: 14px var(--sans);
-}
-.result span {
-  text-align: left;
-}
-.result b {
-  height: 11px;
-  background: var(--jade);
-  display: block;
-}
-.result + .result b {
-  background: #dc915f;
 }
 #minis small {
   letter-spacing: 0.05em;

@@ -69,7 +69,7 @@ function celestial(g) {
       `<span class="divine-name">
     <small>${text(g.temper)} · ${text(g.domain)}</small>
     <strong>${text(g.name)}</strong>
-    <span>${count(g.followers)} worshippers</span>
+    <span>${count(g.followers)} worshippers · ${g.power}/7 power</span>
     ${vitality(g)}</span>${icon('next')}`,
     'celestial',
   )
@@ -113,7 +113,7 @@ export function heaven(w) {
   return `<section class="heaven">
    <div class="oracle">
     <img alt="" src="eye.svg"/>
-    <div><small>The Oracle</small><strong>${next}</strong>${link('divineSample', 'Explore a sample pantheon ' + icon('next'), 'heaven-tour')}</div>
+    <div><small>The Oracle</small><strong>${next}</strong></div>
    </div>
    ${gods.length ? gods.map(celestial).join('') : '<p class="empty">No living gods remain. The Oracle will seek a new voice.</p>'}
    ${

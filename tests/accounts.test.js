@@ -1,4 +1,4 @@
-import { studyArchive } from '../public/study.js'
+import { studyArchive } from '../research/study.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Archive } from '../archive.js'

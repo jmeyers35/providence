@@ -80,6 +80,10 @@ export function sprite(canvas) {
   }
 }
 export function menu(page) {
+  const params = new URLSearchParams(location.search)
+  if (['sample', 'trial', 'study', 'palette'].some((k) => params.has(k))) {
+    history.replaceState(null, '', page === 'atlas' ? './?view=atlas' : location.pathname)
+  }
   const atlas = page === 'atlas',
     classic = page === 'classic',
     ledger = page === 'ledger'
@@ -101,9 +105,8 @@ export function menu(page) {
     .join('')
   const right = atlas
     ? '<button data-do="away" id="recap" aria-label="While away"><span>While away</span></button><button data-do="info" aria-label="About Providence">?</button>'
-    : ledger
-      ? '<a id="source" href="?sample=1">Sample markets</a>'
-      : '<a href="./?view=away" id="recap">While away</a><span id="date">Loading…</span>'
+    : '<a href="./?view=away" id="recap">While away</a>' +
+      (classic ? '<span id="date">Loading…</span>' : '')
   document.querySelector('header').innerHTML =
     `<button class="brand" ${classic ? 'id="about"' : atlas ? 'data-do="info"' : ''}><canvas data-art="world"></canvas>Providence</button><nav aria-label="World views">${items}</nav><div class="actions">${right}</div>`
   if (ledger) document.querySelector('.brand').onclick = () => (location.href = './')

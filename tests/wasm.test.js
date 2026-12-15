@@ -6,7 +6,7 @@ import { install } from '../public/kernel.js'
 import { create, step, awaken, upgrade, industrialize } from '../public/engine.js'
 import { inkling } from '../inference.js'
 
-const tape = JSON.parse(readFileSync(new URL('../public/oracle-tape.json', import.meta.url)))
+const tape = JSON.parse(readFileSync(new URL('../research/oracle-tape.json', import.meta.url)))
 function history(seed, module, count) {
   install(module)
   const w = create(seed, { count })

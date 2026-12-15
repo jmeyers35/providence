@@ -15,13 +15,11 @@ These are observations from the running local world. The source distribution sta
 
 ## Three centuries on demand
 
-Open [a separate history](http://127.0.0.1:8791/?study=1) to see later outcomes without moving the live clock. The browser simulates seed 1 using ranked actions. It changes rules at year 128 and stops at year 300. The examples link to events in that history.
+The offline study in `research/study.js` runs seed 1 with ranked actions, changes rules at year 128 and stops at year 300.
 
-In 138, Omri Fern said “In year 141, Tari will still rule Nera.” The shrine credited Vael with the sign. Omri attributed it to Ione. Tari stayed in power. In [year 141](http://127.0.0.1:8791/?study=1&year=141&event=203), the Pilgrims of Nera emerged with 62% of the town's households. Their teaching of Penance reads “A temple without dissent has grown deaf.” The prediction is evaluated against the actual succession. The verse comes from an authored set of teachings.
+In 138, Omri Fern said “In year 141, Tari will still rule Nera.” The shrine credited Vael with the sign. Omri attributed it to Ione. Tari stayed in power. In year 141, the Pilgrims of Nera emerged with 62% of the town's households. Their teaching of Penance reads “A temple without dissent has grown deaf.” The prediction is evaluated against the actual succession. The verse comes from an authored set of teachings.
 
-![Nera's schism and the prophecy behind it](../artifacts/schism.png)
-
-The same history includes [the founding of Fenia](http://127.0.0.1:8791/?study=1&year=170&event=249) and [a divine negotiation](http://127.0.0.1:8791/?study=1&year=204&event=333). By 204, 23 of 24 towns had more than one faith.
+The same history includes the founding of Fenia and a divine negotiation. By 204, 23 of 24 towns had more than one faith.
 
 ## Paired experiment
 

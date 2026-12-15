@@ -4,8 +4,6 @@ const W = 792,
   H = 600,
   apron = 168
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
-const vellum = new URLSearchParams(location.search).get('palette') === 'vellum'
-
 function surface(w = W, h = H) {
   const c = document.createElement('canvas')
   c.width = w
@@ -121,31 +119,18 @@ function relief({ seed, sites }) {
   )
   const { distance, rain } = watershed(heights)
   const land = new Uint8Array(W * H).fill(255)
-  const water = vellum
-    ? [
-        '#ead7ac',
-        '#ecdab4',
-        '#e8d5ae',
-        '#e5d4ac',
-        '#decdab',
-        '#ccb993',
-        '#b99b74',
-        '#b09069',
-        '#f2e3bc',
-        '#674633',
-      ]
-    : [
-        '#185a9a',
-        '#1b64a8',
-        '#1e6eb6',
-        '#2079bc',
-        '#2287c4',
-        '#2996cd',
-        '#38acd7',
-        '#5cc8e4',
-        '#91deed',
-        '#e5f7ed',
-      ]
+  const water = [
+    '#185a9a',
+    '#1b64a8',
+    '#1e6eb6',
+    '#2079bc',
+    '#2287c4',
+    '#2996cd',
+    '#38acd7',
+    '#5cc8e4',
+    '#91deed',
+    '#e5f7ed',
+  ]
   const grass = [
     '#679c33',
     '#74a839',
@@ -175,7 +160,7 @@ function relief({ seed, sites }) {
                 : d < 19
                   ? 4
                   : clamp((3.7 - d / 34 + swell * 1.23) | 0, 0, 4)
-    c.fillStyle = vellum && [4, 9, 15].includes(depth) ? '#907956' : water[shade]
+    c.fillStyle = water[shade]
     c.fillRect(x, y, 1, 1)
     if (d > 3 && rng() < 0.007) waves.push([x, y, rng() * 7])
   }
@@ -252,25 +237,6 @@ function relief({ seed, sites }) {
       const d = distance[u + v * W] + Math.max(Math.abs(x - u), Math.abs(y - v))
       sea(x, y, d, rng() - 0.5)
     }
-  if (vellum) {
-    const sheet = c.getImageData(0, 0, c.canvas.width, c.canvas.height)
-    const pixels = sheet.data,
-      grain = random(seed)
-    for (let i = 0; i < pixels.length; i += 4) {
-      const x = ((i / 4) % c.canvas.width) - apron,
-        y = Math.floor(i / 4 / c.canvas.width) - apron
-      const paper = (grain() - 0.5) * 18 + noise(x / 40, y / 40, seed) * 6
-      if (x >= 0 && x < W && y >= 0 && y < H && land[x + y * W] !== 255) {
-        const value = 0.3 * pixels[i] + 0.6 * pixels[i + 1] + 0.1 * pixels[i + 2]
-        const hatch = (x + y) % 3 === 0 && value < 150 ? 24 : 0
-        pixels[i] = value + 39 - hatch
-        pixels[i + 1] = value + 9 - hatch
-        pixels[i + 2] = value * 0.76 - hatch
-      }
-      for (let channel = 0; channel < 3; channel++) pixels[i + channel] += paper
-    }
-    c.putImageData(sheet, 0, 0)
-  }
   const vessels = []
   for (let k = 0; k < 600 && vessels.length < 9; k++) {
     const x = (rng() * W) | 0,
@@ -488,7 +454,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
     if (!world || !width || !height) return
     const t = reduced ? 0 : now / 1000
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    ctx.fillStyle = vellum ? '#ead7ac' : '#185a9a'
+    ctx.fillStyle = '#185a9a'
     ctx.fillRect(0, 0, width, height)
     ctx.save()
     ctx.translate(left, top)
@@ -524,7 +490,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
       ctx.fillRect(0, -10, 1, 10)
       ctx.fillStyle = '#db8e47'
       ctx.fillRect(1, -10, 3, 1)
-      ctx.fillStyle = vellum ? '#a45630' : '#fff2c1'
+      ctx.fillStyle = '#fff2c1'
       for (let i = 0; i < 6; i++) {
         const w = 1 + Math.round(3.5 * Math.sin(i * 0.43))
         ctx.fillRect(-w, -8 + i, w, 1)
@@ -565,8 +531,8 @@ export function mount(canvas, terrain, onSelect, onHover) {
       ctx.font = 'bold ' + Math.round(clamp(12 * scale, 12, 22)) + 'px monospace'
       ctx.textAlign = 'center'
       ctx.letterSpacing = 1.5 * scale + 'px'
-      ctx.fillStyle = vellum ? '#664029' : '#c5e4d7'
-      ctx.shadowBlur = vellum ? 0 : 3
+      ctx.fillStyle = '#c5e4d7'
+      ctx.shadowBlur = 3
       ctx.shadowColor = '#002343'
       ctx.fillText(bay.name, 0, 0)
       ctx.restore()

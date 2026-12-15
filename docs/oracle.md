@@ -14,13 +14,13 @@ A god starts with 100 vitality. Founders start aging when the world adopts the r
 
 ## A recorded life
 
-Explore a [900-year alternate world](http://127.0.0.1:8791/?study=oracle). The local model made six accepted decisions in years 129–156, including the Oracle. The remaining years used the ranked policy. The first recorded speech makes an implausible promise. In later runs the local adapter filters some such phrases. Statements can still contradict actions. Only the validated action affects reality.
+This 900-year offline study uses `research/study.js` and `research/oracle-tape.json`. The local model made six accepted decisions in years 129–156, including the Oracle. The remaining years used the ranked policy. The first recorded speech makes an implausible promise. In later runs the local adapter filters some such phrases. Statements can still contradict actions. Only the validated action affects reality.
 
-* In [133](http://127.0.0.1:8791/?study=oracle&year=133&god=3) Lysava awakened in Mirea. The Oracle paired jealousy with a duty to answer the forgotten.
-* In [156](http://127.0.0.1:8791/?study=oracle&year=156&event=223) Mares obeyed the command to share temple silver and sent 204 to Mero.
-* In [178](http://127.0.0.1:8791/?study=oracle&year=178&event=290) Leto Birch exposed the theft of Vael's miracle.
-* In [206](http://127.0.0.1:8791/?study=oracle&year=206&event=362) the death of Orsa of House Bell made Lysava merciful.
-* In [523](http://127.0.0.1:8791/?study=oracle&year=523&event=1137) Lysava died with 3,574 worshippers. Six years later the Oracle called another Hearth god from Mirea.
+* In 133 Lysava awakened in Mirea. The Oracle paired jealousy with a duty to answer the forgotten.
+* In 156 Mares obeyed the command to share temple silver and sent 204 to Mero.
+* In 178 Leto Birch exposed the theft of Vael's miracle.
+* In 206 the death of Orsa of House Bell made Lysava merciful.
+* In 523 Lysava died with 3,574 worshippers. Six years later the Oracle called another Hearth god from Mirea.
 
 ## Choosing a rate of decline
 

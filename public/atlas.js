@@ -58,19 +58,8 @@ let head,
   awayYear
 const events = new Map(),
   frames = new Map()
-const trial = new URLSearchParams(location.search).get('trial') === 'inkling'
-const marketStudy = !trial && new URLSearchParams(location.search).get('study') === 'markets'
-const divineStudy = !trial && new URLSearchParams(location.search).get('study') === 'oracle'
-const study =
-  divineStudy || marketStudy || (!trial && new URLSearchParams(location.search).get('study') === '1')
-let alternate,
-  follow,
+let follow,
   seenRecap = false
-function compare() {
-  show(
-    `<div class="kicker">Recorded experiment · Seed 714</div><h1>What changed under Inkling?</h1><p>Both histories began with the same towns and weather. In this replay, Inkling 2 Mini chose 14 of the 16 divine acts. The other two used instinct. No new calls are made here.</p><p>By year 100, three towns answered to different rulers. Each row shows the original realm, then the realm in this replay.</p>${alternate.transfers.map((t) => row('town:' + t.id, crest(head.realms[head.towns[t.id].realm]), t.name, t.base + ' → ' + t.model)).join('')}<p class="empty">Population ended at 103,068, compared with 103,083 under instinct alone.</p>${action('live', 'Return to the live world')}`,
-  )
-}
 function floorYear() {
   let id = world.serial
   while (id > 0 && events.has(id)) id--
@@ -88,16 +77,10 @@ async function get(path) {
   return r.json()
 }
 async function frame(y) {
-  if (study) return put(alternate.year(y))
-  if (trial) return put(alternate.years[y])
   return frames.get(y) ?? put(await get('world?year=' + y))
 }
 async function range(since, until) {
-  const list = study
-    ? alternate.records.filter((e) => e.year > since && e.year <= until)
-    : trial
-      ? alternate.years[until].events.filter((e) => e.year > since)
-      : await get(`events?since=${since}&until=${until}`)
+  const list = await get(`events?since=${since}&until=${until}`)
   list.forEach((e) => events.set(e.id, e))
   return list
 }
@@ -159,7 +142,6 @@ function chronicle() {
     .sort((a, b) => a.id - b.id)
 
   return (
-    (study ? btn('study', 'Explore this history ' + icon('next'), 'more bordered') : '') +
     (group === 'All events'
       ? ''
       : btn('filter:All events', group + ' ' + icon('close'), 'more bordered')) +
@@ -218,7 +200,7 @@ function kingdom(id) {
  ])}
  ${court(world, r)}
  ${friends.length ? '<p>' + friends.join(' · ') + '</p>' : ''}
- ${trial || study ? '' : action('follow:' + id, icon(follow === id ? 'check' : 'moon') + (follow === id ? 'Following ' + r.name : 'Follow ' + r.name))}
+ ${action('follow:' + id, icon(follow === id ? 'check' : 'moon') + (follow === id ? 'Following ' + r.name : 'Follow ' + r.name))}
  ${
    r.lineage.length
      ? '<details><summary>Recent rulers</summary>' +
@@ -292,7 +274,7 @@ function settlement(id) {
             '.</p>'
           : '') +
         btn('ledger:' + t.id, icon('ledger') + 'Open market ledger', 'more bordered') +
-        (!study && !trial ? btn('classic:' + t.id, icon('town') + 'See live town', 'more bordered') : '')
+        btn('classic:' + t.id, icon('town') + 'See live town', 'more bordered')
       : '') +
     (t.priest
       ? `<h4>Pressure for independence · ${Math.round(t.identity)}/100</h4>` + temple(world, t)
@@ -330,12 +312,9 @@ function life(id) {
 }
 function pantheon() {
   heading('Pantheon', 'sun')
+  if (world.oracle) return heaven(world) + pacts(world)
   return (
-    heaven(world) +
     pacts(world) +
-    (trial
-      ? btn('compare', 'Compare histories', 'more bordered')
-      : btn('trial', 'Replay the Inkling experiment ' + icon('next'), 'more bordered')) +
     world.gods
       .filter((g) => !g.died)
       .map(
@@ -365,6 +344,22 @@ function deity(id) {
     g.intent +
     '</p>' +
     (g.died ? '' : plan(world, g, true)) +
+    (world.oracle && !g.died
+      ? '<h4>Allegiances</h4>' +
+        row(
+          'realm:' + g.favorite,
+          crest(world.realms[g.favorite]),
+          world.realms[g.favorite].name,
+          'Favored realm',
+        ) +
+        g.relations
+          .map((n, i) =>
+            i === id || world.gods[i].died
+              ? ''
+              : row('god:' + i, seal('divine'), world.gods[i].name, 'Trust ' + (n > 0 ? '+' : '') + n),
+          )
+          .join('')
+      : '') +
     '<h4>Recent decisions</h4>' +
     ([...g.memory]
       .reverse()
@@ -455,10 +450,6 @@ function render(keep = false) {
   $('#date').textContent = 'Year ' + world.year
   time.value = world.year
   const now = world.year === head.year
-  if (trial || study) {
-    $('#live').textContent = 'Exit replay'
-    return
-  }
   $('#live').classList.toggle('now', now)
   $('#live').innerHTML = now ? '<b></b>Live' : 'Go live'
 }
@@ -508,52 +499,18 @@ function show(html) {
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
 }
-function stories() {
-  if (divineStudy) {
-    const topics = [
-      'birth',
-      'command',
-      'prayer',
-      'letter',
-      'bond',
-      'deceit',
-      'miracle',
-      'fading',
-      'death',
-    ]
-    const picks = topics.map((k) => alternate.records.find((e) => e.type === k)).filter(Boolean)
-    show(
-      `<div class="kicker">Sample world ◆ Seed 714</div><h1>Lives of the gods</h1><p>Year 128 brought temples and mortal gods. Local Qwen chose the first newcomer and divine actions through year 156. The simulation continued with the built-in policy to year 900.</p>${btn('gods', 'Meet the pantheon', 'more bordered')}${picks.map((e) => row('visit:' + e.year + ',' + e.id, seal(e.type), e.title, 'Year ' + e.year + ' · ' + category(e.type))).join('')}${btn('live', 'Return to the live world', 'more bordered')}`,
-    )
-    return
-  }
-  const types = [
-    ...(marketStudy ? ['market'] : []),
-    'schism',
-    'founding',
-    'reform',
-    'dispute',
-    'pact',
-    'alliance',
-  ]
-  const picks = types
-    .map((type) => alternate.records.find((e) => e.year > 128 && e.type === type))
-    .filter(Boolean)
-  show(
-    `<div class="kicker">Sample history · Seed ${head.seed}</div><h1>Three centuries</h1><p>This world follows the original rules until year 128. Priests, courts and gods then start keeping their own records. Every decision here uses the built-in policy. ${marketStudy ? 'Markets opened in year 148. ' : ''}Choose a story to visit its year.</p>${picks.map((e) => row('visit:' + e.year + ',' + e.id, seal(e.type), e.title, 'Year ' + e.year + ' · ' + category(e.type))).join('')}${btn('live', 'Return to the live world', 'more bordered')}`,
-  )
-}
 function about() {
-  show(
-    `<div class="kicker">A living historical atlas</div><h1>Providence</h1>${study ? btn('study', 'Explore this history', 'more bordered') : btn('example', 'Explore a 300-year sample world', 'more bordered')}${world.version === 2 ? '<p>From year ' + world.epoch + ', courts track heirs and alliances. The Faiths map shows the largest local congregation. Select a town to see minorities, clergy and prophecies.</p>' : ''}<p>Seven founding realms share one world. Every five minutes, a year passes, even when nobody is here. Each town harvests grain, trades with neighbors and lives with the consequences of its ruler’s decisions.</p><p>Select a settlement or a chronicle entry. Follow its causes, then replay the years around it. Drag to travel and pinch or scroll to zoom. Playback never changes history.</p><p>Every sixth year, one god can intervene. The engine checks each proposal. “Instinct” marks a rule-based decision and “model” marks an accepted AI proposal. Ships decorate the sea. Dotted paths show actual grain transfers.</p>${facts(
-      [
-        ['Seed', head.seed],
-        ['Year', head.year],
-        ['Population', num(total(head.towns))],
-        ['Active realms', head.realms.filter((r) => r.capital !== null).length],
-      ],
-    )}`,
-  )
+  show(`<div class="kicker">About the world</div><h1>Providence</h1>
+  <p>One year passes every five minutes, even when nobody is watching. Every six years a god can intervene. The Oracle calls new gods into the world as seats open.</p>
+  ${facts([
+    ['Year', head.year],
+    ['Population', num(total(head.towns))],
+    ['Realms', new Set(head.towns.map((t) => t.realm)).size],
+    ['Living gods', head.gods.filter((g) => !g.died).length],
+  ])}
+  <p>Open a story in the chronicle to see what led to it. Drag the timeline to visit another year. Choose Live to return to the present.</p>
+  <p>Follow a realm to put its stories first in While away. This browser remembers your choice and last visit.</p>
+  <p>Divine records mark decisions made by a model or by instinct. Both follow the same rules.</p>`)
 }
 async function away() {
   const end = head
@@ -674,44 +631,24 @@ async function go(command) {
   stop()
   clearTimeout(preview)
   const ticket = ++requestId
-  if (name === 'divineSample') {
-    if (divineStudy) return stories()
-    location.search = '?study=oracle'
-    return
-  }
   if (name === 'classic') {
-    location.href = 'classic.html' + (arg === undefined ? '' : '?town=' + arg)
+    const town = arg ?? (scene.name === 'town' ? scene.id : null)
+    location.href = 'classic.html' + (town == null ? '' : '?town=' + town)
     return
   }
   if (name === 'ledger') {
     const p = new URLSearchParams()
-    if (divineStudy) {
-      p.set('sample', 'oracle')
-      p.set('until', world.year)
-    } else if (marketStudy) {
-      p.set('sample', '1')
-      p.set('seed', String(head.seed))
-      p.set('year', world.year)
-    } else if (study || trial) p.set('sample', '1')
-    else if (world.year !== head.year) p.set('until', world.year)
+    if (world.year !== head.year) p.set('until', world.year)
     if (arg !== undefined) {
       const [town, at] = arg.split(',')
       p.set('town', town)
       if (at) {
         p.set('year', at)
         p.set('metric', 'reserve')
-        if (!marketStudy) p.set('until', at)
+        p.set('until', at)
       }
     }
-    location.href = 'ledger.html?' + p
-    return
-  }
-  if (name === 'example') {
-    location.search = '?study=1'
-    return
-  }
-  if (name === 'study') {
-    stories()
+    location.href = 'ledger.html' + (p.size ? '?' + p : '')
     return
   }
   if (name === 'entry' || name === 'visit') {
@@ -730,9 +667,7 @@ async function go(command) {
       localStorage.setItem('follow-' + head.seed, JSON.stringify(follow))
     } catch {}
     render(true)
-  } else if (name === 'compare') compare()
-  else if (name === 'trial') location.search = '?trial=inkling'
-  else if (name === 'layer') {
+  } else if (name === 'layer') {
     layer = arg
     $('#layerName').textContent = layers[layer]
     render(true)
@@ -775,10 +710,6 @@ async function go(command) {
     await seek(Math.max(0, e.year - 3))
     await play(Math.min(e.year + 2, head.year))
   } else if (name === 'live') {
-    if (trial || study) {
-      location.search = '?view=atlas'
-      return
-    }
     scene = { name: 'home' }
     await seek(head.year)
     map.reset()
@@ -821,46 +752,26 @@ function failed(e) {
   if (dialog.open) show('<h1>Archive unavailable</h1><p>Try again in a moment.</p>')
 }
 async function poll() {
-  if (document.hidden || ((study || trial) && head)) return
-  if (trial) {
-    alternate = await (await import('./counterfactual.js')).simulate()
-    $('#recap').innerHTML = icon('book') + '<span>Inkling replay</span>'
-    $('#recap').dataset.do = 'compare'
-    $('#recap').ariaLabel = 'Compare histories'
+  if (document.hidden) return
+  const headers = head
+    ? {
+        'If-None-Match':
+          '"' +
+          head.seed +
+          '-' +
+          head.year +
+          (head.oracle ? '-v4' : head.economy ? '-v3' : head.version === 2 ? '-v2' : '') +
+          '"',
+      }
+    : {}
+  const response = await fetch('/api/world', { headers, cache: 'no-store' })
+  if (response.status === 304) {
+    notice()
+    awaySince = null
+    return
   }
-  let next
-  if (study) {
-    alternate = (await import('./study.js')).studyArchive(
-      marketStudy,
-      new URLSearchParams(location.search).get('seed') === '7' ? 7 : 2,
-      divineStudy ? await (await fetch('oracle-tape.json')).json() : null,
-    )
-    next = alternate.head
-    $('#recap').innerHTML = icon('book') + '<span>Sample world</span>'
-    $('#recap').dataset.do = 'study'
-    $('#recap').ariaLabel = 'Explore sample world'
-  } else if (trial) next = alternate.years[100]
-  else {
-    const headers = head
-      ? {
-          'If-None-Match':
-            '"' +
-            head.seed +
-            '-' +
-            head.year +
-            (head.oracle ? '-v4' : head.economy ? '-v3' : head.version === 2 ? '-v2' : '') +
-            '"',
-        }
-      : {}
-    const response = await fetch('/api/world', { headers, cache: 'no-store' })
-    if (response.status === 304) {
-      notice()
-      awaySince = null
-      return
-    }
-    if (!response.ok) throw Error('Cannot load world')
-    next = await response.json()
-  }
+  if (!response.ok) throw Error('Cannot load world')
+  const next = await response.json()
   notice()
   if (!head) {
     head = world = put(next)
@@ -876,13 +787,12 @@ async function poll() {
     render()
     const params = new URLSearchParams(location.search)
     const year = Number(params.get('year'))
+    if (params.has('year') && Number.isInteger(year) && year >= 0 && year <= head.year) await seek(year)
     if (params.get('view') === 'away') await go('away')
     if (params.get('view') === 'faiths') await go('faiths')
     if (params.get('view') === 'gods') await go('gods')
     if (params.get('view') === 'realms') await go('realms')
-    if (study && !params.has('year') && !params.has('view')) stories()
     if (params.has('year') && Number.isInteger(year) && year >= 0 && year <= head.year) {
-      await seek(year)
       if (params.has('god') && world.gods[Number(params.get('god'))])
         await go('god:' + Number(params.get('god')))
       const event = Number(params.get('event'))
@@ -903,7 +813,6 @@ async function poll() {
       render(true)
     }
   }
-  if (trial || study) return
   if (!seenRecap && awayYear != null && awayYear < head.year) $('#recap').classList.add('new')
   awaySince = null
   remember()

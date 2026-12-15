@@ -78,8 +78,7 @@ body header nav button,
 body header nav a,
 header .actions button,
 header .actions a,
-header #recap,
-header #source {
+header #recap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -154,8 +153,7 @@ select:focus-visible {
 @media (max-width: 900px) {
   body header nav button,
   body header nav a,
-  header #recap,
-  header #source {
+  header #recap {
     font-size: 13px;
     padding: 0 6px;
   }
@@ -187,8 +185,7 @@ select:focus-visible {
   }
   body header nav button,
   body header nav a,
-  header #recap,
-  header #source {
+  header #recap {
     font-size: clamp(11px, 3.3vw, 14px);
     padding: 0 4px;
     height: 26px;

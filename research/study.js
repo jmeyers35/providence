@@ -1,4 +1,4 @@
-import { create, step, upgrade, industrialize, awaken } from './engine.js'
+import { create, step, upgrade, industrialize, awaken } from '../public/engine.js'
 
 // A separate seeded history makes it possible to explore centuries without advancing the live clock.
 export function studyArchive(markets = false, seed = 2, tape = null) {

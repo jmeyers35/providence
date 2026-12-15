@@ -21,6 +21,7 @@ try {
     await p.screenshot({ path: 'artifacts/' + name + '.png' })
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
   }
+  assert.doesNotMatch(await p.innerText('body'), /sample|demo|experiment/i)
   await shot('classic')
   await p.click('#plus')
   await p.selectOption('#town', '0')

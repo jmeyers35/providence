@@ -1,6 +1,6 @@
 # Follow a god through the archive
 
-Open the [Pantheon](http://127.0.0.1:8791/?view=gods). The Oracle shows the next reading or indicates that all six seats are occupied. Select **Explore a sample pantheon** to see another history while the live world keeps running.
+Open the [Pantheon](http://127.0.0.1:8791/?view=gods). The Oracle shows the next reading or indicates that all six seats are occupied. Select a portrait to see the god’s intentions and relationships.
 
 ## Read a portrait
 

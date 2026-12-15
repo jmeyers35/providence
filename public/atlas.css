@@ -983,19 +983,6 @@ summary {
     gap: 0;
   }
 }
-@media (max-width: 960px) {
-  #recap[data-do='study'] svg,
-  #recap[data-do='compare'] svg {
-    display: none;
-  }
-  #recap[data-do='study']:after {
-    content: 'Sample';
-  }
-  #recap[data-do='compare']:after {
-    content: 'Trial';
-  }
-}
-
 @media (max-width: 1190px) {
   nav {
     gap: 18px;

@@ -5,7 +5,7 @@ import { create, step, awaken } from './public/engine.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const tape = JSON.parse(readFileSync('docs/inkling.json'))
-assert.deepEqual(JSON.parse(readFileSync('public/inkling.json')), tape)
+assert.deepEqual(JSON.parse(readFileSync('research/inkling.json')), tape)
 const db = database(':memory:')
 const archive = new Archive(db, 300000, null, 0)
 const read = async (path) => (await archive.read(new Request('http://localhost/api/' + path))).json()

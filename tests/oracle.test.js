@@ -6,9 +6,9 @@ import { database } from '../database.js'
 import { inkling } from '../inference.js'
 import { create, step, awaken, validDecision, choices, industrialize, upgrade } from '../public/engine.js'
 import { divineYear, consult, cleanBirth, birth, signatureBid, gift, recovery } from '../public/oracle.js'
-import { studyArchive } from '../public/study.js'
+import { studyArchive } from '../research/study.js'
 import { readLedger } from '../public/accounts.js'
-const tape = JSON.parse(readFileSync(new URL('../public/oracle-tape.json', import.meta.url)))
+const tape = JSON.parse(readFileSync(new URL('../research/oracle-tape.json', import.meta.url)))
 function proposal(c) {
   return {
     god: -1,

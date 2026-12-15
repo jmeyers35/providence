@@ -51,16 +51,6 @@
   margin: 3px 0;
   font: 400 20px/1.2 var(--serif);
 }
-.heaven-tour {
-  color: #87d2bd;
-  font: 13px var(--sans);
-  gap: 6px;
-  text-align: left;
-}
-.heaven-tour svg {
-  width: 14px;
-  height: 16px;
-}
 .celestial,
 .testimony,
 .parish {

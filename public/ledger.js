@@ -1,18 +1,10 @@
 import { menu } from './desktop.js'
 menu('ledger')
 import { readLedger } from './accounts.js'
-import { crest, icon, seal, category } from './art.js'
-import { studyArchive } from './study.js'
+import { crest, seal, category } from './art.js'
 const $ = (q) => document.querySelector(q)
 const params = new URLSearchParams(location.search)
-const divineSample = params.get('sample') === 'oracle'
-const sample = divineSample || params.get('sample') === '1'
-const sampleSeed = divineSample ? 714 : params.get('seed') === '7' ? 7 : 2
-const atlas = divineSample
-  ? './?study=oracle&'
-  : sample
-    ? './?study=markets&seed=' + sampleSeed + '&'
-    : './?'
+const atlas = './?'
 const format = (n, d = 0) =>
   n == null ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d })
 const measures = {
@@ -82,8 +74,6 @@ let metric =
     ? params.get('metric')
     : null
 let town = params.has('town') ? Number(params.get('town')) : -1
-let packet
-const winters = new Map()
 let historyRows = [],
   span = 100,
   shown = [],
@@ -104,7 +94,7 @@ function spark(k) {
     values,
     (i) => 2 + (i * 96) / (values.length - 1),
     (v) => (high === low ? 17 : 30 - ((v - low) * 26) / (high - low)),
-  )}" stroke="${['debt', 'price'].includes(k) ? '#e3a66d' : '#6ec5b2'}" fill="none" stroke-linejoin="round" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`
+  )}" stroke="${['debt', 'price'].includes(k) ? '#a34b16' : '#007465'}" fill="none" stroke-linejoin="round" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`
 }
 function plot() {
   const el = $('#plot'),
@@ -161,9 +151,6 @@ function plot() {
     (dots
       ? ' ◆ marks ' +
         (town >= 0 ? 'local market events and shocks.' : 'grain bonds, defaults and repayments.')
-      : '') +
-    (!sample && shown.at(-1).year - opening < 25
-      ? ` <a href="?sample=1">Explore 152 years of sample markets →</a>`
       : '')
 }
 function chart() {
@@ -171,8 +158,8 @@ function chart() {
   shown = historyRows.filter((r) => r.year >= end - span && val(r) != null)
   if (!shown.length) {
     $('#plot').innerHTML =
-      `<p class="empty">No observations for this measure yet. Markets open in year ${opening}. Annual flows and prices begin the following year.</p><a href="?sample=1&metric=${metric}">Explore this measure in the sample world →</a>`
-    $('#legend').textContent = measures[metric][3]
+      `<p class="empty">No observations for this measure yet. Markets open in year ${opening}. Annual flows and prices begin the following year.</p><button class="bordered" data-measure="pop">Show population</button>`
+    $('#legend').textContent = ''
     shown = historyRows.filter((r) => r.year >= end - span)
     axes = null
   } else plot()
@@ -211,35 +198,6 @@ function inspect(index) {
   }
   for (const k of minis) $('#v-' + k).textContent = format(val(row, k), measures[k][2])
   register(row)
-  compare(row)
-}
-function compare(row) {
-  const box = $('#compare')
-  box.innerHTML = ''
-  if (pins == null) return
-  const item =
-    row.events.find((e) => e.type === 'market' && e.site === town) ??
-    row.events.find((e) => e.type === 'market' && (town < 0 || e.site === town || e.other === town))
-  if (!item) return
-  const year = item.kind === 'loan' ? row.year : item.causeYear
-  const normal = historyRows.find((r) => r.year === year)
-  if (!normal || year <= packet.initial.year) return
-  if (!winters.has(year)) winters.set(year, readLedger(packet, year).at(-1))
-  const alt = winters.get(year)
-  const city = normal.towns[item.site]
-  const other = alt.towns[item.site]
-  const famine = alt.events.find((e) => e.site === item.site && e.type === 'famine')
-  const outcome = historyRows
-    .flatMap((r) => r.events)
-    .find((e) => e.site === item.site && e.causeYear === year && e.type === 'market' && e.kind !== 'loan')
-  const title = item.kind === 'loan' ? outcome : item
-  const scale = Math.max(city.pop, other.pop)
-  const bar = (tag, n) =>
-    `<div class="result"><span>${tag}</span><div><b style="width:${(100 * n) / scale}%"></b></div>${format(n)}</div>`
-  box.innerHTML = `<div class="cap">One winter replayed ◆ Year ${year}</div><h2>What if ${city.name} had to pay cash?</h2>
- <p>Residents at winter’s end, including migration. The replay blocks all new grain loans for this year and keeps earlier debts and divine decisions.</p>
- ${bar('Recorded', city.pop)}${bar('Cash only', other.pop)}
- <p>${famine ? 'With cash only, ' + city.name + ' faced famine. ' + famine.text : ''} ${title ? '<a href="' + atlas + 'year=' + title.year + '&event=' + title.id + '">' + title.title + ' in ' + title.year + ' ↗</a>' : ''}</p>`
 }
 
 const glyph = {
@@ -389,6 +347,10 @@ document.addEventListener('click', (e) => {
   if (!b) return
   const d = b.dataset
   if (d.page !== undefined) {
+    if (!shown.length) {
+      location.href = atlas + 'view=' + (d.page || 'atlas')
+      return
+    }
     if (d.page !== 'ledger')
       location.href = atlas + 'year=' + shown[active].year + (d.page ? '&view=' + d.page : '')
     return
@@ -416,41 +378,18 @@ window.onresize = () => {
   if (shown.length) resizeTimer = setTimeout(chart, 150)
 }
 async function load() {
-  if (divineSample) {
-    const tape = await (await fetch('oracle-tape.json')).json()
-    const w = studyArchive(false, 714, tape)
-    const until = Math.max(0, Math.min(900, Number.parseInt(params.get('until') ?? '900', 10) || 0))
-    const start = Math.max(0, until - 160)
-    packet = {
-      initial: w.year(start),
-      epoch: 128,
-      markets: 128,
-      divine: 128,
-      tape: Array.from({ length: until - start }, (_, i) => tape[start + i - 128] ?? []),
-    }
-  } else if (sample) {
-    const w = studyArchive(true, sampleSeed)
-    packet = {
-      initial: w.year(140),
-      epoch: 128,
-      markets: 148,
-      tape: Array.from({ length: 160 }, () => []),
-    }
-  } else {
-    const res = await fetch(
-      '/api/ledger' + (params.has('until') ? '?until=' + encodeURIComponent(params.get('until')) : ''),
-      { cache: 'no-store' },
-    )
-    if (!res.ok) throw Error('Ledger unavailable')
-    packet = await res.json()
-  }
+  const res = await fetch(
+    '/api/ledger' + (params.has('until') ? '?until=' + encodeURIComponent(params.get('until')) : ''),
+    { cache: 'no-store' },
+  )
+  if (!res.ok) throw Error('Ledger unavailable')
+  const packet = await res.json()
   opening = packet.markets
   const end = packet.initial.year + packet.tape.length
   if (end === historyRows.at(-1)?.year) {
     $('#error').hidden = true
     return
   }
-  winters.clear()
   historyRows = readLedger(packet)
   if (!historyRows[0].towns[town]) town = -1
   metric ??= end - opening >= 15 ? 'price' : 'reserve'
@@ -463,19 +402,20 @@ async function load() {
   $('#metric').innerHTML = Object.entries(measures)
     .map(([k, v]) => `<option value="${k}">${v[0]}</option>`)
     .join('')
-  $('#era').textContent =
-    (sample ? 'Sample world · Seed ' + sampleSeed : params.has('until') ? 'Archive' : 'Live world') +
-    '  ◆  Year ' +
-    end
+  $('#era').textContent = (params.has('until') ? 'Archive' : 'Live world') + ' · Year ' + end
+  if (params.has('until')) {
+    const live = document.createElement('a')
+    const filters = new URLSearchParams(params)
+    filters.delete('year')
+    filters.delete('until')
+    live.href = 'ledger.html' + (filters.size ? '?' + filters : '')
+    live.textContent = 'Go live'
+    $('#era').append(' · ', live)
+  }
   $('#archive').textContent = 'Prices in silver · Markets opened in year ' + opening
   $('#error').hidden = true
   $('.page').hidden = false
   chart()
-}
-document.querySelectorAll('[data-icon]').forEach((n) => (n.innerHTML = icon(n.dataset.icon)))
-if (sample) {
-  $('#source').textContent = 'Live ledger'
-  $('#source').href = 'ledger.html'
 }
 function refresh() {
   load().catch((err) => {
@@ -485,7 +425,7 @@ function refresh() {
   })
 }
 refresh()
-if (!sample && !params.has('until'))
+if (!params.has('until'))
   setInterval(() => {
     if (!document.hidden) refresh()
   }, 300000)

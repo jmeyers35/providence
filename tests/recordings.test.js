@@ -1,12 +1,24 @@
 import test from 'node:test'
-import { readFileSync } from 'node:fs'
+import { simulate } from '../research/counterfactual.js'
+import { existsSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { create, step, choices, validDecision } from '../public/engine.js'
 
 const load = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url)))
+test('Research recordings and alternate timelines stay out of the public assets', () => {
+  for (const file of ['study.js', 'counterfactual.js', 'inkling.json', 'oracle-tape.json']) {
+    assert.equal(existsSync(new URL('../public/' + file, import.meta.url)), false, file)
+  }
+})
+
 const inkling = load('../docs/inkling.json')
 test('The recorded Inkling century has three distinct political outcomes at year 100', () => {
-  assert.deepEqual(inkling, load('../public/inkling.json'))
+  assert.deepEqual(inkling, load('../research/inkling.json'))
+  const { transfers } = simulate(inkling)
+  assert.deepEqual(
+    transfers.map((t) => t.name),
+    ['Dorin', 'Edra', 'Nera'],
+  )
   const model = replay(714, inkling)
   const base = replay(714, [])
   assert.equal(inkling.filter((c) => c.decision).length, 14)

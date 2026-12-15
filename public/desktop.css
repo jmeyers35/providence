@@ -53,7 +53,7 @@
   gap: 8px;
 }
 .index :is(#play, #live, #date, .bordered, .close),
-.ledger :is(#periods button, #selectors select, #metric, #reset, .stories a) {
+.ledger :is(#periods button, #selectors select, #metric, #reset) {
   color: #101512;
   background: var(--paper);
   border: 1px solid #383932;
@@ -235,7 +235,6 @@
 .index :is(.oracle, .divine-name) strong {
   font: bold 18px/1.15 var(--sans);
 }
-.index .heaven-tour,
 .index .inline,
 .index .relative small,
 .index .memory small {
@@ -264,8 +263,7 @@
   background: #203659;
   border: 2px inset var(--paper);
 }
-.index :is(.bordered, #play, #live, #date):hover,
-.ledger .stories a:hover {
+.index :is(.bordered, #play, #live, #date):hover {
   background: #f2eedc;
 }
 @media (max-width: 760px) {
@@ -299,8 +297,7 @@
   padding: 12px 0;
   margin: auto;
 }
-.ledger .title,
-.ledger .stories {
+.ledger .title {
   background: var(--paper);
   box-shadow: var(--edge);
   padding: 9px 14px;
@@ -314,15 +311,6 @@
 }
 .ledger #era {
   color: var(--navy);
-}
-.ledger .stories {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.ledger .stories a {
-  font-size: 13px;
 }
 .ledger #periods button[aria-pressed='true'] {
   background: var(--navy);
@@ -371,8 +359,7 @@
   margin-top: 5px;
 }
 .ledger #how,
-.ledger #legend,
-.ledger #compare {
+.ledger #legend {
   padding: 6px;
   margin: 0;
 }
@@ -437,8 +424,7 @@
   }
 }
 @media (max-width: 760px) {
-  .ledger .title,
-  .ledger .stories {
+  .ledger .title {
     gap: 5px;
     padding: 8px;
   }
@@ -447,10 +433,6 @@
   .ledger #metric {
     font-size: 13px;
     padding: 6px 7px;
-  }
-  .ledger .stories a {
-    font-size: 11px;
-    padding: 6px;
   }
   .ledger #charthead {
     padding: 6px;

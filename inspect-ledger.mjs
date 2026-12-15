@@ -25,38 +25,14 @@ try {
   await click('[data-do="ledger"]')
   await ready()
   await shot('ledger')
-  await click('.stories a')
-  await ready()
-  await shot('voss')
-  await page.locator('#compare').scrollIntoViewIfNeeded()
-  await shot('counterfactual')
-  await page.evaluate(() => scrollTo(0, 0))
-  assert.match(await page.locator('#compare').innerText(), /34%/)
-  assert.match(await page.locator('#register').innerText(), /1,220/)
-  if (process.env.PROTOTYPE) {
-    await page.addStyleTag({
-      content:
-        'body{background:#f4e4c3;--night:#eed8a9;--light:#372e29;--ink:#9e4e25;--jade:#176564;--gold:#824516;--dim:#735540;--sub:#694128;--grid:#ae8a5f66;--paper:#f4e4c3;--sea:#eed8a9;--rule:#a88d60} header {--gold:#e6c184;--light:#fff2d5} #periods button[aria-pressed=true]{color:white}',
-    })
-    await shot('ledger-paper')
-  }
-  await click('#news a')
-  await page.waitForSelector('[data-do="watch:449"]')
-  assert.match(await page.locator('#panel').innerText(), /Voss/)
-  await click('[data-do="town:7"]')
-  await click('[data-do="ledger:7"]')
-  await ready()
-  assert.equal(await page.locator('#place').inputValue(), '7')
-  await click('.stories a:last-child')
-  await ready()
-  await shot('default')
-  assert.match(await page.locator('#compare').innerText(), /3,954/)
-  assert.match(await page.locator('#news').innerText(), /882/)
+  assert.doesNotMatch(await page.locator('body').innerText(), /demo|sample|experiment/i)
+  const latest = await page.locator('#stamp').innerText()
+  await page.selectOption('#metric', 'pop')
   await page.locator('#plot').press('ArrowLeft')
-  assert.equal(await page.locator('#stamp').textContent(), 'Year 244')
+  assert.notEqual(await page.locator('#stamp').innerText(), latest)
   await click('#reset')
   await page.locator('#plot').hover({ position: { x: 240, y: 100 } })
-  assert.notEqual(await page.locator('#stamp').textContent(), 'Year 300')
+  assert.notEqual(await page.locator('#stamp').textContent(), latest)
   await page.locator('#plot').click({ position: { x: 260, y: 100 } })
   const stamp = await page.locator('#stamp').textContent()
   await page.mouse.move(80, 50)
@@ -74,6 +50,9 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(base + '/ledger.html?sample=1&town=7&year=249&metric=price')
   await ready()
+  assert.equal(new URL(page.url()).search, '')
+  assert.match(await page.innerText('#era'), /Live world/i)
+  await page.selectOption('#place', '7')
   await shot('mobile-ledger')
   await page.setViewportSize({ width: 320, height: 690 })
   await shot('narrow-ledger')
@@ -81,6 +60,11 @@ try {
   await ready()
   await click('[data-measure="price"]')
   assert.match(await page.locator('#plot').innerText(), /No observations/)
+  await click('#plot [data-measure="pop"]')
+  await ready()
+  await click('#era a')
+  await ready()
+  assert.match(await page.innerText('#era'), /Live world/i)
   if (process.env.LIVE_HISTORY) {
     await page.setViewportSize({ width: 1440, height: 940 })
     await page.goto(base + '/?year=150&event=195')
@@ -90,7 +74,7 @@ try {
     await ready()
     await shot('rill')
     assert.match(await page.locator('#news').innerText(), /Mali Crow/)
-    await page.goto(base + '/ledger.html?year=150&town=18&metric=reserve')
+    await page.goto(base + '/ledger.html?until=150&year=150&town=18&metric=reserve')
     await ready()
     assert.match(await page.locator('#register').innerText(), /753/)
     assert.match(await page.locator('#news').innerText(), /Thalos/)
@@ -98,7 +82,7 @@ try {
   }
   assert.deepEqual(errors, [])
   console.log(
-    'Ledger live, sample, trade register, loan, default, atlas and back, pointer, keyboard, comparisons, heatmap, legacy, phone passed',
+    'Ledger live, legacy links, trade register, atlas and back, pointer, keyboard, comparisons, heatmap, legacy, phone passed',
   )
 } finally {
   await browser.close()

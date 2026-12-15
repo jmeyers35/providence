@@ -35,8 +35,9 @@ try {
   await page.mouse.click(790, 192)
   await page.waitForSelector('[data-do="realm:0"]', { timeout: 3000 })
   await page.mouse.move(1130, 78)
-  await open('/?palette=vellum')
-  await shot('vellum')
+  await open('/?trial=inkling')
+  assert.equal(new URL(page.url()).search, '?view=atlas')
+  await page.waitForSelector('#live.now')
   await open()
   await cmd('realms')
   await click('#panel .row')
@@ -96,11 +97,10 @@ try {
   assert.match((await page.locator('article').innerText()).toLowerCase(), /avelon · following/)
   await cmd('close')
   await cmd('gods')
-  await cmd('trial')
-  await page.waitForSelector('[data-do="compare"]', { timeout: 5000 })
-  await cmd('compare')
-  await shot('comparison')
-  assert.equal(await page.locator('article .row').count(), 3)
+  await cmd('info')
+  await page.waitForSelector('dialog[open]')
+  assert.doesNotMatch(await page.locator('article').innerText(), /sample|demo|experiment/i)
+  await shot('about')
   await cmd('close')
   await cmd('live')
   await page.waitForSelector('#live.now', { timeout: 5000 })
@@ -120,7 +120,7 @@ try {
   await page.waitForSelector('[data-do="event:1"]', { state: 'attached', timeout: 5000 })
   assert.deepEqual(errors, [])
   console.log(
-    'Atlas, palette, realms, faith, divine record, filters, cause chain, playback, returning visit, mobile passed',
+    'Atlas, legacy links, realms, faith, divine record, filters, cause chain, playback, returning visit, mobile passed',
   )
 } finally {
   await browser.close()

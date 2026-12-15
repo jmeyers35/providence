@@ -1,8 +1,7 @@
-import { create, step, choices, validDecision } from './engine.js'
+import { create, step, choices, validDecision } from '../public/engine.js'
 
 // Static record of a different century. Never reads or mutates the live world.
-export async function simulate() {
-  const tape = await (await fetch('./inkling.json')).json()
+export function simulate(tape) {
   const base = create(714)
   const w = create(714)
   const years = [structuredClone(w)]
