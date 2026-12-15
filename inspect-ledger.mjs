@@ -20,7 +20,7 @@ try {
   }
   const click = (s) => page.locator(s).first().click()
   const ready = () => page.waitForSelector('#plot svg')
-  await page.goto(base)
+  await page.goto(base + '/?view=atlas')
   await page.waitForSelector('#panel .event')
   await click('[data-do="ledger"]')
   await ready()

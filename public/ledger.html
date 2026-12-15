@@ -8,19 +8,10 @@
     <link rel="stylesheet" href="atlas.css" />
     <link rel="stylesheet" href="ledger.css" />
     <script type="module" src="ledger.js"></script>
+    <link rel="stylesheet" href="./desktop.css" />
   </head>
-  <body>
-    <header>
-      <a href="./" class="brand"><img src="eye.svg" alt="" />Providence</a>
-      <nav aria-label="Atlas sections">
-        <button data-page=""><i data-icon="map"></i>Atlas</button>
-        <button data-page="realms"><i data-icon="castle"></i>Realms</button>
-        <button data-page="faiths"><i data-icon="book"></i>Faiths</button>
-        <button data-page="gods"><i data-icon="sun"></i>Pantheon</button>
-        <button class="active" data-page="ledger"><i data-icon="ledger"></i>Ledger</button>
-      </nav>
-      <a id="source" class="bordered" href="?sample=1">Sample markets</a>
-    </header>
+  <body class="ledger">
+    <header></header>
     <div id="error" role="status">Reading the archive…</div>
     <div class="page" hidden>
       <div class="title">

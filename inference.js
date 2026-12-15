@@ -22,7 +22,8 @@ export function inkling(env, send = fetch, report) {
     const response = await send(endpoint, {
       method: 'POST',
       signal: AbortSignal.timeout(25000),
-      redirect: 'error',
+      // Workerd on the launch compatibility date rejects 'error'. Never forward a key.
+      redirect: 'manual',
       headers: { Authorization: 'Bearer ' + env.PROV_TINKER_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model, messages, max_tokens: 1536, reasoning_effort: 'none' }),
     })

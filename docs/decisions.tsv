@@ -33,3 +33,6 @@ ts	phase	decision	why	evidence	result
 2026-12-15T05:22:38Z	migration	Keep the original clock	Preserve existing faiths and markets	docs/oracle.md	Verified every field and 231 events through year 159
 2026-12-15T05:38:07Z	engine	Move the measured numeric phases into Rust	Accelerate market clearing without changing any history	docs/wasm.json	Paired median 1.23x full years and 3.31x market clearing
 2026-12-15T05:38:07Z	deployment	Start the production clock from the archived head	Preserve the local world's 241 events and keep the key outside the bundle	verify-hosted.js	Cloudflare matched year 162, both implementations and local mirror
+2026-12-15T05:46:08Z	design	Use the pixel town as the first view	Keep reports and economic charts in the same desktop style	public/desktop.js	Six views share one menu and existing deep links still open historical records
+2026-12-15T05:46:08Z	inference	Return non-success for manual redirects in workerd	The original compatibility date rejects redirect error before sending	docs/runtime.md	Paid hosted Oracle check accepted, 484 input and 1194 output tokens, no historical changes
+2026-12-15T05:46:08Z	runtime	Use 52 attempts per UTC day	Leave space for four births on top of 48 regular councils	archive.js	One model check counted in the production budget and external diagnostic calls remained separate

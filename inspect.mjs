@@ -20,7 +20,7 @@ try {
     await page.waitForTimeout(360)
     await page.screenshot({ path: 'artifacts/' + name + '.png' })
   }
-  async function open(path = '') {
+  async function open(path = '/?view=atlas') {
     await page.goto(base + path)
     await page.waitForSelector('#panel .event', { timeout: 6000 })
   }

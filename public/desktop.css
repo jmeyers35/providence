@@ -1,0 +1,489 @@
+@import url('./system.css');
+
+.index #atlas {
+  grid-template-rows: minmax(0, 1fr) 51px;
+}
+.index #chart {
+  background: #206aa3;
+  border: 3px inset var(--paper);
+}
+#chart:after,
+.event:before,
+.event:after,
+#compass,
+.oracle:before,
+.epiphany:before {
+  display: none;
+}
+.index :is(#zoom, .map-menu > button, #layers, #tip, #notice),
+.index aside,
+.index dialog,
+.ledger :is(.left, .side, .matrix) {
+  background: var(--paper);
+  color: #181b22;
+  border: 2px solid #151716;
+  border-radius: 0;
+  box-shadow:
+    var(--edge),
+    3px 4px #10182088;
+}
+.map-menu > button,
+.map-menu svg,
+#zoom button,
+.date,
+.tools {
+  color: #14171b;
+}
+.map-menu button:hover,
+#zoom button:hover {
+  background: var(--navy);
+  color: #fff;
+}
+.map-menu button:hover svg {
+  color: white;
+}
+#zoom button {
+  box-shadow: var(--edge);
+}
+.index footer {
+  background: var(--paper);
+  box-shadow: var(--edge);
+  border: 1px solid #333;
+  padding: 0 9px;
+  gap: 8px;
+}
+.index :is(#play, #live, #date, .bordered, .close),
+.ledger :is(#periods button, #selectors select, #metric, #reset, .stories a) {
+  color: #101512;
+  background: var(--paper);
+  border: 1px solid #383932;
+  box-shadow: var(--edge);
+  border-radius: 0;
+  font: bold 14px/1.2 var(--sans);
+  padding: 7px 10px;
+}
+.index #play {
+  width: 34px;
+  height: 32px;
+}
+#live.now b {
+  border-radius: 0;
+  background: #34b634;
+  box-shadow: 0 0 0 1px #191919;
+}
+#ticks {
+  background: linear-gradient(#54554e, #54554e) center 17px / 100% 2px no-repeat;
+}
+#ticks span {
+  color: #15171b;
+  font: bold 11px monospace;
+}
+#ticks span:before,
+#ticks span.minor:before {
+  background: #494a46;
+}
+.index input[type='range']::-webkit-slider-thumb {
+  background: var(--paper);
+  transform: none;
+  outline: none;
+  box-shadow: var(--edge);
+  border: 1px solid black;
+  height: 23px;
+  width: 12px;
+}
+.index aside {
+  padding: 4px;
+  overflow: hidden;
+}
+.index #panelHead,
+.ledger .sub,
+.index article > .kicker {
+  background: var(--navy);
+  color: white;
+  min-height: 28px;
+  gap: 7px;
+  padding: 4px 9px;
+  align-items: center;
+  line-height: 1.3;
+}
+#panelHead h2,
+.ledger .sub h2,
+.index article > .kicker {
+  font: bold 15px var(--sans);
+  letter-spacing: 0;
+  color: white;
+  margin: 0;
+  text-transform: none;
+}
+#panelHead > svg {
+  width: 18px;
+  height: 18px;
+}
+#panelHead button {
+  min-height: 20px;
+  min-width: 20px;
+  color: white;
+}
+#panelHead button:hover {
+  background: #3067a1;
+}
+#panelHead button svg {
+  width: 17px;
+  height: 17px;
+}
+.index #panel {
+  margin-top: 4px;
+  background: #f6f5e9;
+  padding: 0 14px 18px;
+  border: 2px inset var(--paper);
+  scrollbar-color: #92958b #dadbd1;
+  scrollbar-width: auto;
+}
+:is(.index, .ledger) .seal {
+  border: 1px solid #3e433d;
+  box-shadow: var(--edge);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--ink) 60%, #eeeddc);
+  color: #242737;
+  width: 34px;
+  height: 34px;
+}
+.index :is(.row, .event, .celestial, .testimony, .parish, .memory, .relative, .faith-row) {
+  padding: 10px 0;
+  gap: 10px;
+  border-bottom: 1px solid #bcbdb2;
+}
+.index :is(.row, .event, .celestial, .testimony, .parish, .memory, .relative, .faith-row):hover,
+.ledger .note:hover {
+  background: #dce7f4;
+}
+.index :is(.relative, .faith-row, .plan, .event, .row) h3,
+.index h3 {
+  font: bold 16px/1.15 var(--sans);
+  color: #131722;
+  margin: 3px 0;
+}
+.index :is(.meta, .kicker, small, h4),
+.ledger .cap {
+  letter-spacing: 0.025em;
+  font: bold 11px/1.35 var(--sans);
+  color: #253e71;
+}
+.index :is(p, .feature p, .plan p, .relative p, .faith-row p, article .row, .census p) {
+  font: 14px/1.35 var(--sans);
+  color: #2a3035;
+}
+.index :is(h1, .profile h1) {
+  font: bold 23px/1.15 var(--sans);
+  margin: 10px 0;
+}
+.index .facts {
+  padding: 10px;
+  gap: 7px;
+  background: #e7e6d9;
+  box-shadow: var(--sunken);
+}
+.index .facts div {
+  font: bold 15px/1.4 var(--sans);
+}
+.index .feature {
+  padding: 12px 0;
+}
+.index h4 {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin: 16px 0 6px;
+}
+.index blockquote {
+  background: #fffefa;
+  border: 2px inset #e2e2d8;
+  padding: 12px;
+  font: 14px/1.4 var(--sans);
+}
+.index dialog {
+  padding: 5px;
+  scrollbar-color: #a5a798 #e7e6d9;
+}
+.index dialog article {
+  padding: 15px;
+}
+.index article > .kicker {
+  margin: -15px -15px 12px;
+  padding-right: 36px;
+}
+.index .close {
+  top: 7px;
+  right: 7px;
+  padding: 2px;
+  z-index: 1;
+}
+.index .close svg {
+  width: 16px;
+  height: 16px;
+}
+.index dialog::backdrop {
+  backdrop-filter: none;
+  background: #15182e55;
+}
+.index :is(.oracle, .epiphany) {
+  margin: 0 -14px 5px;
+  padding: 14px;
+  background: #deded0;
+  box-shadow: var(--edge);
+  gap: 10px;
+}
+.index :is(.oracle, .divine-name) strong {
+  font: bold 18px/1.15 var(--sans);
+}
+.index .heaven-tour,
+.index .inline,
+.index .relative small,
+.index .memory small {
+  color: #132f83;
+}
+.index .life-track,
+.index .measure,
+.index .stripe {
+  border-radius: 0;
+  outline: 1px solid #3b3b35;
+}
+.index .numen,
+.index .portrait,
+.index .sigil {
+  border: 2px inset var(--paper);
+  background: #173654;
+  box-shadow: none;
+  border-radius: 0;
+}
+.index .numen {
+  width: 58px;
+}
+.index .oracle img {
+  filter: none;
+  width: 42px;
+  background: #203659;
+  border: 2px inset var(--paper);
+}
+.index :is(.bordered, #play, #live, #date):hover,
+.ledger .stories a:hover {
+  background: #f2eedc;
+}
+@media (max-width: 760px) {
+  .index #atlas {
+    grid-template-rows: minmax(0, 1fr) 45px;
+  }
+  .index footer {
+    gap: 4px;
+    padding: 0 5px;
+  }
+  .index :is(#live, #date) {
+    font-size: 12px;
+    min-width: 0;
+    padding: 7px 5px;
+    letter-spacing: 0;
+  }
+  .index .track {
+    margin: 0 8px;
+  }
+  .index #panelHead {
+    min-height: 26px;
+    height: 28px;
+  }
+  .index main {
+    grid-template-rows: min(53dvh, 56%) minmax(0, 1fr);
+  }
+}
+
+.ledger .page {
+  width: min(1460px, 97%);
+  padding: 12px 0;
+  margin: auto;
+}
+.ledger .title,
+.ledger .stories {
+  background: var(--paper);
+  box-shadow: var(--edge);
+  padding: 9px 14px;
+  border: 2px solid #141616;
+  margin: 0 0 10px;
+  gap: 12px;
+}
+.ledger .page h1 {
+  font: bold 23px var(--sans);
+  margin: 0;
+}
+.ledger #era {
+  color: var(--navy);
+}
+.ledger .stories {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ledger .stories a {
+  font-size: 13px;
+}
+.ledger #periods button[aria-pressed='true'] {
+  background: var(--navy);
+  color: white;
+  box-shadow: var(--sunken);
+}
+.ledger .spread {
+  gap: 12px;
+  border: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(288px, 29%);
+}
+.ledger .spread:before,
+.ledger .matrix:before {
+  display: none;
+}
+.ledger :is(.left, .side, .matrix) {
+  padding: 5px;
+}
+.ledger #charthead {
+  background: var(--navy);
+  color: white;
+  padding: 7px 10px;
+  margin: 0;
+}
+.ledger #metric,
+.ledger #selectors select {
+  background: #f7f7eb;
+  box-shadow: var(--sunken);
+}
+.ledger :is(.sub .cap, #reading, #reading span, #reading em, #when, #when a, .matrix .sub p) {
+  color: white;
+}
+.ledger #reading {
+  font: bold 22px monospace;
+  margin: 4px 0 0;
+}
+.ledger #plot {
+  background: #142324;
+  box-shadow: var(--sunken);
+  --ink: #8ef36c;
+  --jade: #ffc85c;
+  --grid: #537571;
+  --dim: #f1f2dd;
+  --paper: #142324;
+  padding: 0;
+  margin-top: 5px;
+}
+.ledger #how,
+.ledger #legend,
+.ledger #compare {
+  padding: 6px;
+  margin: 0;
+}
+.ledger #minis {
+  margin: 2px;
+  gap: 3px;
+  border: 0;
+}
+.ledger #minis button {
+  background: #e5e5d8;
+  border: 1px solid #717264;
+  box-shadow: var(--edge);
+  padding: 9px;
+}
+.ledger #minis button:is([aria-pressed='true'], :hover) {
+  background: #ecf6ff;
+  box-shadow: var(--sunken);
+}
+.ledger #minis strong {
+  font: bold 17px monospace;
+}
+.ledger .side :is(#register, #news) {
+  background: #f7f6eb;
+  padding: 4px 10px;
+  box-shadow: var(--sunken);
+  margin: 3px 0 7px;
+}
+.ledger .matrix {
+  margin-top: 12px;
+}
+.ledger .matrix a,
+.ledger #register a,
+.ledger #news a {
+  color: #142954;
+}
+.ledger .matrix .sub a {
+  color: white;
+}
+.ledger #news b,
+.ledger #register b {
+  font: bold 14px var(--sans);
+}
+.ledger .note,
+.ledger .cargo {
+  padding: 9px 0;
+}
+.ledger .page footer {
+  background: var(--paper);
+  padding: 8px;
+  margin: 12px 0;
+  border: 1px solid black;
+}
+.ledger .scale {
+  padding: 7px;
+}
+.ledger #error {
+  color: white;
+}
+@media (max-width: 960px) {
+  .ledger .spread {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .ledger .title,
+  .ledger .stories {
+    gap: 5px;
+    padding: 8px;
+  }
+  .ledger #periods button,
+  .ledger #selectors select,
+  .ledger #metric {
+    font-size: 13px;
+    padding: 6px 7px;
+  }
+  .ledger .stories a {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .ledger #charthead {
+    padding: 6px;
+  }
+  .ledger #reading {
+    font-size: 16px;
+  }
+}
+
+.ledger .sub .scale,
+.ledger #plot .empty,
+.ledger #plot a {
+  color: #f3f5db;
+}
+.ledger #plot .empty,
+.ledger #plot a {
+  padding: 18px;
+}
+.ledger .page .note {
+  font: 14px/1.35 var(--sans);
+}
+.ledger .page .note b {
+  font-weight: bold;
+}
+.index :is(.facts small, .row svg:last-child:not(:first-child), .profile small, .plan small) {
+  color: #404e61;
+}
+.index :is(.relative, .memory, .faith-row, .celestial) svg:last-child {
+  color: #133b86;
+}
+.index .facts div {
+  overflow-wrap: anywhere;
+}
+.index aside .kicker {
+  color: #19356d;
+}

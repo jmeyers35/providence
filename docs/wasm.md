@@ -17,4 +17,3 @@ Run `node measure-wasm.js docs/wasm.json`. The [measurements](wasm.json) use Nod
 | Market only, 384 towns | 338.99 | 86.14 | 4.00× |
 
 The 1,800-year test includes the social systems and excludes SQLite, serialization, requests and model latency. The market workload repeats the same road network in independent groups of 24, resets stocks and cash, disables alms and uses simple delivery. It measures the cost of clearing a fixed number of neighbors per town. Dense societies and large faith networks could scale differently. The result supports moving these phases to Rust. A larger spectator audience still depends on response size, cache behavior and Worker request quotas.
-

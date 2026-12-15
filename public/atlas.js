@@ -1,3 +1,5 @@
+import { menu } from './desktop.js'
+menu('atlas')
 import { heaven, divinity, sanctuary, church } from './heavens.js'
 import { court, biography, temple, directory, rite, plan, pacts, census } from './society.js'
 import { generate } from './terrain.js'
@@ -774,7 +776,7 @@ async function go(command) {
     await play(Math.min(e.year + 2, head.year))
   } else if (name === 'live') {
     if (trial || study) {
-      location.search = ''
+      location.search = '?view=atlas'
       return
     }
     scene = { name: 'home' }
@@ -874,6 +876,7 @@ async function poll() {
     render()
     const params = new URLSearchParams(location.search)
     const year = Number(params.get('year'))
+    if (params.get('view') === 'away') await go('away')
     if (params.get('view') === 'faiths') await go('faiths')
     if (params.get('view') === 'gods') await go('gods')
     if (params.get('view') === 'realms') await go('realms')

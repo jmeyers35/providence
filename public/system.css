@@ -1,0 +1,211 @@
+/* Every screen uses the same palette, menu and window controls. */
+:root,
+body {
+  color-scheme: light;
+  --paper: #d8d7ca;
+  --ink: #172546;
+  --edge: inset 2px 2px #fffff5, inset -2px -2px #797a75;
+  --sunken: inset 2px 2px #626460, inset -2px -2px #fffff5;
+  --navy: #152d73;
+  --night: #d8d7ca;
+  --light: #131722;
+  --muted: #434a50;
+  --gold: #133b86;
+  --line: #a2a394;
+  --rule: #97988e;
+  --sub: #303c4d;
+  --dim: #404953;
+  --jade: #056142;
+  --sea: #eeeede;
+  --grid: #b1b5aa;
+  --sans: Geneva, Arial, sans-serif;
+  --serif: var(--sans);
+  --head: bold 15px var(--sans);
+}
+body:not(.classic) {
+  font: 14px/1.4 var(--sans);
+  color: var(--light);
+  background: #487e77;
+}
+body header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 35px;
+  justify-content: flex-start;
+  background: #f1f1e6;
+  border: 0;
+  border-bottom: 2px solid #151515;
+  box-shadow: var(--edge);
+  font: bold 15px var(--sans);
+  color: #151615;
+  padding: 0 9px;
+  gap: 2px;
+  position: relative;
+  z-index: 10;
+}
+body header .brand,
+body header #about {
+  width: auto;
+  min-width: 0;
+  display: flex;
+  font: 900 17px var(--sans);
+  color: inherit;
+  letter-spacing: -0.45px;
+  gap: 8px;
+  text-transform: none;
+  padding: 0 10px;
+  height: 29px;
+  align-items: center;
+}
+header canvas {
+  width: 24px;
+  image-rendering: pixelated;
+}
+body header nav,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  height: 100%;
+  margin: 0;
+}
+body header nav {
+  justify-content: flex-start;
+}
+body header nav button,
+body header nav a,
+header .actions button,
+header .actions a,
+header #recap,
+header #source {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  font: bold 15px var(--sans);
+  height: 29px;
+  color: inherit;
+  border-radius: 0;
+  border: 0;
+  letter-spacing: 0;
+  background: none;
+}
+body header nav .active,
+body header nav button.active {
+  background: #cfd0c5;
+  box-shadow: var(--sunken);
+  color: #111;
+}
+header nav .active:before,
+header nav .active:after {
+  display: none;
+}
+body header :is(button, a):hover,
+body header #about:hover,
+body header #recap:hover,
+body header nav .active:hover {
+  background: var(--navy);
+  color: white;
+}
+header .actions {
+  margin-left: auto;
+  white-space: nowrap;
+}
+header .actions #date {
+  padding: 0 7px;
+}
+header #recap.new:after {
+  background: #ed5726;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #252523;
+  content: '';
+  display: block;
+}
+header #recap span {
+  display: inline;
+}
+header #recap svg {
+  display: none;
+}
+header #recap:not(.new):after {
+  display: none;
+}
+header [data-do='info']:not(.brand) {
+  font: bold 15px var(--sans);
+  box-shadow: var(--edge);
+  background: var(--paper);
+  height: 24px;
+}
+button,
+input,
+select {
+  border-radius: 0;
+}
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 2px dotted #2061e5;
+  outline-offset: -3px;
+}
+@media (max-width: 900px) {
+  body header nav button,
+  body header nav a,
+  header #recap,
+  header #source {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  body header {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 760px) {
+  body.classic {
+    grid-template-rows: 65px minmax(0, 1fr) 34px;
+  }
+  body header {
+    height: 65px;
+    display: grid;
+    grid-template-rows: 33px 30px;
+    grid-template-columns: auto 1fr;
+    padding: 0 5px;
+    gap: 0;
+  }
+  body header #about,
+  body header .brand {
+    padding: 0 5px;
+    font-size: 15px;
+  }
+  header .actions {
+    grid-row: 1;
+    grid-column: 2;
+    font-size: 13px;
+  }
+  body header nav button,
+  body header nav a,
+  header #recap,
+  header #source {
+    font-size: clamp(11px, 3.3vw, 14px);
+    padding: 0 4px;
+    height: 26px;
+    display: inline-flex;
+  }
+  body header nav {
+    grid-column: 1/-1;
+    grid-row: 2;
+    border-top: 1px solid #929389;
+  }
+}
+@media (max-width: 362px) {
+  header .actions #date {
+    display: none;
+  }
+  body header nav a,
+  body header nav button {
+    padding: 0 2px;
+  }
+}

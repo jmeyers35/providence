@@ -28,7 +28,10 @@ for (const module of [null, wasm]) {
   assert.deepEqual(replay, w)
 }
 const log = await (await get('events?since=' + start + '&until=' + w.year)).json()
-assert.deepEqual(log.slice(-Math.min(log.length, w.events.length)), w.events.filter(e=>e.year>start))
+assert.deepEqual(
+  log.slice(-Math.min(log.length, w.events.length)),
+  w.events.filter((e) => e.year > start),
+)
 console.log(
   'Both engines agree with the live state over',
   tape.length,

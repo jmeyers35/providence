@@ -3,31 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script>
+      if (!location.search) location.replace('./classic.html')
+    </script>
     <title>Providence · The living atlas</title>
     <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="atlas.css" />
     <link rel="stylesheet" href="heavens.css" />
     <link rel="icon" href="eye.svg" />
     <script type="module" src="atlas.js"></script>
+    <link rel="stylesheet" href="./desktop.css" />
   </head>
-  <body>
-    <header>
-      <button class="brand" data-do="home"><img src="eye.svg" alt="" />Providence</button>
-      <nav aria-label="Atlas sections">
-        <button data-do="home" class="active"><i data-icon="map"></i>Atlas</button>
-        <button data-do="realms"><i data-icon="castle"></i>Realms</button>
-        <button data-do="faiths"><i data-icon="book"></i>Faiths</button>
-        <button data-do="gods"><i data-icon="sun"></i>Pantheon</button>
-        <button data-do="classic" title="Live pixel town survey"><i data-icon="town"></i>Towns</button>
-        <button data-do="ledger"><i data-icon="ledger"></i>Ledger</button>
-      </nav>
-      <div class="tools">
-        <button data-do="away" id="recap" aria-label="While away">
-          <i data-icon="moon"></i><span>While away</span>
-        </button>
-        <button data-do="info" aria-label="About Providence"><i data-icon="info"></i></button>
-      </div>
-    </header>
+  <body class="index">
+    <header></header>
     <main>
       <section id="atlas" aria-label="World atlas">
         <div id="chart">

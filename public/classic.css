@@ -350,9 +350,7 @@ dialog form button {
   #about {
     font-size: 15px;
   }
-  header a:not(:first-of-type) {
-    display: none;
-  }
+
   #tools {
     left: 6px;
     top: 8px;

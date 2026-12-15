@@ -27,6 +27,7 @@ test('SQLite restart retains accepted actions, replays between snapshots and cat
   const decide = inkling(fake, async (_, options) => {
     calls++
     const payload = JSON.parse(options.body)
+    assert.equal(options.redirect, 'manual')
     assert.equal(payload.max_tokens, 1536)
     const actions = JSON.parse(payload.messages[1].content.split('Legal actions: ')[1])
     return oracle({

@@ -135,23 +135,23 @@ function relief({ seed, sites }) {
         '#674633',
       ]
     : [
-        '#133953',
-        '#16435e',
-        '#194c66',
-        '#205a70',
-        '#26677b',
-        '#317c8a',
-        '#41969a',
-        '#65b6ab',
-        '#97d5bf',
-        '#d4efd2',
+        '#185a9a',
+        '#1b64a8',
+        '#1e6eb6',
+        '#2079bc',
+        '#2287c4',
+        '#2996cd',
+        '#38acd7',
+        '#5cc8e4',
+        '#91deed',
+        '#e5f7ed',
       ]
   const grass = [
-    '#8c9952',
-    '#9ca954',
-    '#acb45c',
-    '#b6bb68',
-    '#c9c371',
+    '#679c33',
+    '#74a839',
+    '#87b843',
+    '#95bd4d',
+    '#b1bf57',
     '#d5c578',
     '#e1c77c',
     '#dcb46a',
@@ -488,7 +488,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
     if (!world || !width || !height) return
     const t = reduced ? 0 : now / 1000
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    ctx.fillStyle = vellum ? '#ead7ac' : '#133953'
+    ctx.fillStyle = vellum ? '#ead7ac' : '#185a9a'
     ctx.fillRect(0, 0, width, height)
     ctx.save()
     ctx.translate(left, top)
@@ -562,7 +562,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
       ctx.save()
       ctx.translate(bay.x * scale + left, bay.y * scale + top)
       ctx.rotate(-0.46)
-      ctx.font = 'italic ' + clamp(16 * scale, 14, 34) + 'px "EB Garamond", Georgia'
+      ctx.font = 'bold ' + Math.round(clamp(12 * scale, 12, 22)) + 'px monospace'
       ctx.textAlign = 'center'
       ctx.letterSpacing = 1.5 * scale + 'px'
       ctx.fillStyle = vellum ? '#664029' : '#c5e4d7'
@@ -600,7 +600,8 @@ export function mount(canvas, terrain, onSelect, onHover) {
       if (i === selected || i === hover || major || scale > 1.65) labels.push({ town, x, y })
     }
     labels.sort((a, b) => Number(b.town.capital) - Number(a.town.capital))
-    for (const { town, x, y } of labels) {
+    for (const { town, x: anchor, y } of labels) {
+      if (anchor < 0 || anchor > width || y < 0 || y > height) continue
       const realm = world.realms[town.realm],
         major = town.capital
       const label =
@@ -610,10 +611,13 @@ export function mount(canvas, terrain, onSelect, onHover) {
             ? realm.name
             : town.name
       const fontSize = clamp(size * (major ? 17 : 13), major ? 14 : 12, major ? 26 : 19)
-      ctx.font = '600 ' + fontSize + 'px ' + (major ? '"Cinzel", Georgia' : '"EB Garamond", Georgia')
+      ctx.font = 'bold ' + Math.round(fontSize * 0.92) + 'px Arial'
       const text = major ? label.toUpperCase() : label
       const rx = ctx.measureText(text).width / 2 + 3
       const by = y + fontSize + 6 * size
+      const inset = by > height - 155 ? 62 : 4
+      const x = clamp(anchor, rx + 4, width - rx - inset)
+      if (by > height - 4 || Math.abs(x - anchor) > rx) continue
       if (
         town.id !== hover &&
         town.id !== selected &&
@@ -626,10 +630,21 @@ export function mount(canvas, terrain, onSelect, onHover) {
         )
       )
         continue
-      ctx.strokeStyle = '#fff1c9'
-      ctx.lineWidth = major ? 4 : 3
-      ctx.strokeText(text, x, by)
-      ctx.fillStyle = '#281e1b'
+      ctx.fillStyle = '#131b26'
+      ctx.fillRect(
+        Math.round(x - rx) - 1,
+        Math.round(by - fontSize) + 1,
+        Math.ceil(rx * 2) + 2,
+        Math.ceil(fontSize) + 4,
+      )
+      ctx.fillStyle = major ? '#f6efcb' : '#dae8ef'
+      ctx.fillRect(
+        Math.round(x - rx),
+        Math.round(by - fontSize) + 2,
+        Math.ceil(rx * 2),
+        Math.ceil(fontSize) + 2,
+      )
+      ctx.fillStyle = '#11172a'
       ctx.fillText(text, x, by)
       hits.push({ i: town.id, x, y: by, rx, above: fontSize, below: 5 })
     }

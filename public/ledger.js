@@ -1,3 +1,5 @@
+import { menu } from './desktop.js'
+menu('ledger')
 import { readLedger } from './accounts.js'
 import { crest, icon, seal, category } from './art.js'
 import { studyArchive } from './study.js'
