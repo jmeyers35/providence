@@ -7,7 +7,9 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test",
+    "wasm": "rustc rust/world.rs --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort -C strip=symbols -o public/world.wasm",
+    "mirror": "node server.js --mirror",
+    "test": "node --import ./load-kernel.js --test",
     "preview": "wrangler dev",
     "deploy": "wrangler deploy",
     "inspect": "node inspect.mjs"

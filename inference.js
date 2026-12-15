@@ -1,7 +1,7 @@
 const endpoint = 'https://serving.thinkingmachines.dev/prod/oai/api/v1/chat/completions'
 const model = 'thinkingmachines/Inkling-2-Mini:peft:262144:serving'
 
-export function inkling(env, send = fetch) {
+export function inkling(env, send = fetch, report) {
   if (env.PROV_LLM !== 'inkling' || !env.PROV_TINKER_KEY) return null
   return async ({ god, prompt, actions, oracle }) => {
     const content =
@@ -27,7 +27,14 @@ export function inkling(env, send = fetch) {
       body: JSON.stringify({ model, messages, max_tokens: 1536, reasoning_effort: 'none' }),
     })
     if (!response.ok) throw new Error('Model unavailable')
-    const answer = (await response.json()).choices[0]
+    const { usage, choices } = await response.json()
+    if (
+      usage &&
+      Number.isSafeInteger(usage.prompt_tokens) &&
+      Number.isSafeInteger(usage.completion_tokens)
+    )
+      report?.(usage.prompt_tokens, usage.completion_tokens)
+    const answer = choices[0]
     if (answer.finish_reason !== 'stop') return null
     if (oracle) {
       const { name, temper, domain, drive, target, portrait } = JSON.parse(answer.message.content)

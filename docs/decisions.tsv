@@ -31,3 +31,5 @@ ts	phase	decision	why	evidence	result
 2026-12-15T05:22:38Z	divine	Bound the Oracle to a vacant domain and four candidate towns	Preserve causal replay and keep model text outside the rules	public/oracle-tape.json	Six accepted local decisions and an identical replay
 2026-12-15T05:22:38Z	mortality	Base loss of 0.68 each year after 36 years	Compare four decay rates on paired histories	docs/divine-trials.json	93 deaths in 14,400 default years and no years below three gods
 2026-12-15T05:22:38Z	migration	Keep the original clock	Preserve existing faiths and markets	docs/oracle.md	Verified every field and 231 events through year 159
+2026-12-15T05:38:07Z	engine	Move the measured numeric phases into Rust	Accelerate market clearing without changing any history	docs/wasm.json	Paired median 1.23x full years and 3.31x market clearing
+2026-12-15T05:38:07Z	deployment	Start the production clock from the archived head	Preserve the local world's 241 events and keep the key outside the bundle	verify-hosted.js	Cloudflare matched year 162, both implementations and local mirror

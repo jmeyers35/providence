@@ -17,7 +17,7 @@ Each row pairs one 100-year simulation with instinct alone on the same seed. All
 
 The [first trial](truncated.json) recorded ten responses, all cut off at 384 tokens, and was interrupted. Another in-flight request may have incurred a charge. The second trial increased the limit to 1,536 and asked the model to respond immediately. Those changes were simultaneous. [The Serving documentation](https://tinker-docs.thinkingmachines.ai/tinker/serving/features/) says “none” still allows reasoning and JSON schema enforcement is unavailable. The application discards private reasoning.
 
-The complete century used 8,762 reported input tokens and 13,321 output tokens. At [uncached prices](https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/) the estimate is **$0.007975**. The ten earlier responses add about $0.00274. The combined recorded estimate is **$0.01071**, before any discounts, taxes or unrecorded usage. This is not a verified bill. A month matching the complete trial's mean at 48 calls per day would cost about $0.72. Read [the capacity plan](capacity.md) for ceilings and tradeoffs.
+The complete century used 8,762 reported input tokens and 13,321 output tokens. At [uncached prices](https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/) the estimate is **$0.007975**. The ten earlier responses add about $0.00274. The combined recorded estimate is **$0.01071**, before any discounts, taxes or unrecorded usage. This is not a verified bill. A month matching the complete trial's mean at 52 calls per day would cost about $0.78. Read [the capacity plan](capacity.md) for ceilings and tradeoffs.
 
 ## Run locally without paid inference
 

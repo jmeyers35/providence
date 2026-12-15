@@ -1,3 +1,4 @@
+import { kernel } from './kernel.js'
 import {
   initOracle,
   consult,
@@ -461,7 +462,7 @@ function intervene(w, choice, decision) {
   }
 }
 
-function sow(w, t) {
+function sow(w, t, core) {
   const court = w.realms[t.realm]
   if (!t.stress && !t.ward && roll(w, t.id, 3) < 0.009) {
     t.stress = 3
@@ -504,9 +505,10 @@ function sow(w, t) {
   const workers = t.pop * (t.plague ? 1.02 : 1.39)
   const weather = t.ward ? 1.29 : t.stress ? 0.51 : 0.82 + roll(w, t.id, 2) * 0.38
   const factor = w.economy ? produce(w, t) : 1
+  const keep = court.trait === 'Steward' ? 0.9 : 0.79
+  if (core) return core.sow(t, weather, factor, keep)
   const harvest = Math.round(Math.min(fields * t.soil, workers) * weather * factor)
   if (w.economy) t.market.harvest = harvest
-  const keep = court.trait === 'Steward' ? 0.9 : 0.79
   t.food = Math.floor(t.food * keep) + harvest
   t.soil = Math.min(1, Math.max(0.54, t.soil + 0.035 - 0.04 * (t.pop / fields) ** 2))
 }
@@ -594,9 +596,8 @@ function deliver(w, donor, t, sent) {
   }
 }
 
-function winter(w, t) {
-  const hunger = Math.max(0, 1 - t.food / t.pop)
-  const lost = Math.round(t.pop * (hunger * 0.36 + (t.plague ? 0.065 : 0)))
+function winter(w, t, seasons) {
+  const hunger = seasons ? seasons[t.id * 11 + 10] : Math.max(0, 1 - t.food / t.pop)
   if (hunger > 0.29 && !t.shortage) {
     t.shortage = record(
       w,
@@ -610,10 +611,16 @@ function winter(w, t) {
     )
   }
   if (hunger < 0.02) t.shortage = null
-  t.food = Math.round(Math.max(0, Math.min(t.food - t.pop, t.pop * 0.64)))
-  const pressure = t.pop / (t.base * (1 + t.tech * 0.08) * t.soil)
-  const births = t.pop * 0.038 * Math.max(0.05, 1 - pressure ** 7)
-  t.pop += Math.round(births) - lost
+  if (seasons) {
+    t.food = seasons[t.id * 11 + 4]
+    t.pop = seasons[t.id * 11]
+  } else {
+    const lost = Math.round(t.pop * (hunger * 0.36 + (t.plague ? 0.065 : 0)))
+    t.food = Math.round(Math.max(0, Math.min(t.food - t.pop, t.pop * 0.64)))
+    const pressure = t.pop / (t.base * (1 + t.tech * 0.08) * t.soil)
+    const births = t.pop * 0.038 * Math.max(0.05, 1 - pressure ** 7)
+    t.pop += Math.round(births) - lost
+  }
   if (hunger > 0.14 || t.plague) {
     let refuge = t
     for (const i of t.near) {
@@ -803,11 +810,14 @@ export function step(w, decisions = []) {
   w.year++
   if (choice) intervene(w, choice, Array.isArray(decisions) ? decisions[0] : null)
   w.routes = []
-  for (const t of w.towns) sow(w, t)
+  const core = kernel && w.towns.length <= kernel.limit ? kernel : null
+  for (const t of w.towns) sow(w, t, core)
+  core?.harvest(w.towns)
   if (w.economy) clearMarkets(w, deliver)
   else if (w.rules.trade) for (const t of w.towns) exchange(w, t)
   for (const t of w.towns) t.incoming = 0
-  for (const t of w.towns) winter(w, t)
+  const seasons = core?.winter(w.towns)
+  for (const t of w.towns) winter(w, t, seasons)
   for (const t of w.towns) {
     t.pop += t.incoming
     t.incoming = 0

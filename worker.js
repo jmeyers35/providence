@@ -3,10 +3,23 @@ import genesis from './artifacts/genesis.json'
 import { Archive } from './archive.js'
 import { inkling } from './inference.js'
 
+import wasm from './public/world.wasm'
+import { install } from './public/kernel.js'
+install(wasm)
+
 export class World extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
     const storage = ctx.storage
+    storage.sql.exec(
+      'CREATE TABLE IF NOT EXISTS inference (id INTEGER PRIMARY KEY, calls INTEGER, input INTEGER, output INTEGER)',
+    )
+    const report = (input, output) =>
+      storage.sql.exec(
+        'INSERT INTO inference VALUES (1,1,?,?) ON CONFLICT(id) DO UPDATE SET calls=calls+1,input=input+excluded.input,output=output+excluded.output',
+        input,
+        output,
+      )
     this.archive = new Archive(
       {
         genesis,
@@ -14,14 +27,20 @@ export class World extends DurableObject {
         atomic: (fn) => storage.transactionSync(fn),
       },
       Number(env.YEAR_MS || 300000),
-      inkling(env),
+      inkling(env, fetch, report),
     )
   }
 
   async fetch(request) {
     const storage = this.ctx.storage
     if ((await storage.getAlarm()) === null) await storage.setAlarm(this.archive.due())
-    return this.archive.read(request)
+    const response = this.archive.read(request)
+    response.headers.set('X-Providence-Engine', 'rust-wasm')
+    if (new URL(request.url).pathname === '/api/world') {
+      const [stats] = storage.sql.exec('SELECT calls,input,output FROM inference')
+      if (stats) response.headers.set('X-Providence-Tokens', JSON.stringify(stats))
+    }
+    return response
   }
 
   async alarm() {

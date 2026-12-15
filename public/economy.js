@@ -1,3 +1,4 @@
+import { kernel } from './kernel.js'
 import { record, roll } from './chronicle.js'
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
@@ -172,6 +173,40 @@ const goods = [
   },
 ]
 
+function ship(w, deliver, good, n, t, units, value, credit) {
+  const m = t.market,
+    s = n.market,
+    grain = good.name === 'grain'
+  transfer(m, s, value - credit)
+  m.imports += value
+  s.exports += value
+  w.economy.shipments.push({ from: n.id, to: t.id, good: good.name, units, value, credit })
+  if (credit) {
+    m.debt = credit
+    m.creditor = n.id
+    m.due = w.year + (w.rules.term ?? 6)
+    m.note = record(
+      w,
+      t,
+      'market',
+      `${n.name} extends grain credit to ${t.name}`,
+      `${n.name} sent ${units} rations. ${t.name} must pay the remaining ${credit} silver by year ${m.due}.`,
+      t.disaster ?? t.infection ?? t.shortage ?? (t.scar ? t.occupation : null),
+      { kind: 'loan', other: n.id },
+    )
+  }
+  if (grain) {
+    m.grain += units
+    s.grain += units
+    m.bought += units
+    s.sold += units
+    deliver(w, n, t, units)
+  } else {
+    m[good.name] += units
+    s[good.name] -= units
+  }
+}
+
 function trade(w, good, deliver) {
   const grain = good.name === 'grain'
   const buyers = w.towns.filter((t) => good.stock(t) < Math.floor(good.demand(t)))
@@ -209,34 +244,7 @@ function trade(w, good, deliver) {
       if (units <= 0) continue
       const value = Math.max(1, Math.round(units * unit))
       const credit = Math.max(0, value - cash)
-      transfer(m, s, value - credit)
-      m.imports += value
-      s.exports += value
-      w.economy.shipments.push({ from: n.id, to: t.id, good: good.name, units, value, credit })
-      if (credit) {
-        m.debt = credit
-        m.creditor = n.id
-        m.due = w.year + (w.rules.term ?? 6)
-        m.note = record(
-          w,
-          t,
-          'market',
-          `${n.name} extends grain credit to ${t.name}`,
-          `${n.name} sent ${units} rations. ${t.name} must pay the remaining ${credit} silver by year ${m.due}.`,
-          t.disaster ?? t.infection ?? t.shortage ?? (t.scar ? t.occupation : null),
-          { kind: 'loan', other: n.id },
-        )
-      }
-      if (grain) {
-        m.grain += units
-        s.grain += units
-        m.bought += units
-        s.sold += units
-        deliver(w, n, t, units)
-      } else {
-        m[good.name] += units
-        s[good.name] -= units
-      }
+      ship(w, deliver, good, n, t, units, value, credit)
       if (good.stock(t) >= Math.floor(good.demand(t))) break
     }
   }
@@ -247,6 +255,8 @@ export function clearMarkets(w, deliver) {
   w.economy.gifts = []
   if (w.rules.trade && w.rules.alms !== false) tithe(w)
   for (const t of w.towns) settle(w, t)
+  if (kernel && w.towns.length <= kernel.limit && w.towns.every((t) => t.near.length <= 4))
+    return kernel.clear(w, deliver, goods, ship)
   for (const t of w.towns) quote(t)
   if (w.rules.trade) for (const good of goods) trade(w, good, deliver)
 }

@@ -1,4 +1,5 @@
 const paths = {
+  town: 'M2 12l7-6 7 6v9H2zM6 21v-6h5v6M13 8l4-4 5 5v11h-6M19 12v2',
   ledger: 'M3 19h18M5 16V9m5 7V6m5 10v-5m5 5V4M3 5l7-3 5 5 6-5',
   map: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
   castle: 'M2 21V6h3v3h3V6h2v6h4V6h2v3h3V6h3v15H2ZM10 21v-4a2 2 0 0 1 4 0v4M12 9V2l5 2-5 2',

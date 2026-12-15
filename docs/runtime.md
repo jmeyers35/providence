@@ -2,6 +2,10 @@
 
 Start the server once. A browser only reads the current year and the archive. The server runs the clock.
 
+## Public world
+
+The [public world](https://providence-atlas.jacobmeyers065.workers.dev/) runs on a SQLite Durable Object. The first deployment continued year 162 with all 241 prior events. Run `npm run mirror` to serve local assets against the read-only hosted API on port 8791. This leaves the local save untouched. Run `node verify-hosted.js` for a live parity check. The response header `X-Providence-Tokens` on `/api/world` totals hosted responses with usage metadata, including truncated ones. Responses missing usage and discounts can change the actual invoice.
+
 ## Local
 
 Use Node 25 or a recent Node 24 with the built-in SQLite module. Run these commands in the project directory.
@@ -32,13 +36,13 @@ Use a clean checkout and the Workers Free plan. The Worker serves files in `publ
 4. Run `npm run deploy -- --dry-run`. Check for a `WORLD` binding and the `World` class.
 5. Only after you authorize publication, sign in with `npx wrangler login` and run `npm run deploy`. Open the resulting site once to arm its clock. The one-second preview override stays local.
 
-The [custom build](https://developers.cloudflare.com/workers/wrangler/custom-builds/) generates the initial years in memory and writes `artifacts/genesis.json`. A new object imports those years in one transaction. The build never reads the local world, keys, or a model. Existing objects keep their own state. The deployed world and local world have separate clocks and histories. Deploying does not transfer a running world. Keep the same binding, class, and object name across releases.
+The [custom build](https://developers.cloudflare.com/workers/wrangler/custom-builds/) generates the initial years in memory and writes `artifacts/genesis.json`. A new object imports those years in one transaction. By default the build uses seed 714. To continue a world on a new object, point `PROV_OPENING` at an offline SQLite backup during the first deployment. Only public history, recorded decisions, snapshots and a copy of the current state enter the bundle. The build checks each year's events against replay. Existing objects always keep their own database. The standalone local server has a separate clock. Keep the same binding, class, and object name across releases.
 
 ## Inference settings
 
-The default costs $0. With `PROV_LOCAL_MODEL` set to a compatible GGUF path and the local model dependency installed, Node calls the local oracle. Workers cannot use this path.
+Standalone local inference is off by default. With `PROV_LOCAL_MODEL` set to a compatible GGUF path and the local model dependency installed, Node calls the local oracle. Workers cannot use this path.
 
-The optional cloud adapter uses **paid** [Tinker Serving](https://tinker-docs.thinkingmachines.ai/tinker/serving/quickstart/). Only enable this after approving billing and accepting the Serving addendum. On Cloudflare, store the key with `npx wrangler secret put PROV_TINKER_KEY`. Add `"vars": {"PROV_LLM": "inkling"}` to the Wrangler configuration and deploy. Remove the flag and redeploy to stop future calls. Keep keys out of `public/`, the configuration, and shell command arguments.
+The optional cloud adapter uses **paid** [Tinker Serving](https://tinker-docs.thinkingmachines.ai/tinker/serving/quickstart/). Only enable this after approving billing and accepting the Serving addendum. On Cloudflare, store the key with `npx wrangler secret put PROV_TINKER_KEY`. The deployed configuration already sets `PROV_LLM` to `inkling`. The Worker requires both the flag and the secret. The production deployment enables paid calls up to 52 attempts per UTC day, including failures. Remove the flag and redeploy to stop future calls. Keep keys out of `public/`, the configuration, and shell command arguments.
 
 On Node, the same two environment variables enable Serving if no local model is configured. With `PROV_WATCH_TINKER=1`, a nonempty `data/tinker.key` takes priority over both settings. An absent file restores the previous policy. A failed request falls back to the engine for that year.
 

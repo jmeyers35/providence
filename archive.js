@@ -2,7 +2,7 @@ import { cleanBirth } from './public/oracle.js'
 import { create, choices, step, validDecision, awaken } from './public/engine.js'
 
 const snapshotSpacing = 32
-const callsPerDay = 48
+const callsPerDay = 52
 const seed = 714
 
 // Both adapters provide synchronous SQLite rows and atomic transactions.

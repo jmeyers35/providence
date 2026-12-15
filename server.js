@@ -1,3 +1,4 @@
+import './load-kernel.js'
 import { createServer } from 'node:http'
 import { mkdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -9,6 +10,7 @@ import { database } from './database.js'
 
 const root = fileURLToPath(new URL('./public/', import.meta.url))
 const mime = {
+  '.wasm': 'application/wasm',
   '.html': 'text/html',
   '.js': 'text/javascript',
   '.css': 'text/css',
@@ -19,35 +21,42 @@ const mime = {
   '.ico': 'image/x-icon',
   '.json': 'application/json',
 }
-const filename = process.env.PROVIDENCE_DB || 'data/providence.sqlite'
-mkdirSync(dirname(filename), { recursive: true })
-const fallback = process.env.PROV_LOCAL_MODEL
-  ? (await import('./local-model.js')).localDecide
-  : inkling(process.env)
-const decide =
-  process.env.PROV_WATCH_TINKER === '1'
-    ? async (choice) => {
-        let key
-        try {
-          key = (await readFile('data/tinker.key', 'utf8')).trim()
-        } catch (error) {
-          if (error.code !== 'ENOENT') throw error
+async function local() {
+  const filename = process.env.PROVIDENCE_DB || 'data/providence.sqlite'
+  mkdirSync(dirname(filename), { recursive: true })
+  const fallback = process.env.PROV_LOCAL_MODEL
+    ? (await import('./local-model.js')).localDecide
+    : inkling(process.env)
+  const decide =
+    process.env.PROV_WATCH_TINKER === '1'
+      ? async (choice) => {
+          let key
+          try {
+            key = (await readFile('data/tinker.key', 'utf8')).trim()
+          } catch (error) {
+            if (error.code !== 'ENOENT') throw error
+          }
+          if (!key) return fallback?.(choice)
+          return inkling({ PROV_LLM: 'inkling', PROV_TINKER_KEY: key })(choice)
         }
-        if (!key) return fallback?.(choice)
-        return inkling({ PROV_LLM: 'inkling', PROV_TINKER_KEY: key })(choice)
-      }
-    : fallback
-const archive = new Archive(database(filename), Number(process.env.YEAR_MS || 300000), decide)
+      : fallback
+  const archive = new Archive(database(filename), Number(process.env.YEAR_MS || 300000), decide)
 
-async function tick() {
-  try {
-    const due = await archive.advance()
-    setTimeout(tick, Math.max(10, Math.min(30000, due - Date.now())))
-  } catch (error) {
-    console.error('Could not advance world', error)
-    setTimeout(tick, 5000)
+  async function tick() {
+    try {
+      const due = await archive.advance()
+      setTimeout(tick, Math.max(10, Math.min(30000, due - Date.now())))
+    } catch (error) {
+      console.error('Could not advance world', error)
+      setTimeout(tick, 5000)
+    }
   }
+
+  tick()
+  return (request) => archive.read(request)
 }
+const mirror = process.argv.includes('--mirror')
+const read = mirror ? (request) => fetch(request) : await local()
 
 const port = Number(process.env.PORT || 8791)
 const server = createServer(async (req, res) => {
@@ -55,7 +64,22 @@ const server = createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET' }).end()
     const url = new URL(req.url, 'http://localhost')
     if (url.pathname.startsWith('/api/')) {
-      const result = archive.read(new Request(url, { method: req.method, headers: req.headers }))
+      if (mirror) {
+        url.protocol = 'https:'
+        url.hostname = 'providence-atlas.jacobmeyers065.workers.dev'
+        url.port = ''
+      }
+      const headers = new Headers()
+      if (req.headers['if-none-match']) headers.set('if-none-match', req.headers['if-none-match'])
+      const result = await read(new Request(url, { method: req.method, headers }))
+      if (mirror) {
+        res.writeHead(result.status, {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache',
+          ...(result.headers.has('etag') ? { etag: result.headers.get('etag') } : {}),
+        })
+        return res.end(Buffer.from(await result.arrayBuffer()))
+      }
       res.writeHead(result.status, Object.fromEntries(result.headers))
       res.end(Buffer.from(await result.arrayBuffer()))
       return
@@ -74,5 +98,4 @@ const server = createServer(async (req, res) => {
   }
 }).listen(port, '127.0.0.1', () => {
   console.log('Providence at http://127.0.0.1:' + server.address().port)
-  tick()
 })

@@ -289,7 +289,8 @@ function settlement(id) {
             t.market.due +
             '.</p>'
           : '') +
-        btn('ledger:' + t.id, icon('ledger') + 'Open market ledger', 'more bordered')
+        btn('ledger:' + t.id, icon('ledger') + 'Open market ledger', 'more bordered') +
+        (!study && !trial ? btn('classic:' + t.id, icon('town') + 'See live town', 'more bordered') : '')
       : '') +
     (t.priest
       ? `<h4>Pressure for independence · ${Math.round(t.identity)}/100</h4>` + temple(world, t)
@@ -674,6 +675,10 @@ async function go(command) {
   if (name === 'divineSample') {
     if (divineStudy) return stories()
     location.search = '?study=oracle'
+    return
+  }
+  if (name === 'classic') {
+    location.href = 'classic.html' + (arg === undefined ? '' : '?town=' + arg)
     return
   }
   if (name === 'ledger') {

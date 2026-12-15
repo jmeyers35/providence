@@ -2,6 +2,8 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "providence-atlas",
   "main": "worker.js",
+  "workers_dev": true,
+  "vars": { "PROV_LLM": "inkling" },
   "compatibility_date": "2026-04-01",
   "build": {
     "command": "node seed-worker.js",
