@@ -1,4 +1,4 @@
-import { run } from './kernel.js'
+import { run, simulate } from './kernel.js'
 
 export function sync(target, source) {
   if (
@@ -32,34 +32,34 @@ export function sync(target, source) {
 
 export const generate = (seed) => run({ op: 'generate', seed })
 export const create = (seed, options) => run({ op: 'create', seed, options })
-export const upgrade = (w) => sync(w, run({ op: 'upgrade', w }))
-export const industrialize = (w) => sync(w, run({ op: 'industrialize', w }))
-export const awaken = (w) => sync(w, run({ op: 'awaken', w }))
-export const recovery = (w, g) => run({ op: 'recovery', w, god: g.id })
+export const upgrade = (w) => sync(w, simulate({ op: 'upgrade', w }))
+export const industrialize = (w) => sync(w, simulate({ op: 'industrialize', w }))
+export const awaken = (w) => sync(w, simulate({ op: 'awaken', w }))
+export const recovery = (w, g) => simulate({ op: 'recovery', w, god: g.id })
 export const validDecision = (choice, decision) => run({ op: 'valid', choice, decision })
 export const cleanDecision = (choice, decision) => run({ op: 'cleanDecision', choice, decision })
 export const cleanBirth = (decision) => run({ op: 'cleanBirth', decision })
 export function choices(w) {
-  const choice = run({ op: 'choice', w })
+  const choice = simulate({ op: 'choice', w })
   return choice ? [choice] : []
 }
-export const step = (w, decisions = []) => sync(w, run({ op: 'step', w, decisions }))
+export const step = (w, decisions = []) => sync(w, simulate({ op: 'step', w, decisions }))
 export function advance(w, count) {
-  return Object.assign(w, run({ op: 'advance', w, count }).world)
+  return Object.assign(w, simulate({ op: 'advance', w, count }))
 }
 export function replay(w, tape) {
-  return Object.assign(w, run({ op: 'replay', w, tape }).world)
+  return Object.assign(w, simulate({ op: 'replay', w, tape }))
 }
 export function batch(w, count, decisions = [], spacing = 32) {
-  const { world, rows } = run({ op: 'batch', w, count, decisions, spacing })
+  const { world, rows } = simulate({ op: 'batch', w, count, decisions, spacing })
   Object.assign(w, world)
   return rows
 }
 export function survey(w, count) {
-  const { world, rows } = run({ op: 'survey', w, count })
+  const { world, rows } = simulate({ op: 'survey', w, count })
   Object.assign(w, world)
   return rows
 }
 export function readLedger(packet, withoutCreditYear = null) {
-  return run({ ...packet, op: 'ledger', withoutCreditYear })
+  return simulate({ ...packet, op: 'ledger', withoutCreditYear })
 }

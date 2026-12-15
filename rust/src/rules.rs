@@ -1,7 +1,12 @@
 use crate::*;
 
 pub fn run(mut q: V) -> V {
-    let mut w = q["w"].take();
+    if q["rule"] == "produce" {
+        let mut town: Town = serde_json::from_value(q["w"].take()).unwrap();
+        let result = economy::produce(&mut town);
+        return json!([town, result]);
+    }
+    let mut w: World = serde_json::from_value(q["w"].take()).unwrap();
     let mut bids = q["bids"].take();
     let rule = q["rule"].s();
     let site = q["site"].i();
@@ -25,7 +30,7 @@ pub fn run(mut q: V) -> V {
         "politics" => courts::politics(&mut w),
         "courtTrade" => courts::court_trade(&mut w, q["donor"].i(), site, amount),
         "clearMarkets" => economy::clear(&mut w, false),
-        "produce" => result = json!(economy::produce(&mut w)),
+
         "initFaith" => religion::init_faith(&mut w),
         "faithYear" => religion::faith_year(&mut w),
         "spread" => religion::spread(&mut w, q["donor"].i(), site, amount),
@@ -62,5 +67,5 @@ pub fn run(mut q: V) -> V {
         "voiceLine" => return V::String(voices::voice_line(&w, god, site, action)),
         _ => panic!("unknown rule"),
     }
-    V::Array(vec![w, result])
+    json!([w, result])
 }

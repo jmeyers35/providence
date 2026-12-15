@@ -1,137 +1,249 @@
 use super::*;
+use serde::Serialize;
 
-fn select(v: &V, keys: &[&str]) -> V {
-    let mut out = json!({});
-    for &key in keys {
-        out[key] = v[key].clone()
-    }
-    out
+fn select(t: &Town) -> V {
+    json!({
+        "id": t.id, "name": t.name, "realm": t.realm, "pop": t.pop, "food": t.food,
+        "tech": t.tech, "capital": t.capital
+    })
 }
-fn events(w: &V) -> V {
+
+fn events(w: &World) -> V {
     V::Array(
-        w["events"]
-            .arr()
+        w.events
             .iter()
-            .filter(|e| e["year"] == w["year"])
+            .filter(|e| e["year"] == w.year)
             .cloned()
             .collect(),
     )
 }
-fn observe(w: &V) -> V {
-    let economy = &w["economy"];
-    let open = economy.yes() && w["year"].n() > economy["since"].n();
-    let towns: Vec<_> = w["towns"]
-        .arr()
-        .iter()
-        .map(|t| {
-            let m = &t["market"];
-            let mut town = select(t, &["id", "name", "realm", "pop", "food"]);
-            town["reserve"] = json!(t["food"].n() * 12. / t["pop"].n());
-            if m.yes() {
-                merge(
-                    &mut town,
-                    select(
-                        m,
-                        &[
-                            "cash",
-                            "debt",
-                            "timber",
-                            "tools",
-                            "creditor",
-                            "due",
-                            "specialty",
-                        ],
-                    ),
-                )
-            }
-            if open {
-                merge(
-                    &mut town,
-                    select(
-                        m,
-                        &[
-                            "price",
-                            "woodPrice",
-                            "toolPrice",
-                            "harvest",
-                            "exports",
-                            "imports",
-                        ],
-                    ),
-                );
-                town["trade"] = json!(m["exports"].n() + m["imports"].n());
-                merge(&mut town, select(m, &["logged", "forged", "alms"]));
-            }
-            town
-        })
-        .collect();
-    let total = |key: &str| towns.iter().map(|t| t[key].n()).sum::<f64>();
-    let pop = total("pop");
-    let food = total("food");
-    let mut all = json!({"id":-1,"name":"World","pop":pop,"food":food,"reserve":12.*food/pop});
-    if economy.yes() {
-        for k in ["cash", "debt", "timber", "tools"] {
-            all[k] = json!(total(k))
-        }
-    }
-    if open {
-        for k in ["harvest", "exports", "imports", "logged", "forged"] {
-            all[k] = json!(total(k))
-        }
-        all["trade"] = all["exports"].clone();
-        all["alms"] = json!(economy["gifts"]
-            .arr()
-            .iter()
-            .map(|gift| gift["value"].n())
-            .sum::<f64>());
-        for k in ["price", "woodPrice", "toolPrice"] {
-            all[k] = json!(total(k) / towns.len() as f64)
-        }
-    }
-    let realms: Vec<_> = w["realms"]
-        .arr()
-        .iter()
-        .map(|r| select(r, &["id", "name", "color"]))
-        .collect();
-    let mut out = json!({"year":w["year"]});
-    out["all"] = all;
-    out["towns"] = V::Array(towns);
-    out["realms"] = V::Array(realms);
-    out["gifts"] = V::Array(economy["gifts"].arr().to_vec());
-    out["shipments"] = V::Array(economy["shipments"].arr().to_vec());
-    out["events"] = events(w);
-    out
+
+#[derive(Serialize)]
+struct Observation<'a> {
+    year: usize,
+    all: Summary,
+    towns: Vec<TownRow<'a>>,
+    realms: Vec<RealmRow<'a>>,
+    gifts: &'a [V],
+    shipments: &'a [V],
+    events: Vec<&'a V>,
 }
 
-pub fn ledger(mut q: V) -> V {
-    let mut w = q["initial"].take();
-    let mut rows = vec![observe(&w)];
+#[derive(Serialize)]
+struct RealmRow<'a> {
+    id: &'a V,
+    name: &'a V,
+    color: &'a V,
+}
+
+#[derive(Serialize)]
+struct TownRow<'a> {
+    id: usize,
+    name: &'a str,
+    realm: usize,
+    pop: f64,
+    food: f64,
+    reserve: f64,
+    #[serde(flatten)]
+    market: Option<Market<'a>>,
+    #[serde(flatten)]
+    trade: Option<Trade>,
+}
+
+#[derive(Serialize)]
+struct Market<'a> {
+    cash: f64,
+    debt: f64,
+    timber: f64,
+    tools: f64,
+    creditor: Option<usize>,
+    due: Option<f64>,
+    specialty: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Trade {
+    price: f64,
+    wood_price: f64,
+    tool_price: f64,
+    harvest: f64,
+    exports: f64,
+    imports: f64,
+    trade: f64,
+    logged: f64,
+    forged: f64,
+    alms: f64,
+}
+
+#[derive(Serialize)]
+struct Summary {
+    id: i32,
+    name: &'static str,
+    pop: f64,
+    food: f64,
+    reserve: f64,
+    #[serde(flatten)]
+    balances: Option<Balances>,
+    #[serde(flatten)]
+    totals: Option<Totals>,
+}
+
+#[derive(Serialize, Default)]
+struct Balances {
+    cash: f64,
+    debt: f64,
+    timber: f64,
+    tools: f64,
+}
+
+#[derive(Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct Totals {
+    harvest: f64,
+    exports: f64,
+    imports: f64,
+    logged: f64,
+    forged: f64,
+    trade: f64,
+    alms: f64,
+    price: f64,
+    wood_price: f64,
+    tool_price: f64,
+}
+
+fn observe(w: &World) -> Observation<'_> {
+    let economy = &w.extra["economy"];
+    let gifts = economy["gifts"].arr();
+    let open = economy.yes() && w.year as f64 > economy["since"].n();
+    let mut balances = Balances::default();
+    let mut totals = Totals::default();
+    let mut pop = 0.;
+    let mut food = 0.;
+    let mut towns = Vec::with_capacity(w.towns.len());
+    for t in &w.towns {
+        pop += t.pop;
+        food += t.food;
+        let market = t.records.market.as_ref().map(|m| Market {
+            cash: m.cash,
+            debt: m.debt,
+            timber: m.timber,
+            tools: m.tools,
+            creditor: m.creditor,
+            due: m.due,
+            specialty: &m.specialty,
+        });
+        if let Some(b) = &market {
+            balances.cash += b.cash;
+            balances.debt += b.debt;
+            balances.timber += b.timber;
+            balances.tools += b.tools;
+        }
+        let trade = open.then(|| {
+            let m = t.market();
+            let exports = m.exports;
+            let imports = m.imports;
+            Trade {
+                price: m.price,
+                wood_price: m.wood_price,
+                tool_price: m.tool_price,
+                harvest: m.harvest,
+                exports,
+                imports,
+                trade: exports + imports,
+                logged: m.logged,
+                forged: m.forged,
+                alms: m.alms,
+            }
+        });
+        if let Some(d) = &trade {
+            totals.harvest += d.harvest;
+            totals.exports += d.exports;
+            totals.imports += d.imports;
+            totals.logged += d.logged;
+            totals.forged += d.forged;
+            totals.price += d.price;
+            totals.wood_price += d.wood_price;
+            totals.tool_price += d.tool_price;
+        }
+        towns.push(TownRow {
+            id: t.id,
+            name: &t.name,
+            realm: t.realm,
+            pop: t.pop,
+            food: t.food,
+            reserve: t.food * 12. / t.pop,
+            market,
+            trade,
+        });
+    }
+    if open {
+        totals.trade = totals.exports;
+        totals.alms = gifts.iter().map(|gift| gift["value"].n()).sum();
+        let count = towns.len() as f64;
+        totals.price /= count;
+        totals.wood_price /= count;
+        totals.tool_price /= count;
+    }
+    let all = Summary {
+        id: -1,
+        name: "World",
+        pop,
+        food,
+        reserve: 12. * food / pop,
+        balances: economy.yes().then_some(balances),
+        totals: open.then_some(totals),
+    };
+    let realms = w
+        .realms
+        .iter()
+        .map(|r| RealmRow {
+            id: &r["id"],
+            name: &r["name"],
+            color: &r["color"],
+        })
+        .collect();
+    Observation {
+        year: w.year,
+        all,
+        towns,
+        realms,
+        gifts,
+        shipments: economy["shipments"].arr(),
+        events: w.events.iter().filter(|e| e["year"] == w.year).collect(),
+    }
+}
+
+pub fn ledger(mut w: World, q: &V) -> Vec<u8> {
+    let mut rows = vec![b'['];
+    rows.extend_from_slice(&serde_json::to_vec(&observe(&w)).unwrap());
     for decisions in q["tape"].arr() {
-        if w["year"].i() + 1 == q["withoutCreditYear"].i() {
-            w["rules"]["credit"] = json!(false)
+        if w.year + 1 == q["withoutCreditYear"].i() {
+            w.rules["credit"] = json!(false)
         }
         annual::step(&mut w, decisions);
-        if w["year"] == q["epoch"] {
+        if q["epoch"] == w.year {
             annual::upgrade(&mut w)
         }
-        if w["year"] == q["markets"] {
+        if q["markets"] == w.year {
             annual::industrialize(&mut w)
         }
-        if w["year"] == q["divine"] {
+        if q["divine"] == w.year {
             annual::awaken(&mut w)
         }
-        rows.push(observe(&w));
-        if w["year"] == q["withoutCreditYear"] {
+        rows.push(b',');
+        rows.extend_from_slice(&serde_json::to_vec(&observe(&w)).unwrap());
+        if q["withoutCreditYear"] == w.year {
             break;
         }
     }
-    V::Array(rows)
+    rows.push(b']');
+    rows
 }
 
-pub fn advance(mut q: V) -> V {
-    let mut w = q["w"].take();
+pub fn advance(w: &mut World, mode: &str, q: &V) -> Vec<V> {
     let tape = q["tape"].arr();
-    let mode = q["op"].s();
+
     let count = if mode == "replay" {
         tape.len()
     } else {
@@ -140,28 +252,23 @@ pub fn advance(mut q: V) -> V {
     let spacing = q["spacing"].i();
     let mut rows = Vec::new();
     for i in 0..count {
-        annual::step(&mut w, tape.get(i).unwrap_or(&q["decisions"]));
+        annual::step(w, tape.get(i).unwrap_or(&q["decisions"]));
         match mode {
             "batch" => {
-                let mut row = json!({"year":w["year"],"events":events(&w)});
-                if spacing > 0 && w["year"].i().is_multiple_of(spacing) {
-                    row["snapshot"] = w.clone()
+                let mut row = json!({"year":w.year,"events":events(w)});
+                if spacing > 0 && w.year.is_multiple_of(spacing) {
+                    row["snapshot"] = json!(w)
                 }
                 rows.push(row);
             }
             "survey" => {
-                let towns: Vec<_> = w["towns"]
-                    .arr()
-                    .iter()
-                    .map(|t| select(t, &["id", "realm", "pop", "food", "tech", "capital"]))
-                    .collect();
-                rows.push(json!({"year":w["year"],"events":events(&w),"towns":towns,"routes":w["routes"].arr().len()}));
+                let towns: Vec<_> = w.towns.iter().map(select).collect();
+                rows.push(
+                    json!({"year":w.year,"events":events(w),"towns":towns,"routes":w.routes.len()}),
+                );
             }
             _ => {}
         }
     }
-    let mut result = json!({});
-    result["world"] = w;
-    result["rows"] = V::Array(rows);
-    result
+    rows
 }

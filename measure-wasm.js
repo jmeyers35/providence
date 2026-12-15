@@ -42,8 +42,9 @@ async function worker(root) {
 
 async function arm(root, browser) {
   const { World, default: router } = await worker(root)
-  const { memoryBytes } = await import(pathToFileURL(join(root, 'public/kernel.js')))
+  const { memoryBytes, install } = await import(pathToFileURL(join(root, 'public/kernel.js')))
   const bytes = readFileSync(join(root, 'public/world.wasm'))
+  const module = new WebAssembly.Module(bytes)
   const db = database(':memory:')
   const changes = () => db.sql('SELECT total_changes() AS n')[0].n
   let reads = 0,
@@ -106,19 +107,25 @@ async function arm(root, browser) {
       return { us, sqlUs, reads, writes: changes() - before }
     }
   }
-  async function sample() {
+  async function sample(reload = false) {
     const times = {}
-    const req = request('world?year=' + (year - 1))
-    const start = cpu()
-    let sent
-    for (let i = 0; i < 100; i++) sent = router.fetch(req, env)
-    times.router = { us: (cpu() - start) / 100 }
-    assert.equal(sent, req)
+    if (reload) install(module)
+    if (!reload) {
+      const req = request('world?year=' + (year - 1))
+      const start = cpu()
+      let sent
+      for (let i = 0; i < 100; i++) sent = router.fetch(req, env)
+      times.router = { us: (cpu() - start) / 100 }
+      assert.equal(sent, req)
+    }
     const results = {}
-    for (const [kind, count] of [
-      ['tick', 1],
-      ['catchUp', 8],
-    ]) {
+    const alarms = reload
+      ? [['restoredTick', 1]]
+      : [
+          ['tick', 1],
+          ['catchUp', 8],
+        ]
+    for (const [kind, count] of alarms) {
       db.sql('UPDATE head SET due=?', Date.now() - (count - 1) * interval)
       const finish = measure()
       await world.alarm()
@@ -134,6 +141,7 @@ async function arm(root, browser) {
       assert.equal(records.length, count)
       results[kind + 'History'] = records.map((r) => [JSON.parse(r.events), JSON.parse(r.decisions)])
     }
+    if (reload) return { times, results }
     for (const [kind, url] of [
       ['poll', 'world'],
       ['history', 'world?year=' + (year - 31)],
@@ -194,14 +202,22 @@ const arms = {}
 try {
   arms.baseline = await arm(resolve(baseline), browser)
   arms.current = await arm(current, browser)
-  const pairs = []
-  for (let i = -warmup; i < rounds; i++) {
-    const [a, b] = i % 2 ? ['baseline', 'current'] : ['current', 'baseline']
-    const first = await arms[a].sample()
-    const second = await arms[b].sample()
-    assert.deepEqual(first.results, second.results)
-    if (i >= 0) pairs.push({ [a]: first.times, [b]: second.times })
+  const pairs = Array.from({ length: rounds }, () => ({ baseline: {}, current: {} }))
+  async function compare(reload) {
+    for (let i = -warmup; i < rounds; i++) {
+      const [a, b] = i % 2 ? ['baseline', 'current'] : ['current', 'baseline']
+      const first = await arms[a].sample(reload)
+      const second = await arms[b].sample(reload)
+      assert.deepEqual(first.results, second.results)
+      if (i < 0) continue
+      Object.assign(pairs[i][a], first.times)
+      Object.assign(pairs[i][b], second.times)
+    }
   }
+  await compare(false)
+  const memory = {}
+  for (const [key, runner] of Object.entries(arms)) memory[key] = await runner.memory()
+  await compare(true)
   const calls = { tick: 86400000 / interval, poll: 50 * 1440, history: 10000 }
   const report = {
     node: process.version,
@@ -211,7 +227,7 @@ try {
     warmup,
     rounds,
     summary: {},
-    memory: {},
+    memory,
     daily: { calls },
     pairs,
   }
@@ -236,8 +252,7 @@ try {
       writes: row.current.writes?.median,
     })
   }
-  for (const [key, runner] of Object.entries(arms)) {
-    report.memory[key] = await runner.memory()
+  for (const key of Object.keys(arms)) {
     const total = (metric) =>
       Object.entries(calls).reduce(
         (sum, [kind, n]) => sum + (n * pairs.reduce((s, p) => s + p[key][kind][metric], 0)) / rounds,
@@ -247,6 +262,11 @@ try {
       routerRequests: calls.poll + calls.history,
       objectRequests: calls.poll + calls.history + calls.tick,
       objectLocalCpuSeconds: total('us') / 1e6,
+      objectLocalCpuSecondsWithReload:
+        (total('us') +
+          (calls.tick * pairs.reduce((sum, p) => sum + p[key].restoredTick.us - p[key].tick.us, 0)) /
+            rounds) /
+        1e6,
       sqlRowsReturned: total('reads'),
       sqlRowsChanged: total('writes'),
     }

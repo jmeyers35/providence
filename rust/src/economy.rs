@@ -152,15 +152,15 @@ fn match_orders(towns: &mut [Market]) -> Vec<Shipment> {
     }
     out
 }
-pub fn init_markets(w: &mut V) {
-    let origin = json!({"seed":w["seed"],"year":0});
+pub fn init_markets(w: &mut World) {
+    let seed = w.seed;
     let mut silver = 0.;
-    for t in w["towns"].list() {
-        let pop = t["pop"].n();
+    for t in &mut w.towns {
+        let pop = t.pop;
         let cash = (0.56 * pop).round();
         silver += cash;
-        let grove = cents(roll(&origin, t["id"].i(), 3001));
-        let skill = cents(roll(&origin, t["id"].i(), 3002));
+        let grove = cents(draw(seed, 0, t.id, 3001));
+        let skill = cents(draw(seed, 0, t.id, 3002));
         let specialty = if grove > 0.63 {
             "Timber"
         } else if skill > 0.51 {
@@ -168,70 +168,70 @@ pub fn init_markets(w: &mut V) {
         } else {
             "Grain"
         };
-        t["market"] = json!({
-            "alms": 0, "specialty": specialty, "cash": cash, "debt": 0, "creditor": null,
-            "due": null, "embargo": 0, "note": null, "grove": grove, "skill": skill,
-            "tools": (0.08 * pop).round(), "timber": (0.09 * pop).round(),
-            "price": 1, "toolPrice": 4, "woodPrice": 1.3, "grain": 0, "harvest": 0,
-            "imports": 0, "exports": 0, "bought": 0, "sold": 0, "logged": 0, "forged": 0
+        t.records.open(model::Accounts {
+            specialty: specialty.to_owned(),
+            cash,
+            grove,
+            skill,
+            tools: (0.08 * pop).round(),
+            timber: (0.09 * pop).round(),
+            price: 1.,
+            tool_price: 4.,
+            wood_price: 1.3,
+            ..Default::default()
         });
     }
-    w["economy"] = json!({"since":w["year"],"silver":silver,"shipments":[],"gifts":[]})
+    w.extra["economy"] = json!({"since":w.year,"silver":silver,"shipments":[],"gifts":[]})
 }
-pub fn produce(t: &mut V) -> f64 {
-    let pop = t["pop"].n();
-    let workers =
-        pop * if t["plague"].yes() { 0.7 } else { 1. } * if t["scar"].yes() { 0.85 } else { 1. };
-    let m = &mut t["market"];
-    for k in ["alms", "grain", "bought", "sold", "imports", "exports"] {
-        m[k] = json!(0)
-    }
-    let (wood, grain, tools) = (m["woodPrice"].n(), m["price"].n(), m["toolPrice"].n());
+pub fn produce(t: &mut Town) -> f64 {
+    let pop = t.pop;
+    let workers = pop * if t.plague != 0 { 0.7 } else { 1. } * if t.scar != 0 { 0.85 } else { 1. };
+    let m = t.market_mut();
+    m.alms = 0.;
+    m.grain = 0.;
+    m.bought = 0.;
+    m.sold = 0.;
+    m.imports = 0.;
+    m.exports = 0.;
+    let (wood, grain, tools) = (m.wood_price, m.price, m.tool_price);
     let cutting = unsafe { pow(wood / grain, 0.45) }.clamp(0.63, 1.45);
     let crafting = unsafe { pow(tools / (2. * wood + grain), 0.55) }.clamp(0.5, 1.65);
-    let (grove, skill) = (m["grove"].n(), m["skill"].n());
+    let (grove, skill) = (m.grove, m.skill);
     let logged = (workers * (0.023 + 0.065 * grove) * cutting).round();
-    let timber = (0.84 * m["timber"].n()).floor() + logged;
+    let timber = (0.84 * m.timber).floor() + logged;
     let forged = (timber / 2.)
         .floor()
         .min((workers * (0.006 + 0.025 * skill) * crafting).round());
-    let stock = (m["tools"].n() * 0.76).floor() + forged;
-    m["logged"] = json!(logged);
-    m["forged"] = json!(forged);
-    m["tools"] = json!(stock);
-    m["timber"] = json!((timber - 2. * forged - (0.013 * pop).round()).max(0.));
+    let stock = (m.tools * 0.76).floor() + forged;
+    m.logged = logged;
+    m.forged = forged;
+    m.tools = stock;
+    m.timber = (timber - 2. * forged - (0.013 * pop).round()).max(0.);
     let labor = (logged / (1. + grove) + 2. * forged / (1. + skill)) / pop;
     0.94 + 0.14 * (stock / (0.1 * pop)).min(1.) - 0.76 * labor
 }
-fn add(t: &mut V, k: &str, n: f64) {
-    let m = &mut t["market"];
-    m[k] = json!(m[k].n() + n);
+fn transfer(towns: &mut [Town], a: usize, b: usize, n: f64) {
+    towns[a].market_mut().cash -= n;
+    towns[b].market_mut().cash += n;
 }
-fn transfer(towns: &mut V, a: usize, b: usize, n: f64) {
-    add(&mut towns[a], "cash", -n);
-    add(&mut towns[b], "cash", n);
-}
-fn tithe(w: &mut V) {
-    for i in 0..w["towns"].arr().len() {
-        let source = &w["towns"][i];
-        let m = &source["market"];
-        if m["debt"].yes() {
+fn tithe(w: &mut World) {
+    for i in 0..w.towns.len() {
+        let source = &w.towns[i];
+        let m = source.market();
+        if m.debt != 0. {
             continue;
         }
-        let faith = source["faith"].s();
-        let generous = w["faiths"][faith]["doctrine"] == "Hospitality";
-        let gift = ((m["cash"].n() - 0.38 * source["pop"].n())
-            * if generous { 0.12 } else { 0.08 })
-        .floor();
+        let faith = source.faith.s();
+        let generous = w.extra["faiths"][faith]["doctrine"] == "Hospitality";
+        let gift = ((m.cash - 0.38 * source.pop) * if generous { 0.12 } else { 0.08 }).floor();
         if gift <= 0. {
             continue;
         }
         let mut priority = 0.;
         let mut j = i;
-        for (id, t) in w["towns"].arr().iter().enumerate() {
-            let m = &t["market"];
-            let need =
-                (0.38 * t["pop"].n() - m["cash"].n() + m["debt"].n()) * t["beliefs"][faith].n();
+        for (id, t) in w.towns.iter().enumerate() {
+            let m = t.market();
+            let need = (0.38 * t.pop - m.cash + m.debt) * t.records.fields["beliefs"][faith].n();
             if need > priority && id != i {
                 priority = need;
                 j = id
@@ -242,45 +242,41 @@ fn tithe(w: &mut V) {
         }
         let amount = gift.min(priority.ceil());
         let item = json!({"from":i,"to":j,"value":amount,"faith":faith});
-        transfer(&mut w["towns"], i, j, amount);
-        w["economy"]["gifts"].list().push(item);
-        add(&mut w["towns"][i], "alms", -amount);
-        add(&mut w["towns"][j], "alms", amount);
+        transfer(&mut w.towns, i, j, amount);
+        w.extra["economy"]["gifts"].list().push(item);
+        w.towns[i].market_mut().alms -= amount;
+        w.towns[j].market_mut().alms += amount;
     }
 }
-fn settle(w: &mut V, i: usize) {
-    let m = &w["towns"][i]["market"];
-    let debt = m["debt"].n();
+fn settle(w: &mut World, i: usize) {
+    let m = w.towns[i].market();
+    let debt = m.debt;
     if debt == 0. {
         return;
     }
-    let j = m["creditor"].i();
-    let due = w["year"].n() >= m["due"].n();
-    let payment = debt.min(if due {
-        m["cash"].n()
-    } else {
-        (m["cash"].n() / 3.).ceil()
-    });
-    transfer(&mut w["towns"], i, j, payment);
+    let j = m.creditor.expect("loan without creditor");
+    let due = (w.year as f64) >= m.due.expect("loan without expiry");
+    let payment = debt.min(if due { m.cash } else { (m.cash / 3.).ceil() });
+    transfer(&mut w.towns, i, j, payment);
     let loss = debt - payment;
-    w["towns"][i]["market"]["debt"] = json!(loss);
+    w.towns[i].market_mut().debt = loss;
     if loss > 0. && !due {
         return;
     }
-    let (t, lender) = (&w["towns"][i], &w["towns"][j]);
-    let (a, b) = (t["realm"].i(), lender["realm"].i());
-    let court = &w["realms"][a];
+    let (t, lender) = (&w.towns[i], &w.towns[j]);
+    let (a, b) = (t.realm, lender.realm);
+    let court = &w.realms[a];
     let support = court["legitimacy"].n();
-    let m = &t["market"];
-    let note = m["note"].clone();
-    let (name, from, ruler) = (t["name"].s(), lender["name"].s(), court["ruler"].s());
+    let m = t.market();
+    let note = m.note.clone();
+    let (name, from, ruler) = (t.name.as_str(), lender.name.as_str(), court["ruler"].s());
     if loss > 0. {
-        let penalty = support.min((6. * (loss / (t["pop"].n() * 0.08)).min(1.)).ceil());
-        let embargo = w["year"].i() + 9;
+        let penalty = support.min((6. * (loss / (t.pop * 0.08)).min(1.)).ceil());
+        let embargo = w.year + 9;
         let title = format!("{name} defaults on its grain debt");
         let text = format!("{from} wrote off {loss} silver. {ruler} lost {penalty} legitimacy. Merchants will demand cash until year {embargo}.");
-        w["realms"][a]["legitimacy"] = json!(support - penalty);
-        w["towns"][i]["market"]["embargo"] = json!(embargo);
+        w.realms[a]["legitimacy"] = json!(support - penalty);
+        w.towns[i].market_mut().embargo = embargo;
         world::tie(w, a, b, -2.);
         record(
             w,
@@ -292,7 +288,7 @@ fn settle(w: &mut V, i: usize) {
             json!({"kind":"default","other":j}),
         );
     } else {
-        let alms = m["alms"].n();
+        let alms = m.alms;
         let shrines = if alms > 0. {
             format!(" Local shrines received {alms} silver in alms that year.")
         } else {
@@ -300,7 +296,7 @@ fn settle(w: &mut V, i: usize) {
         };
         let title = format!("{name} honors its grain bond");
         let text = format!("The last {payment} silver reached {from}.{shrines} The merchants vouched for {ruler} before the court.");
-        w["realms"][a]["legitimacy"] = json!((support + 2.).min(100.));
+        w.realms[a]["legitimacy"] = json!((support + 2.).min(100.));
         record(
             w,
             i,
@@ -311,14 +307,14 @@ fn settle(w: &mut V, i: usize) {
             json!({"kind":"repaid","other":j}),
         );
     }
-    let m = &mut w["towns"][i]["market"];
-    m["debt"] = json!(0);
-    for k in ["creditor", "due", "note"] {
-        m[k] = V::Null
-    }
+    let m = w.towns[i].market_mut();
+    m.debt = 0.;
+    m.creditor = None;
+    m.due = None;
+    m.note = V::Null;
 }
 
-fn ship(w: &mut V, shipment: Shipment, consequences: bool) {
+fn ship(w: &mut World, shipment: Shipment, consequences: bool) {
     let Shipment {
         seller: j,
         buyer: i,
@@ -328,78 +324,80 @@ fn ship(w: &mut V, shipment: Shipment, consequences: bool) {
         loan,
     } = shipment;
     let good = ["grain", "timber", "tools"][k];
-    transfer(&mut w["towns"], i, j, value - loan);
-    add(&mut w["towns"][i], "imports", value);
-    add(&mut w["towns"][j], "exports", value);
-    w["economy"]["shipments"]
+    transfer(&mut w.towns, i, j, value - loan);
+    w.towns[i].market_mut().imports += value;
+    w.towns[j].market_mut().exports += value;
+    w.extra["economy"]["shipments"]
         .list()
         .push(json!({"from":j,"to":i,"good":good,"units":units,"value":value,"credit":loan}));
     if loan > 0. {
-        let term = &w["rules"]["term"];
-        let due = w["year"].n() + term.as_f64().unwrap_or(6.);
-        let t = &w["towns"][i];
-        let (from, to) = (w["towns"][j]["name"].s(), t["name"].s());
+        let term = &w.rules["term"];
+        let due = (w.year as f64) + term.as_f64().unwrap_or(6.);
+        let t = &w.towns[i];
+        let (from, to) = (w.towns[j].name.as_str(), t.name.as_str());
         let note = event!(
             w,i,"market",
             format!("{from} extends grain credit to {to}"),
             format!("{from} sent {units} rations. {to} must pay the remaining {loan} silver by year {due}."),
-            first(&[&t["disaster"],&t["infection"],&t["shortage"],if t["scar"].yes(){&t["occupation"]}else{&V::Null}]),
+            first(&[&t.disaster,&t.records.fields["infection"],&t.shortage,if t.scar != 0{&t.occupation}else{&V::Null}]),
             json!({"kind":"loan","other":j}),
         );
-        let m = &mut w["towns"][i]["market"];
-        m["debt"] = json!(loan);
-        m["creditor"] = json!(j);
-        m["due"] = json!(due);
-        m["note"] = note;
+        let m = w.towns[i].market_mut();
+        m.debt = loan;
+        m.creditor = Some(j);
+        m.due = Some(due);
+        m.note = note;
     }
-    let towns = &mut w["towns"];
+    let towns = &mut w.towns;
     if k == 0 {
-        add(&mut towns[i], "grain", units);
-        add(&mut towns[j], "grain", units);
-        add(&mut towns[i], "bought", units);
-        add(&mut towns[j], "sold", units);
+        towns[i].market_mut().grain += units;
+        towns[j].market_mut().grain += units;
+        towns[i].market_mut().bought += units;
+        towns[j].market_mut().sold += units;
         if consequences {
             annual::deliver(w, j, i, units)
         } else {
-            towns[i]["food"] = json!(towns[i]["food"].n() + units);
-            towns[j]["food"] = json!(towns[j]["food"].n() - units);
+            towns[i].food += units;
+            towns[j].food -= units;
         }
+    } else if k == 1 {
+        towns[i].market_mut().timber += units;
+        towns[j].market_mut().timber -= units;
     } else {
-        add(&mut towns[i], good, units);
-        add(&mut towns[j], good, -units);
+        towns[i].market_mut().tools += units;
+        towns[j].market_mut().tools -= units;
     }
 }
-pub fn clear(w: &mut V, consequences: bool) {
-    w["economy"]["shipments"] = json!([]);
-    w["economy"]["gifts"] = json!([]);
-    let trade = w["rules"]["trade"].yes();
-    if trade && w["rules"]["alms"] != false {
+pub fn clear(w: &mut World, consequences: bool) {
+    w.extra["economy"]["shipments"] = json!([]);
+    w.extra["economy"]["gifts"] = json!([]);
+    let trade = w.rules["trade"].yes();
+    if trade && w.rules["alms"] != false {
         tithe(w)
     }
-    for i in 0..w["towns"].arr().len() {
+    for i in 0..w.towns.len() {
         settle(w, i)
     }
-    let mut rows: Vec<_> = w["towns"]
-        .arr()
+    let mut rows: Vec<_> = w
+        .towns
         .iter()
         .map(|t| {
-            let m = &t["market"];
-            let court = &w["realms"][t["realm"].i()];
-            let debt = m["debt"].n();
-            let can_borrow =
-                debt == 0. && w["rules"]["credit"] != false && w["year"].n() >= m["embargo"].n();
-            let neighbors = t["near"]
-                .arr()
+            let m = t.market();
+            let court = &w.realms[t.realm];
+            let debt = m.debt;
+            let can_borrow = debt == 0. && w.rules["credit"] != false && w.year >= m.embargo;
+            let neighbors = t
+                .near
                 .iter()
-                .map(V::i)
-                .filter(|&j| court["ties"][w["towns"][j]["realm"].i()].n() >= 0.)
+                .copied()
+                .filter(|&j| court["ties"][w.towns[j].realm].n() >= 0.)
                 .collect();
             let mut row = Market {
-                pop: t["pop"].n(),
-                stock: [t["food"].n(), m["timber"].n(), m["tools"].n()],
-                price: [m["price"].n(), m["woodPrice"].n(), m["toolPrice"].n()],
-                skill: m["skill"].n(),
-                cash: m["cash"].n(),
+                pop: t.pop,
+                stock: [t.food, m.timber, m.tools],
+                price: [m.price, m.wood_price, m.tool_price],
+                skill: m.skill,
+                cash: m.cash,
                 debt,
                 can_borrow,
                 merchant: if court["trait"] == "Merchant" { 1. } else { 0. },
@@ -410,13 +408,9 @@ pub fn clear(w: &mut V, consequences: bool) {
             row
         })
         .collect();
-    for (t, row) in w["towns"].list().iter_mut().zip(&rows) {
-        for (key, price) in ["price", "woodPrice", "toolPrice"]
-            .into_iter()
-            .zip(row.price)
-        {
-            t["market"][key] = json!(price)
-        }
+    for (t, row) in w.towns.iter_mut().zip(&rows) {
+        let m = t.market_mut();
+        [m.price, m.wood_price, m.tool_price] = row.price;
     }
     if trade {
         for shipment in match_orders(&mut rows) {
