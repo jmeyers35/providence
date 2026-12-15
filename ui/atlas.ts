@@ -7,7 +7,7 @@ import { menu } from './desktop.js'
 import { heaven, divinity, sanctuary, church } from './heavens.js'
 import { court, biography, temple, directory, rite, plan, pacts } from './society.js'
 import { generate } from './engine.js'
-import { mount } from './map.js'
+import { mount, realmLabel } from './map.js'
 import { icon, seal, category, crest } from './art.js'
 
 menu('atlas')
@@ -115,10 +115,10 @@ function hover(id: number | null, x: number, y: number) {
   tip.hidden = id == null
   if (id == null) return
   const t = world.towns[id]
-  const realm = world.realms[t.realm].name
-  tip.innerHTML = `<strong>${t.name}</strong> · ${t.capital ? 'Capital of ' : ''}${realm}<br>${num(t.pop)} people · ${t.faith}`
+  tip.innerHTML = `<strong>${t.name}</strong> · ${realmLabel(t, world)}<br>${num(t.pop)} people · ${t.faith}`
   tip.style.left = Math.min(x + 16, innerWidth - tip.offsetWidth - 12) + 'px'
-  tip.style.top = Math.min(y + 16, innerHeight - tip.offsetHeight - 12) + 'px'
+  const above = y - tip.offsetHeight - 16
+  tip.style.top = (above >= 12 ? above : y + 16) + 'px'
 }
 const btn = (cmd: string, text: string, cls = '') =>
   `<button class="${cls}" data-do="${cmd}">${text}</button>`
@@ -257,8 +257,8 @@ function settlement(id: number) {
     row(
       'realm:' + r.id,
       crest(r),
-      r.name,
-      (t.capital ? 'Capital of ' : 'Ruled by ') + r.ruler + ' of House ' + r.dynasty,
+      realmLabel(t, world),
+      'Ruled by ' + r.ruler + ' of House ' + r.dynasty,
     ) +
     `<div class="town-links">${action('classic:' + id, icon('town') + 'View live town')}${action('ledger:' + id, icon('ledger') + 'Economy')}</div>` +
     facts([

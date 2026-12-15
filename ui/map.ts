@@ -458,6 +458,10 @@ function route([a, b]: Point, sites: Terrain['sites']) {
   ]
 }
 
+export function realmLabel(town: Town, world: World) {
+  return (town.capital ? 'Capital of ' : 'Realm of ') + world.realms[town.realm].name
+}
+
 export function mount(
   canvas: HTMLCanvasElement,
   terrain: Terrain,
@@ -624,36 +628,26 @@ export function mount(
       hits.push({ i, x, y, rx: span / 2, above, below: 5 * size })
       if (i === selected || i === hover || major || scale > 1.65) labels.push({ town, x, y })
     }
+    const subtitles = []
+    const rightInset = (y: number) => (y > height - 155 ? 62 : 4)
+    const overlaps = (id: number, x: number, rx: number, top: number, bottom: number) =>
+      hits.some(
+        (h) =>
+          h.i !== id && Math.abs(h.x - x) < h.rx + rx && h.y + h.below > top && h.y - h.above < bottom,
+      )
     labels.sort((a, b) => Number(b.town.capital) - Number(a.town.capital))
     for (const { town, x: anchor, y } of labels) {
       if (anchor < 0 || anchor > width || y < 0 || y > height) continue
-      const realm = world.realms[town.realm],
-        major = town.capital
-      const label =
-        layer === 'faith'
-          ? town.faith.replace(/^The /, '')
-          : major && layer === 'realms'
-            ? realm.name
-            : town.name
+      const major = town.capital
+      const label = layer === 'faith' ? town.faith.replace(/^The /, '') : town.name
       const fontSize = clamp(size * (major ? 17 : 13), major ? 14 : 12, major ? 26 : 19)
       ctx.font = 'bold ' + Math.round(fontSize * 0.92) + 'px Arial'
       const text = major ? label.toUpperCase() : label
       const rx = ctx.measureText(text).width / 2 + 3
       const by = y + fontSize + 6 * size
-      const inset = by > height - 155 ? 62 : 4
-      const x = clamp(anchor, rx + 4, width - rx - inset)
+      const x = clamp(anchor, rx + 4, width - rx - rightInset(by))
       if (by > height - 4 || Math.abs(x - anchor) > rx) continue
-      if (
-        town.id !== hover &&
-        town.id !== selected &&
-        hits.some(
-          (h) =>
-            h.i !== town.id &&
-            Math.abs(h.x - x) < h.rx + rx &&
-            h.y + h.below > by - fontSize &&
-            h.y - h.above < by + 4,
-        )
-      )
+      if (town.id !== hover && town.id !== selected && overlaps(town.id, x, rx, by - fontSize, by + 4))
         continue
       ctx.fillStyle = '#131b26'
       ctx.fillRect(
@@ -672,6 +666,30 @@ export function mount(
       ctx.fillStyle = '#11172a'
       ctx.fillText(text, x, by)
       hits.push({ i: town.id, x, y: by, rx, above: fontSize, below: 5 })
+      if (major && layer === 'realms' && scale > 0.76) subtitles.push({ town, x, y: Math.round(by) + 4 })
+    }
+    const subtitleHeight = 17
+    ctx.font = 'bold 12px Arial'
+    for (const { town, x, y } of subtitles) {
+      const text = realmLabel(town, world)
+      const rx = Math.ceil(ctx.measureText(text).width / 2) + 4
+      const bottom = y + subtitleHeight
+      const underMenu = y < 68 && x - rx < 160
+      const underHint = bottom > height - 44 && x - rx < 205
+      if (
+        bottom > height - 4 ||
+        x - rx < 4 ||
+        x + rx > width - rightInset(bottom) ||
+        underMenu ||
+        underHint ||
+        overlaps(town.id, x, rx, y, bottom)
+      )
+        continue
+      ctx.fillStyle = '#131b26'
+      ctx.fillRect(Math.round(x) - rx, y, rx * 2, subtitleHeight)
+      ctx.fillStyle = '#fff5bf'
+      ctx.fillText(text, x, y + 13)
+      hits.push({ i: town.id, x, y, rx, above: 0, below: subtitleHeight })
     }
   }
   function animate(now: number) {
