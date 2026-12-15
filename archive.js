@@ -1,16 +1,18 @@
+import { Historian, snapshotSpacing } from './historian.js'
+import { writeEdition } from './newsroom.js'
 import { create, batch, cleanDecision, awaken } from './public/engine.js'
 import { proposal, tick, replayState } from './public/kernel.js'
 
-const snapshotSpacing = 32
 const callsPerDay = 52
 const seed = 714
 
 // Both adapters provide synchronous SQLite rows and atomic transactions.
 export class Archive {
-  constructor({ sql, atomic, genesis }, interval, decide, now = Date.now()) {
+  constructor({ sql, atomic, genesis, editor }, interval, decide, now = Date.now()) {
     this.sql = sql
     this.atomic = atomic
     this.decide = decide
+    this.editor = editor
     if (!Number.isSafeInteger(interval) || interval < 100) throw new Error('Invalid YEAR_MS')
     this.interval = interval
     atomic(() => {
@@ -54,6 +56,8 @@ export class Archive {
       this.epoch = initial.epoch
       this.markets = initial.economy.since
       this.divine = initial.oracle.since
+      this.historian = new Historian(sql)
+      this.historian.recover(initial)
     })
   }
 
@@ -101,13 +105,13 @@ export class Archive {
     return this.sql('SELECT due FROM head')[0].due
   }
 
-  reserve(year, now) {
+  reserve(year, now, attempts = 1) {
     const day = Math.floor(now / 86400000)
     return this.atomic(() => {
       const budget = this.sql('SELECT * FROM budget')[0]
       const used = day > budget.day ? 0 : budget.used
-      if (year <= budget.year || used >= callsPerDay) return false
-      this.sql('UPDATE budget SET year=?,day=?,used=?', year, Math.max(day, budget.day), used + 1)
+      if (year <= budget.year || used + attempts > callsPerDay) return false
+      this.sql('UPDATE budget SET year=?,day=?,used=?', year, Math.max(day, budget.day), used + attempts)
       return true
     })
   }
@@ -131,7 +135,8 @@ export class Archive {
         }
       }
     }
-    return this.atomic(() => {
+    let candidates
+    const due = this.atomic(() => {
       const [latest] = this.sql(
         awaitedDecision ? 'SELECT year, due, state FROM head' : 'SELECT year, due FROM head',
       )
@@ -144,10 +149,27 @@ export class Archive {
       const { rows, state } = tick(row.state, count, decisions, snapshotSpacing)
       if (rows.at(-1)?.year !== row.year + count) throw new Error('Inconsistent archived head')
       for (const { year, events, snapshot } of rows) this.write(year, events, decisions, snapshot)
+      candidates = this.historian.index(
+        JSON.parse(state),
+        JSON.parse(row.state),
+        this.editor && count === 1,
+      )
       const due = row.due + count * this.interval
       this.sql('UPDATE head SET year=?,due=?,state=?', row.year + count, due, state)
       return due
     })
+    if (candidates) {
+      let plan
+      if (this.reserve(row.year + count, now, 2)) {
+        try {
+          plan = await writeEdition(row.year + count, candidates, this.editor)
+        } catch {
+          console.warn('Historian unavailable. Publishing digest.')
+        }
+      }
+      this.historian.publish(row.year + count, candidates, plan)
+    }
+    return due
   }
 
   read(request) {
@@ -187,6 +209,7 @@ export class Archive {
         tape: this.tape(start, until),
       })
     }
+    if (pathname === '/api/gazette') return this.historian.read(searchParams, head.year)
     if (pathname === '/api/events') {
       const until = number('until', head.year)
       const since = number('since', Math.max(-1, until - 500))
