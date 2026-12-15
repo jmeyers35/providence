@@ -117,7 +117,7 @@ test('Inkling drafts and separately reviews each issue. Retries and readers neve
       calls++
       const messages = JSON.parse(options.body).messages
       const { stories, review, edition } = JSON.parse(messages[1].content)
-      assert.equal(edition, 160)
+      assert([160, 180].includes(edition))
       assert.equal((stories ?? review).length, 1)
       const answer = stories
         ? stories.map(({ id, records }) => ({
@@ -141,14 +141,24 @@ test('Inkling drafts and separately reviews each issue. Retries and readers neve
   assert.equal(editions[0].editor, 'writer')
   assert.equal(editions[0].articles.length, 1)
   assert.equal(editions[0].leads.length, 4)
-  assert.equal(db.sql('SELECT used FROM budget')[0].used, 2)
   assert.equal(usage, 158)
   assert.equal(calls, 2)
-  db.sql('UPDATE budget SET used=51')
-  await resumed.advance(41000)
-  await resumed.advance(42000)
-  assert.equal((await read(resumed, 'gazette?edition=170')).editions[0].editor, 'digest')
-  assert.equal(calls, 2)
+  db.sql('UPDATE budget SET used=52,day=0')
+  let decisions = 0
+  const both = new Archive(
+    { ...db, editor },
+    1000,
+    () => {
+      decisions++
+      return null
+    },
+    0,
+  )
+  await both.advance(51000)
+  await both.advance(52000)
+  assert.equal(decisions, 1)
+  assert.equal((await read(both, 'gazette?edition=180')).editions[0].editor, 'writer')
+  assert.equal(calls, 4)
 })
 
 test('Original prose must survive source checks and a fresh semantic review', async (t) => {
@@ -250,7 +260,6 @@ test('An interrupted edit recovers one digest and a late answer cannot replace i
   await resumed.advance(32000)
   assert.deepEqual(await read(resumed, 'gazette?since=128&until=160'), edition)
   assert.equal(calls, 1)
-  assert.equal(db.sql('SELECT used FROM budget')[0].used, 2)
 })
 
 test('Recorded Inkling responses preserve the Ilia article and omit rejected briefs', async () => {

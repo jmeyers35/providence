@@ -12,7 +12,7 @@ Ilia ran short of grain in year 148. Click #189 for the size of the shortfall, #
 
 Edit the writer and reviewer prompts in [newsroom.js](../newsroom.js). Inspect the actual writer input with `node research/gazette-trial.js 150 210`. Add `--full` to include up to three briefs. The clock normally assigns only the lead to Inkling and prints the remaining stories from the archive.
 
-With billing approval, run `node research/gazette-trial.js --paid 150 210`. The command reads `PROV_TINKER_KEY` or the key file at `PROV_TINKER_FILE` (default `data/tinker.key`). It uses Inkling 2 Mini Serving for up to two requests per issue, outside the running world's quota. Each run accepts one to six issue dates. The latest trial for each year replaces its local JSON file in `artifacts/`. Restart the preview after a trial. It checks that the recorded sources and review inputs match before showing the result.
+With billing approval, run `node research/gazette-trial.js --paid 150 210`. The command reads `PROV_TINKER_KEY` or the key file at `PROV_TINKER_FILE` (default `data/tinker.key`). It uses Inkling 2 Mini Serving for up to two requests per issue, independent of the running world. Each run accepts one to six issue dates. The latest trial for each year replaces its local JSON file in `artifacts/`. Restart the preview after a trial. It checks that the recorded sources and review inputs match before showing the result.
 
 The writer sees event IDs, dates, headlines and recorded outcomes. The program checks citations, names, numbers and language. A fresh Inkling request checks the surviving articles against the cited events. This can miss factual errors. Open the numbered links to check the original records. The paper always takes direct quotations from history.
 

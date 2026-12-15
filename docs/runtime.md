@@ -16,7 +16,7 @@ npm test
 npm start
 ```
 
-Open [the atlas](http://127.0.0.1:8791). The first start generates seed 714 through year 128. Each five minutes adds one year. Eight hours advance 96 years and allow 16 council decisions plus occasional Oracle decisions, subject to the daily limit. Local inference requires separate setup. Without a model the gods use their own ranked actions.
+Open [the atlas](http://127.0.0.1:8791). The first start generates seed 714 through year 128. Each five minutes adds one year. Eight hours advance 96 years and allow 16 council decisions plus occasional Oracle decisions. Local inference requires separate setup. Without a model the gods use their own ranked actions.
 
 The server binds only to loopback. It stores the database in `data/providence.sqlite`. Keep the process alive to run inference while nobody watches. Sleep or a stopped process suspends computation. On wake or restart the clock catches up using local rules for missed batches. To copy a local world, stop the server and copy the database with any matching `-wal` and `-shm` files together. Keep a backup before changing the engine.
 
@@ -57,7 +57,7 @@ The [custom build](https://developers.cloudflare.com/workers/wrangler/custom-bui
 
 Standalone local inference is off by default. With `PROV_LOCAL_MODEL` set to a compatible GGUF path and the local model dependency installed, Node calls the local oracle. Workers cannot use this path.
 
-The optional cloud adapter uses **paid** [Tinker Serving](https://tinker-docs.thinkingmachines.ai/tinker/serving/quickstart/). Only enable this after approving billing and accepting the Serving addendum. On Cloudflare, store the key with `npx wrangler secret put PROV_TINKER_KEY`. The deployed configuration already sets `PROV_LLM` to `inkling`. The Worker requires both the flag and the secret. In production, Inkling handles council decisions, divine births, Gazette drafts and editorial review. They share 52 attempts per UTC day, including failures. At five minutes per year, councils alone can use 48 attempts. When the budget runs out, the engine uses ranked actions and the Gazette publishes archive digests until the next UTC day.
+The optional cloud adapter uses **paid** [Tinker Serving](https://tinker-docs.thinkingmachines.ai/tinker/serving/quickstart/). Only enable this after approving billing and accepting the Serving addendum. On Cloudflare, store the key with `npx wrangler secret put PROV_TINKER_KEY`. The deployed configuration already sets `PROV_LLM` to `inkling`. The Worker requires both the flag and the secret. Inkling handles council decisions, divine births, Gazette articles and Lorebook chapters. **Providence has no daily inference limit.** Set spending controls with the provider. Accelerating the clock also increases the frequency of paid requests.
 
 The first cloud birth in year 163 used instinct. The launch Worker rejected the original redirect mode before sending the request. With [manual redirect handling](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#support-redirect-error), the adapter rejects a redirect without forwarding credentials. A one-time hosted verification against the year 162 state accepted an Inkling proposal and recorded 484 input and 1,194 output tokens in the usage total. The check used one reservation and left the historical birth unchanged. Remove the flag and redeploy to stop future calls. Keep keys out of `public/`, the configuration, and shell command arguments.
 
@@ -67,16 +67,25 @@ On Node, the same two environment variables enable Serving if no local model is 
 
 The archive indexes events as the clock advances. Opening an older save builds the missing index from history and snapshots in 32-year blocks, without rewriting either. Back up the database first. The `chapters`, `press` and `editions` tables store event pointers and dated subject identities, progress, ordered headline IDs and any approved copy. A story inherits its recorded cause's root. An explicit prayer answer joins the petition and the recorded act. Shared subjects supply related reading only. Gods use permanent IDs, new faiths use founding events, and houses are scoped to a realm.
 
-The clock publishes up to four stories at every multiple of ten years. The Worker configuration sets `PROV_HISTORIAN=1` alongside `PROV_LLM=inkling`. With the existing `PROV_TINKER_KEY` secret, Inkling drafts the lead and reviews it in a separate request. Set `PROV_HISTORIAN` to `"0"` and redeploy to disable Gazette inference while keeping the Oracle active. The standalone Node server defaults to archive digests.
+The clock publishes up to four stories at every multiple of ten years. The Worker configuration sets `PROV_HISTORIAN=1` alongside `PROV_LLM=inkling`. With the existing `PROV_TINKER_KEY` secret, Inkling drafts the lead and reviews it in a separate request. Set `PROV_HISTORIAN` to `"0"` and redeploy to disable Gazette and Lorebook inference while keeping the Oracle active. The standalone Node server defaults to archive digests.
 
 The writer receives dated source events and up to two direct consequences of the lead. Each sentence cites one event. The reader shows quotations and attributions from the archive. The [local trial](gazette.md) works without a running world.
 
-The clock reserves two attempts together before writing. A council in the same year takes precedence. The editor shares the daily limit and token accounting with the Oracle. A rejected article falls back to its source. Unavailable inference, backlog and interrupted work use the digest. Reading and replay never call the model.
+On years with both a council and a Gazette issue, the clock records the council outcome before the editor starts. The original `budget` row tracks which year claimed a decision, so a retry after a crash skips that call. Its daily count no longer gates inference. A rejected article falls back to its source. Unavailable inference, backlog and interrupted work use the digest. Reading and replay never call the model.
 
-Before the new endpoint is deployed, `npm run mirror` builds a temporary in-memory index on a Gazette 404 using the public event log and one historical state per 32 years. The first preview may take a few seconds. The local mirror has no clock or editor.
+Before the new endpoint is deployed, `npm run mirror` builds a temporary in-memory index on a Gazette or Lorebook 404 using the public event log and one historical state per 32 years. The first preview may take a few seconds. The local mirror has no clock or editor.
+
+## Lorebook
+
+The archive stores each finished chapter once in the `lore` table under its final year. On startup it checks the [Codex opening chapters](../opening-lore.js) in order. Each checksum covers the cited event IDs, years, titles and text. A missing or changed source stops the import. A new local world shares years 1 through 128 with the public history and can take its own course after that.
+
+With the same Inkling settings as the Gazette, the clock checks for a completed 64-year period one year after each six-year council date. It attempts the oldest missing chapter on a single live tick. Catch-up batches, reads and replay never call the writer. The Worker includes these requests in its token totals.
+
+Inkling receives dated events and the previous chapter’s ending. Each paragraph must cite records from the assignment. The writer checks the citations and numerals, then a separate Inkling request reviews the chapter against those records. A failure leaves the book unchanged until the next attempt. Review can miss factual errors. Follow a footnote to check the original event.
 
 ## Read the archive
 
+- `GET /api/lorebook` returns the contents, first chapter and cited sources. Use `?chapter=128` for the chapter ending in year 128. A missing chapter returns 404. A book awaiting its first chapter returns empty contents and a null chapter.
 - `GET /api/world` reads the latest state, including up to 120 recent events. Its ETag identifies the seed, year and rule version. Conditional requests can return 304.
 - `GET /api/world?year=115` replays the recorded decisions after the nearest snapshot. It makes zero inference calls.
 - `GET /api/events?since=80&until=120` returns events in years 81 through 120 in order. Use `since=-1` to include genesis. Page through at most 500 years per request. Missing bounds default to the latest year and up to 500 years before the end.
@@ -90,6 +99,6 @@ Before the new endpoint is deployed, `npm run mirror` builds a temporary in-memo
 
 Each batch commits its decisions, events, snapshots, head, and next absolute deadline together. Repeated callbacks compare the committed year before writing. A cold start catches up at most 128 years per pass locally or eight on Cloudflare. Each [alarm](https://developers.cloudflare.com/durable-objects/api/alarms/) installs a recovery alarm before it attempts inference, then schedules the next deadline. The first API request also restores a missing alarm.
 
-The archive snapshots every 32 years. Replays require the **same engine rules** that produced the stored actions. Preserve the corresponding code with backups. Before deploying changed rules, add a versioned replay path for old years or migrate the archive offline. This release can upgrade the original or court-era databases. It preserves each separate transition year for households and for markets. The first open adds the new fields and a snapshot at the last saved year, preserving the old decisions, budget and next tick in a single transaction. Fresh databases switch at year 128. Replays before the transition use the original rules. The upgrade has no automatic downgrade or production backup export. See [the court transition](upgrade.md) and [the market transition](ledger.md).
+The archive snapshots every 32 years. Replays require the **same engine rules** that produced the stored actions. Preserve the corresponding code with backups. Before deploying changed rules, add a versioned replay path for old years or migrate the archive offline. This release can upgrade the original or court-era databases. It preserves each separate transition year for households and for markets. The first open adds the new fields and a snapshot at the last saved year, preserving the old decisions, call counters and next tick in a single transaction. Fresh databases switch at year 128. Replays before the transition use the original rules. The upgrade has no automatic downgrade or production backup export. See [the court transition](upgrade.md) and [the market transition](ledger.md).
 
 See [costs and capacity](capacity.md) for limits and measurements.
