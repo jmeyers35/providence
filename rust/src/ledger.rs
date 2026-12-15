@@ -214,6 +214,21 @@ fn observe(w: &World) -> Observation<'_> {
     }
 }
 
+fn recorded_year(w: &mut World, decisions: &V, q: &V) {
+    annual::step(w, decisions);
+    if q["pantheon"] == w.year {
+        annual::enable_pantheon(w)
+    } else if q["diplomacy"] == w.year {
+        annual::enable_diplomacy(w)
+    } else if q["divine"] == w.year {
+        annual::awaken(w)
+    } else if q["markets"] == w.year {
+        annual::industrialize(w)
+    } else if q["epoch"] == w.year {
+        annual::upgrade(w)
+    }
+}
+
 pub fn ledger(mut w: World, q: &V) -> Vec<u8> {
     let mut rows = vec![b'['];
     rows.extend_from_slice(&serde_json::to_vec(&observe(&w)).unwrap());
@@ -221,19 +236,7 @@ pub fn ledger(mut w: World, q: &V) -> Vec<u8> {
         if w.year + 1 == q["withoutCreditYear"].i() {
             w.rules["credit"] = json!(false)
         }
-        annual::step(&mut w, decisions);
-        if q["epoch"] == w.year {
-            annual::upgrade(&mut w)
-        }
-        if q["markets"] == w.year {
-            annual::industrialize(&mut w)
-        }
-        if q["divine"] == w.year {
-            annual::awaken(&mut w)
-        }
-        if q["diplomacy"] == w.year {
-            annual::enable_diplomacy(&mut w)
-        }
+        recorded_year(&mut w, decisions, q);
         rows.push(b',');
         rows.extend_from_slice(&serde_json::to_vec(&observe(&w)).unwrap());
         if q["withoutCreditYear"] == w.year {
@@ -255,7 +258,11 @@ pub fn advance(w: &mut World, mode: &str, q: &V) -> Vec<V> {
     let spacing = q["spacing"].i();
     let mut rows = Vec::new();
     for i in 0..count {
-        annual::step(w, tape.get(i).unwrap_or(&q["decisions"]));
+        if mode == "replay" {
+            recorded_year(w, &tape[i], q);
+        } else {
+            annual::step(w, &q["decisions"]);
+        }
         match mode {
             "batch" => {
                 let mut row = json!({"year":w.year,"events":events(w)});

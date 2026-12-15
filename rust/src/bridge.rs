@@ -57,6 +57,7 @@ pub unsafe extern "C" fn simulate(ptr: *mut u8, len: usize) -> u64 {
         "industrialize" => annual::industrialize(&mut w),
         "awaken" => annual::awaken(&mut w),
         "diplomacy" => annual::enable_diplomacy(&mut w),
+        "pantheon" => annual::enable_pantheon(&mut w),
         "advance" | "replay" | "survey" | "batch" => {
             let rows = ledger::advance(&mut w, &op, &args);
             if matches!(op.as_str(), "batch" | "survey") {

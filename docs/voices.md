@@ -28,6 +28,8 @@ A god may instead choose a prophet or a priest at a shrine with a petition for k
 
 ## False attribution
 
+The rules below describe the earlier worlds. Under the Living Pantheon rules, [witnesses open an inquiry](knowledge.md) and courts can suppress the evidence. Existing investigations finish under their original rules.
+
 A god can spend two power to steal credit for another living god's sign from the past 96 years. The priests must still credit the true author. The false account converts a share of households and costs two points of trust. The actual author remembers the theft and can challenge it. The original event remains in the archive.
 
 Four years later, if the sign remains current and uncontested, the shrine checks the testimony. Strong priests and the Witness doctrine improve the chance of discovery. Exposure restores credit to the true patron, changes some households' beliefs and costs the deceiver up to two power. The experience can make the deceiver cunning.

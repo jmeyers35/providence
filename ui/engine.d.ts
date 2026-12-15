@@ -22,6 +22,7 @@ export interface ChronicleEvent extends Memory, Correspondence {
   person?: number
   partner?: number
   peer?: number
+  predecessor?: string
   previous?: string
   source?: string
 }
@@ -102,6 +103,7 @@ export interface Town {
     priest: string
     credit: string
   }
+  evidence?: Memory & { title: string; status: 'contested' | 'accepted' | 'suppressed' }
   temple?: {
     faith: string
     treasury: number
@@ -132,6 +134,8 @@ export interface God {
     unit: string
     site: number
   }
+  ambition?: { since: number; site: number; aim: string; progress: number; target: number }
+  milestones?: (Memory & { kind: string })[]
   vows?: Memory[]
   attitudes?: Record<string, number>
   uid?: number
@@ -163,6 +167,14 @@ type Faith = {
   origin: Reference | null
   parent: string | null
   patron: number | null
+  relic?: Reference & {
+    domain: string
+    name: string
+    site: number
+    claimant?: string
+    successor?: string
+    birth?: Reference
+  }
   lostPatron?: string
   seat: number | null
 }
@@ -173,6 +185,7 @@ export interface World {
   serial: number
   version?: number
   diplomacy?: number
+  pantheon?: number
   events: ChronicleEvent[]
   realms: Realm[]
   towns: Town[]
@@ -193,6 +206,8 @@ export interface World {
   oracle?: {
     next: number
     since: number
+    pressure?: Record<string, number>
+    vacancies?: Record<string, string>
     departed: (Reference & Pick<God, 'name' | 'domain' | 'born' | 'died'>)[]
   }
 }

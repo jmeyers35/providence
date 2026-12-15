@@ -2,9 +2,9 @@
 
 Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for the next reading. The Oracle is a separate decision role on the configured model. The local build uses the same Qwen weights as the gods. A world without inference uses seeded choices. The archive records accepted decisions and replays them without calling a model.
 
-The Oracle sees the surviving gods, the most recent death, four recent headlines and four candidate settlements. Hunger, disease, debt and unanswered prayers improve a town’s chances. The model chooses a generated name, vacant domain, temperament, motive and birthplace. It can add a sentence of characterization. The rules enforce the options. The Oracle cannot invent a power, kill an incumbent or rewrite a personality. [Grief and exposure](voices.md) can change a temperament.
+The Oracle sees the surviving gods, the most recent death, [the last 24 years of need and surviving congregations](succession.md) and four candidate settlements. Hunger, disease, debt and unanswered prayers improve a town’s chances. The model chooses a generated name, vacant domain, temperament, motive and birthplace. It can add a sentence of characterization. The rules enforce the options. The Oracle cannot invent a power, kill an incumbent or rewrite a personality. [Grief and exposure](voices.md) can change a temperament.
 
-The first reading follows the next six-year council by one year. After a birth the next reading is due in 72 years. When six gods are alive, the Oracle checks for a vacancy every 12 years. If all gods die, it returns the next year. A new faith takes 18% of its town's households. This is a substantial starting advantage. A successor in the same domain inherits neither the old god's church nor its promises.
+The first reading follows the next six-year council by one year. After a birth the next reading is due in 72 years. When six gods are alive, the Oracle checks for a vacancy every 12 years. After a death, at least six years pass before the next reading. A new faith draws 18% of its town’s households, or 9% when another god disputes its claim. A successor in the same domain inherits neither the old god's church nor its promises.
 
 ## Worship buys time
 

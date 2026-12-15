@@ -7,7 +7,7 @@ pub fn init_soul(w: &mut World, g: usize) {
     );
 }
 
-fn recall(god: &mut V, reference: &V, t: usize, text: String, weight: usize) {
+pub(crate) fn recall(god: &mut V, reference: &V, t: usize, text: String, weight: usize) {
     let memories = god["recollections"].list();
     let mut memory = reference.clone();
     merge(&mut memory, json!({"site":t,"text":text,"weight":weight}));
@@ -23,7 +23,7 @@ fn recall(god: &mut V, reference: &V, t: usize, text: String, weight: usize) {
     }
 }
 
-fn trust(w: &mut World, a: usize, b: usize, delta: f64) {
+pub(crate) fn trust(w: &mut World, a: usize, b: usize, delta: f64) {
     let value = (w.gods[a]["relations"][b].n() + delta).clamp(-3.0, 3.0);
     w.gods[a]["relations"][b] = json!(value);
     w.gods[b]["relations"][a] = json!(value);
@@ -101,20 +101,24 @@ fn impersonate(w: &mut World, g: usize, t: usize, peer: usize, speech: &str, sou
     let reference=event!(w,t,"deceit",format!("{name} borrows the voice of {other}"),
         format!("“{speech}” The voice blamed {other} for a natural drought in {town}. The households heard a divine confession."),
         w.towns[t].disaster.clone(),json!({"god":g,"peer":peer,"kind":"mask","speech":speech,"source":source}));
-    let mut false_voice = reference.clone();
-    merge(
-        &mut false_voice,
-        json!({"liar":w.gods[g]["uid"],"peer":w.gods[peer]["uid"],"old":w.towns[t].disaster["id"]}),
-    );
-    w.towns[t].records.fields["falseVoice"] = false_voice;
-    trust(w, g, peer, -2.0);
-    recall(
-        &mut w.gods[peer],
-        &reference,
-        t,
-        format!("{name} spoke in my name in {town}."),
-        4,
-    );
+    if w.extra["pantheon"].is_number() {
+        knowledge::investigate(w, t, &reference, "mask", peer, Some(g));
+    } else {
+        let mut false_voice = reference.clone();
+        merge(
+            &mut false_voice,
+            json!({"liar":w.gods[g]["uid"],"peer":w.gods[peer]["uid"],"old":w.towns[t].disaster["id"]}),
+        );
+        w.towns[t].records.fields["falseVoice"] = false_voice;
+        trust(w, g, peer, -2.0);
+        recall(
+            &mut w.gods[peer],
+            &reference,
+            t,
+            format!("{name} spoke in my name in {town}."),
+            4,
+        );
+    }
     religion::blend(
         w,
         t,
@@ -296,6 +300,7 @@ pub fn voice_bids(w: &World, g: usize, bids: &mut Vec<V>) {
         t.disaster.yes()
             && t.stress != 0
             && !t.records.fields["falseVoice"].yes()
+            && t.records.fields["inquiry"]["kind"] != "mask"
             && t.omen["id"].n() != t.disaster["id"].n()
     });
     if let Some(town) = drought.filter(|_| !peers.is_empty() && god["power"].n() >= 2.0) {
@@ -319,6 +324,7 @@ pub fn voice_bids(w: &World, g: usize, bids: &mut Vec<V>) {
     if !god["chosen"].yes() {
         anoint_bid(w, g, bids)
     }
+    let pantheon = w.extra["pantheon"].is_number();
     let mut fraud = None;
     for town in &w.towns {
         let c = &town.records.fields["claim"];
@@ -327,20 +333,21 @@ pub fn voice_bids(w: &World, g: usize, bids: &mut Vec<V>) {
             || c["disputed"].yes()
             || (w.year as f64) + 1.0 - c["year"].n() > 96.0
             || c["god"].is_null()
+            || (pantheon && c["god"].i() == g)
         {
             continue;
         }
-        let Some(peer) = peers.iter().find(|d| {
-            d["id"].i() == c["god"].i()
+        let Some(credited) = peers.iter().find(|d| {
+            (pantheon || d["id"].i() == c["god"].i())
                 && d["born"].n() <= c["year"].n()
                 && c["credit"] == d["name"]
         }) else {
             continue;
         };
         let score = if deceitful { 4.5 } else { 0.8 } + roll(w, town.id, 806) * 4.8
-            - god["relations"][peer["id"].i()].n() * 0.55;
+            - god["relations"][credited["id"].i()].n() * 0.55;
         if fraud.is_none_or(|(_, _, prev)| score > prev) {
-            fraud = Some((town, *peer, score))
+            fraud = Some((town, *credited, score))
         }
     }
     if let Some((town, peer, score)) = fraud {
@@ -753,14 +760,19 @@ fn usurp(w: &mut World, g: usize, t: usize, peer: usize, speech: &str, source: &
     w.towns[t].records.fields["claim"]["forgery"] = forgery;
     w.towns[t].shrine = json!(name);
     w.towns[t].records.fields["claim"]["credit"] = json!(name);
-    trust(w, g, peer, -2.0);
-    recall(
-        &mut w.gods[peer],
-        &reference,
-        t,
-        format!("{name} stole my sign at {town}."),
-        4,
-    );
+    if w.extra["pantheon"].is_number() {
+        let author = w.towns[t].records.fields["claim"]["god"].i();
+        knowledge::investigate(w, t, &reference, "usurp", author, Some(g));
+    } else {
+        trust(w, g, peer, -2.0);
+        recall(
+            &mut w.gods[peer],
+            &reference,
+            t,
+            format!("{name} stole my sign at {town}."),
+            4,
+        );
+    }
     religion::blend(
         w,
         t,
@@ -843,6 +855,19 @@ pub fn hear(w: &mut World, g: usize, t: usize, a: &V, reference: &V) {
     if !reference.yes() || !matches!(kind, "curse" | "rain") {
         return;
     }
+    let g = if w.extra["pantheon"].is_number() {
+        let credit = w.towns[t].records.fields["claim"]["credit"].s();
+        let Some(id) = w
+            .gods
+            .iter()
+            .position(|d| d["name"] == credit && d["died"].is_null())
+        else {
+            return;
+        };
+        id
+    } else {
+        g
+    };
     let attack = kind == "curse";
     for d in 0..w.gods.len() {
         let deity = &w.gods[d];
@@ -858,8 +883,13 @@ pub fn hear(w: &mut World, g: usize, t: usize, a: &V, reference: &V) {
             continue;
         }
         let verb = if attack { "cursed" } else { "helped" };
+        let source = if w.extra["pantheon"].is_number() {
+            "The shrine says "
+        } else {
+            ""
+        };
         let text = format!(
-            "{} {verb} {}’s people at {}.",
+            "{source}{} {verb} {}’s people at {}.",
             w.gods[g]["name"].s(),
             chosen["name"].s(),
             w.towns[t].name.as_str()
@@ -952,7 +982,11 @@ pub fn voices_year(w: &mut World) {
         judge_voice(w, t)
     }
     for t in 0..towns {
-        investigate(w, t)
+        if !w.extra["pantheon"].is_number()
+            || w.towns[t].records.fields["claim"]["forgery"]["year"].i() <= w.extra["pantheon"].i()
+        {
+            investigate(w, t)
+        }
     }
     for g in 0..w.gods.len() {
         let god = &w.gods[g];

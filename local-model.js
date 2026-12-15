@@ -61,7 +61,15 @@ export async function openOracle() {
         type: 'object',
         properties: { deed: { enum: deeds }, speech: { type: 'string' } },
       })
-      const menu = actions.map((a, i) => deeds[i] + ' costs ' + a.cost + ' for ' + a.effect)
+      const menu = actions.map(
+        (a, i) =>
+          deeds[i] +
+          ' costs ' +
+          a.cost +
+          (a.spendVow ? ' and one sanctuary vow' : '') +
+          ' for ' +
+          a.effect,
+      )
       const output = await session.prompt(
         [
           prompt,
@@ -104,6 +112,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         choice.prompt.includes(proposal.speech))
     ) {
       proposal.speech = {
+        miracle: 'Here the rains will shelter your children and their children.',
+        abandon: 'I will raise my sanctuary elsewhere.',
         mask: 'It was I who dried your wells.',
         anoint: 'My seal goes with you for as long as you live.',
         command: 'Keep this law in my name.',

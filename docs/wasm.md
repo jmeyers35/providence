@@ -11,7 +11,7 @@ Run `npm ci` with Node 24 or 25. It compiles [the spectator UI](../ui) with Type
 | Request | Result |
 |---|---|
 | `generate`, `create` | Seeded sites or a complete initial world |
-| `upgrade`, `industrialize`, `awaken`, `diplomacy` | A world with the specified rules enabled |
+| `upgrade`, `industrialize`, `awaken`, `diplomacy`, `pantheon` | A world with the specified rules enabled |
 | `choice`, `valid`, `cleanDecision` | A legal menu, validation result or normalized proposal |
 | `step`, `advance` | State after one year with proposals or a run of autonomous years |
 | `batch` | Final state, ordered annual events and snapshots at the requested spacing |
@@ -34,19 +34,21 @@ Rust bindings for Cloudflare would still need separate Node and browser adapters
 
 Run `npm test` and `node verify-morning.js`. The [pinned traces](../tests/wasm.test.js) cover creation and every year through 640. Each annual hash includes proposals, channel 2 weather draws and the entire serialized world, including event order, IDs and causes. Seed 714 uses recorded decisions after year 128. Seeds 1 and 42 upgrade in stages. The hashes came from [the original engine](https://github.com/jmeyers35/providence/tree/eafdd7360f9bca3018c50ddb259bf3c834382abe).
 
-To rehearse the diplomacy upgrade, export the last revision before diplomacy into a temporary directory.
+To rehearse the Pantheon upgrade, export a revision with diplomacy into a temporary directory. Use `1a9e960` to test a world that predates both upgrades.
 
 ```sh
 previous=$(mktemp -d)
-git archive 1a9e960 | tar -x -C "$previous"
+git archive 8499b37 | tar -x -C "$previous"
 node verify-migration.js "$previous"
 node verify-migration.js "$previous" https://providence-atlas.jacobmeyers065.workers.dev
 npm run deploy -- --dry-run
 ```
 
-[The rehearsal](../verify-migration.js) uses an in-memory database. The first command tests recorded decisions. The URL variant rebuilds a copy of a pre-diplomacy public world from read-only responses. It supplies local deadlines and budget counters. Both checks compare historical years, interrupt a mock decision before commit, and verify recovery without a second request.
+[The rehearsal](../verify-migration.js) uses an in-memory database. The first command tests recorded decisions. The URL variant uses read-only responses to reconstruct the public world before the Pantheon upgrade. It supplies local deadlines and budget counters. Both checks compare historical years, interrupt a mock decision before commit, and verify recovery without a second request.
 
-The archive records the last year under the old rules in `world.diplomacy`. The boundary snapshot gains that field. Earlier snapshots and all previous decisions stay unchanged. The next turn uses the new rules. Ledger packets carry the boundary so browser replay and counterfactuals apply it at the same point. To roll back, restore the pre-upgrade backup with its matching engine. Older engines cannot replay new bargains.
+The archive records the last year under each ruleset in `world.diplomacy` and `world.pantheon`. Both dates can coincide when a world skips a release. The archive initializes goals and vacant seats in the head and its snapshot. Earlier snapshots and all recorded decisions stay unchanged. The next turn uses the new rules.
+
+Ledger packets carry both dates. Rust applies the upgrades after the recorded turn in ledger views, browser replay and counterfactuals. To roll back, restore the pre-upgrade backup with its matching engine. Older engines cannot replay new interventions.
 
 ## Local CPU and capacity
 

@@ -135,16 +135,19 @@ fn first(values: &[&V]) -> V {
         .find(|v| !v.is_null())
         .map_or(V::Null, |v| (*v).clone())
 }
+mod ambitions;
 mod annual;
 mod bridge;
 mod courts;
 mod divinity;
 mod economy;
+mod knowledge;
 mod ledger;
 mod oracle;
 mod religion;
 mod rules;
 mod strategy;
+mod succession;
 mod temples;
 mod voices;
 mod world;

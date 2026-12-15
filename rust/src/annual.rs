@@ -36,6 +36,15 @@ pub fn enable_diplomacy(w: &mut World) {
     }
 }
 
+pub fn enable_pantheon(w: &mut World) {
+    enable_diplomacy(w);
+    if w.extra["pantheon"].is_null() {
+        w.extra["pantheon"] = json!(w.year);
+        ambitions::init(w);
+        succession::init(w);
+    }
+}
+
 fn sow(w: &mut World, i: usize) {
     let t = &w.towns[i];
     let r = t.realm;
@@ -315,6 +324,10 @@ pub fn step(w: &mut World, decisions: &V) {
         if w.extra["oracle"].yes() {
             temples::temple_year(w);
             voices::voices_year(w);
+            if w.extra["pantheon"].is_number() {
+                knowledge::year(w);
+                ambitions::year(w);
+            }
             oracle::divine_year(w);
         }
     } else {
