@@ -29,24 +29,36 @@ export class Lorebook {
   constructor(sql) {
     this.sql = sql
     sql('CREATE TABLE IF NOT EXISTS lore (until INTEGER PRIMARY KEY, chapter TEXT NOT NULL)')
+    sql(
+      "CREATE VIEW IF NOT EXISTS published_lore AS SELECT * FROM lore WHERE chapter->>'author'='Inkling'",
+    )
   }
 
   publish(chapter) {
-    this.sql('INSERT OR IGNORE INTO lore VALUES(?,?)', chapter.until, JSON.stringify(chapter))
+    this.sql(
+      `INSERT INTO lore VALUES(?,?) ON CONFLICT(until) DO UPDATE SET chapter=excluded.chapter
+       WHERE lore.chapter->>'author'='Codex'`,
+      chapter.until,
+      JSON.stringify(chapter),
+    )
   }
 
   open(year) {
-    const last = this.sql('SELECT max(until) AS year FROM lore')[0].year ?? 0
     for (const { checksum, ...chapter } of opening) {
-      if (chapter.until <= last) continue
-      if (chapter.until > year || fingerprint(citations(this.sql, chapter)) !== checksum) break
-      this.publish({ ...chapter, since: chapter.until - span + 1, author: 'Codex' })
+      if (chapter.until > year) break
+      if (this.sql('SELECT 1 FROM published_lore WHERE until=?', chapter.until).length) continue
+      if (fingerprint(citations(this.sql, chapter)) !== checksum) break
+      this.publish(chapter)
     }
   }
 
   async extend(year, editor) {
-    const [last] = this.sql('SELECT until,chapter FROM lore ORDER BY until DESC LIMIT 1')
-    const start = last?.until ?? 0
+    // An older save may have a later Inkling chapter beyond a gap in the opening.
+    const [{ until: start, chapter: previous }] = this.sql(
+      `SELECT until,chapter FROM (SELECT 0 AS until,NULL AS chapter UNION ALL SELECT until,chapter FROM published_lore)
+       WHERE until + ? NOT IN (SELECT until FROM published_lore) ORDER BY until LIMIT 1`,
+      span,
+    )
     const until = start + span
     if (until > year) return
     const chapter = await writeChapter(
@@ -54,7 +66,7 @@ export class Lorebook {
         since: start + 1,
         until,
         records: coverage(this.sql, start, until),
-        previous: last ? JSON.parse(last.chapter) : null,
+        previous: previous && JSON.parse(previous),
       },
       editor,
     )
@@ -66,12 +78,12 @@ export class Lorebook {
     const value = params.get('chapter')
     if (value !== null && (!/^\d+$/.test(value) || !Number.isSafeInteger(+value) || +value < 1))
       return Response.json({ error: 'Invalid chapter' }, { status: 400 })
-    const [row] = this.sql('SELECT chapter FROM lore WHERE until=?', Number(value ?? span))
+    const [row] = this.sql('SELECT chapter FROM published_lore WHERE until=?', Number(value ?? span))
     if (!row && value !== null) return Response.json({ error: 'Chapter unavailable' }, { status: 404 })
     if (!row) return Response.json({ contents: [], chapter: null, sources: [] })
     const chapter = JSON.parse(row.chapter)
     const contents = this.sql(
-      "SELECT chapter->>'since' AS since,until,chapter->>'title' AS title FROM lore ORDER BY until",
+      "SELECT chapter->>'since' AS since,until,chapter->>'title' AS title FROM published_lore ORDER BY until",
     )
     const sources = citations(this.sql, chapter).map(({ id, year, title }) => ({ id, year, title }))
     return Response.json({ contents, chapter, sources })

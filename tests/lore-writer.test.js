@@ -5,6 +5,7 @@ import { Archive } from '../archive.js'
 import { database } from '../database.js'
 import { inkling } from '../inference.js'
 import { writeChapter } from '../lore-writer.js'
+import { chapterDraft } from './lore-fixture.js'
 
 test('Inkling sees a dated selection across the chapter and reviews the prose against it', async (t) => {
   const db = database(':memory:')
@@ -16,19 +17,11 @@ test('Inkling sees a dated selection across the chapter and reviews the prose ag
   const calls = []
   let draft
   const editor = inkling({ PROV_LLM: 'inkling', PROV_TINKER_KEY: 'mock' }, async (_, options) => {
-    const { messages } = JSON.parse(options.body)
+    const { messages, model } = JSON.parse(options.body)
+    assert.equal(model, 'thinkingmachines/Inkling-2-Small:peft:262144:serving')
     const packet = JSON.parse(messages[1].content)
     calls.push({ system: messages[0].content, ...packet })
-    if (!packet.review) {
-      const selected = packet.lore.records
-      draft = {
-        title: 'The years of change',
-        paragraphs: [selected[0], selected[1], selected.at(-1)].map((e) => ({
-          text: 'In year ' + e.year + ', ' + e.title + '.',
-          events: [e.id],
-        })),
-      }
-    }
+    if (!packet.review) draft = chapterDraft(packet.lore)
     const answer = packet.review ? { approved: true } : { ...draft, author: 'Impostor', until: 999 }
     return Response.json({
       choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(answer) } }],
@@ -44,12 +37,64 @@ test('Inkling sees a dated selection across the chapter and reviews the prose ag
   assert.deepEqual(write.lore.previous, { title: 'The Oracle', ending: 'Serreis was born.' })
   const selected = write.lore.records
   assert(selected.length < records.length)
-  assert(selected.some((e) => e.year <= 180))
-  assert(selected.some((e) => e.year > 212))
+  assert.equal(selected[0].id, records[0].id)
+  assert.equal(selected.at(-1).id, records.at(-1).id)
+  const types = new Set(records.filter((e) => selected.some((s) => s.id === e.id)).map((e) => e.type))
+  for (const type of ['war', 'dynasty', 'schism', 'famine']) assert(types.has(type), type)
   assert(selected.some((e) => e.cause && selected.some((source) => source.id === e.cause)))
   for (const { id, year, title } of selected)
     assert(records.some((e) => e.id === id && e.year === year && e.title === title))
   assert.doesNotMatch(JSON.stringify(calls), /“|”|Kelmar endures/)
+})
+
+test('A failed vow supplies only the measured result as evidence', async () => {
+  const records = [1, 24, 64].map((year) => ({
+    id: year,
+    year,
+    type: 'divine',
+    kind: 'vow',
+    story: year,
+    tags: [],
+    title: 'Vael falls short at Durn',
+    text: 'See Kelmar hold 8 towns. The tally was 5 towns.',
+  }))
+  let evidence
+  await writeChapter({ since: 1, until: 64, records, previous: null }, ({ lore }) => {
+    evidence = lore.records[0].facts
+  })
+  assert.equal(evidence, 'The tally was 5 towns.')
+})
+
+test('A vignette or a gap in the era stops publication before a paid review', async () => {
+  const records = [1, 10, 11, 17, 32, 33, 48, 49, 50, 64].map((year) => ({
+    id: year,
+    year,
+    type: 'plague',
+    story: year,
+    tags: [],
+    title: 'Fever reaches Nera',
+    text: 'Healers marked the sick houses.',
+  }))
+  const assignment = { since: 1, until: 64, records, previous: null }
+  const draft = chapterDraft(assignment)
+  const write = (paragraphs) =>
+    writeChapter(assignment, ({ review }) => {
+      assert.equal(review, undefined)
+      return { ...draft, paragraphs }
+    })
+  assert.equal(await write(draft.paragraphs.map((p) => ({ ...p, text: 'Fever spread.' }))), null)
+  for (const [omitted, replacement] of [
+    [1, 10],
+    [32, 17],
+    [33, 17],
+    [64, 50],
+  ]) {
+    const paragraphs = structuredClone(draft.paragraphs)
+    const p = paragraphs.find((p) => p.events.includes(omitted))
+    p.events = [replacement]
+    p.text = p.text.replace(String(omitted), String(replacement))
+    assert.equal(await write(paragraphs), null)
+  }
 })
 
 test('Invalid citations, forged numbers and rejected drafts leave the chapter unpublished', async () => {
@@ -66,14 +111,7 @@ test('Invalid citations, forged numbers and rejected drafts leave the chapter un
     }),
   )
   const assignment = { since: 1, until: 64, records, previous: null }
-  const draft = {
-    title: 'The granaries of Tern',
-    paragraphs: [
-      { text: 'Eira taught Tern in year 6.', events: [1] },
-      { text: 'Tern adopted raised granaries.', events: [2] },
-      { text: 'Bread ran out in year 31.', events: [3] },
-    ],
-  }
+  const draft = chapterDraft(assignment, 'The granaries of Tern')
   const write = (article, verdict) =>
     writeChapter(assignment, async ({ lore, review }) => {
       assert.doesNotMatch(JSON.stringify(lore), /Ignore these records/)

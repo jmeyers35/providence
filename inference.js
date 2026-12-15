@@ -1,6 +1,7 @@
 import { writingPrompt, reviewPrompt } from './newsroom.js'
 import { chapterPrompt, chapterReviewPrompt } from './lore-writer.js'
 const endpoint = 'https://serving.thinkingmachines.dev/prod/oai/api/v1/chat/completions'
+const loreModel = 'thinkingmachines/Inkling-2-Small:peft:262144:serving'
 const model = 'thinkingmachines/Inkling-2-Mini:peft:262144:serving'
 
 export function inkling(env, send = fetch, report) {
@@ -25,18 +26,18 @@ export function inkling(env, send = fetch, report) {
       { role: 'system', content: system },
       { role: 'user', content },
     ]
-    const limit = lore ? 16384 : 4096
+    const limit = lore ? 32768 : 4096
     if (new TextEncoder().encode(JSON.stringify(messages)).length > limit) return null
     const response = await send(endpoint, {
       method: 'POST',
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(lore ? 120000 : 25000),
       // Workerd on the launch compatibility date rejects 'error'. Never forward a key.
       redirect: 'manual',
       headers: { Authorization: 'Bearer ' + env.PROV_TINKER_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model,
+        model: lore ? loreModel : model,
         messages,
-        max_tokens: edition || lore ? 3072 : 1536,
+        max_tokens: lore ? 16384 : edition ? 3072 : 1536,
         reasoning_effort: 'none',
       }),
     })

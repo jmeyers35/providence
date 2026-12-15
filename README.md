@@ -14,11 +14,11 @@ Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy
 
 ## Lorebook
 
-New to Providence? Open the [Lorebook](http://127.0.0.1:8791/lorebook.html) beside Gazette. Start with **The road out of Tern**. Doran sent two armies down the road to Mares. Seven years after the second campaign, families took the same road to find bread.
+New to Providence? Open the [Lorebook](http://127.0.0.1:8791/lorebook.html) beside Gazette. Start with **The Roads Between Towns**. Follow the people of Tern on three journeys to Mares, see how grain caravans brought new faiths to hungry towns, and find out which of Kelmar’s conquests outlasted its rulers.
 
 Each chapter covers 64 years. Choose a chapter in **Contents** or read straight through with **Next chapter**. Select a footnote to open the records behind that paragraph, then choose a record to see the world that year.
 
-The public history has four opening chapters through year 256. A fresh local world shares the first two. The [Historian](docs/runtime.md#lorebook) adds new chapters when Inkling is enabled.
+Inkling wrote the four opening chapters through year 256 from the public history. A fresh local world shares the first two. The [Historian](docs/runtime.md#lorebook) adds new chapters when Inkling is enabled.
 
 ## Providence Gazette
 
