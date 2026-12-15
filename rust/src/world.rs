@@ -52,17 +52,28 @@ pub const PANTHEON: [[&str; 3]; 3] = [
         "Keep fragile knowledge alive. Teach the towns that other gods neglect.",
     ],
 ];
-fn crown(w: &V, id: usize) -> V {
+fn crown(w: &World, id: usize) -> V {
     let pick = |pool: &[&str], k| json!(pool[(roll(w, id, k) * pool.len() as f64) as usize]);
-    json!({"ruler":pick(&NAMES,31),"dynasty":pick(&HOUSES,32),"accession":w["year"],"trait":pick(&["Scholar","Merchant","Conqueror","Steward"],33)})
+    json!({"ruler":pick(&NAMES,31),"dynasty":pick(&HOUSES,32),"accession":w.year,"trait":pick(&["Scholar","Merchant","Conqueror","Steward"],33)})
 }
 
-pub fn create(seed: i64, options: V) -> V {
+pub fn create(seed: i64, options: V) -> World {
     let mut rules = json!({"count":24,"trade":true,"interval":6,"resistance":0.45});
     merge(&mut rules, options);
-    let mut w = json!({"seed":seed,"year":0,"serial":0,"events":[],"routes":[],"rules":rules});
+    let mut w = World {
+        seed,
+        year: 0,
+        serial: 0,
+        events: vec![],
+        routes: vec![],
+        rules,
+        realms: vec![],
+        towns: vec![],
+        gods: vec![],
+        extra: json!({}),
+    };
     let mut sites = terrain::sites(seed as u32);
-    sites.truncate(rules["count"].i());
+    sites.truncate(w.rules["count"].i());
     let realms: Vec<_> = COUNTRIES
         .iter()
         .enumerate()
@@ -75,26 +86,46 @@ pub fn create(seed: i64, options: V) -> V {
             realm
         })
         .collect();
-    w["realms"] = V::Array(realms);
+    w.realms = realms;
     let offset = (roll(&w, 0, 8) * 24.) as usize;
     let mut towns = Vec::with_capacity(sites.len());
     for (id, site) in sites.iter().enumerate() {
         let mut by_distance: Vec<_> = (0..sites.len()).collect();
         by_distance.sort_by(|&i, &j| sites[i].distance(site).total_cmp(&sites[j].distance(site)));
         let realm = *by_distance.iter().find(|&&i| i < 7).unwrap();
-        let near: Vec<_> = by_distance.iter().skip(1).take(4).collect();
+        let near: Vec<_> = by_distance.iter().skip(1).take(4).copied().collect();
         let base = (site.quality * 4200. * 24. / sites.len() as f64).round();
         let pop = (base * (0.35 + 0.48 * roll(&w, id, 1))).round();
-        towns.push(json!({
-            "id": id, "name": PLACES[(id + offset) % 24], "realm": realm, "origin": realm,
-            "capital": id == realm, "quality": site.quality, "base": base, "near": near,
-            "pop": pop, "food": (pop * 0.26).round(), "soil": 1, "tech": 0,
-            "faith": FAITHS[realm], "shrine": "", "plague": 0, "stress": 0, "ward": 0,
-            "might": 0, "study": 0, "conquered": 0, "scar": 0, "shortage": null,
-            "occupation": null, "omen": null, "disaster": null
-        }));
+        towns.push(Town {
+            id,
+            name: PLACES[(id + offset) % 24].to_owned(),
+            realm,
+            origin: realm,
+            capital: id == realm,
+            quality: site.quality,
+            base,
+            near,
+            pop,
+            food: (pop * 0.26).round(),
+            soil: 1.,
+            tech: 0,
+            faith: json!(FAITHS[realm]),
+            shrine: json!(""),
+            plague: 0,
+            stress: 0,
+            ward: 0,
+            might: 0,
+            study: 0,
+            conquered: 0,
+            scar: 0,
+            shortage: V::Null,
+            occupation: V::Null,
+            omen: V::Null,
+            disaster: V::Null,
+            records: Default::default(),
+        });
     }
-    w["towns"] = V::Array(towns);
+    w.towns = towns;
     let gods = PANTHEON
         .iter()
         .enumerate()
@@ -105,20 +136,20 @@ pub fn create(seed: i64, options: V) -> V {
             })
         })
         .collect();
-    w["gods"] = V::Array(gods);
+    w.gods = gods;
     w
 }
 
-pub fn tie(w: &mut V, a: usize, b: usize, delta: f64) {
+pub fn tie(w: &mut World, a: usize, b: usize, delta: f64) {
     if a != b {
-        let n = (w["realms"][a]["ties"][b].n() + delta).clamp(-8., 8.);
-        w["realms"][a]["ties"][b] = json!(n);
-        w["realms"][b]["ties"][a] = json!(n);
+        let n = (w.realms[a]["ties"][b].n() + delta).clamp(-8., 8.);
+        w.realms[a]["ties"][b] = json!(n);
+        w.realms[b]["ties"][a] = json!(n);
     }
 }
 
-fn succession(w: &mut V, id: usize, site: usize, cause: V) {
-    let r = &w["realms"][id];
+fn succession(w: &mut World, id: usize, site: usize, cause: V) {
+    let r = &w.realms[id];
     let ruler = r["ruler"].s();
     let dynasty = r["dynasty"].s();
     let name = r["name"].s();
@@ -132,7 +163,7 @@ fn succession(w: &mut V, id: usize, site: usize, cause: V) {
     if !cause.yes() && roll(w, id, 34) < 0.75 {
         heir["dynasty"] = json!(dynasty)
     }
-    let reign = w["year"].i() - r["accession"].i();
+    let reign = w.year - r["accession"].i();
     let intro = if cause.yes() {
         "The old court fell. ".to_string()
     } else {
@@ -153,91 +184,91 @@ fn succession(w: &mut V, id: usize, site: usize, cause: V) {
         _ => "fund new farming methods",
     };
     let text = format!("{intro}{next} of House {house} pledges to {policy}.");
-    let r = &mut w["realms"][id];
+    let r = &mut w.realms[id];
     let line = r["lineage"].list();
     line.push(past);
     if line.len() > 5 {
         line.remove(0);
     }
     merge(r, heir);
-    w["realms"][id]["decree"] = record(w, site, "crown", title, text, cause, V::Null)
+    w.realms[id]["decree"] = record(w, site, "crown", title, text, cause, V::Null)
 }
-fn transfer(w: &mut V, t: usize, to: usize, reason: V) {
-    let year = w["year"].clone();
-    let town = &mut w["towns"][t];
-    let old = town["realm"].i();
-    town["realm"] = json!(to);
-    town["conquered"] = year;
-    town["occupation"] = reason.clone();
-    town["scar"] = json!(8);
-    town["food"] = json!((town["food"].n() * 0.35).round());
-    if town["capital"].yes() {
-        town["capital"] = json!(false);
-        let seat = w["towns"]
-            .arr()
+fn transfer(w: &mut World, t: usize, to: usize, reason: V) {
+    let year = w.year;
+    let town = &mut w.towns[t];
+    let old = town.realm;
+    town.realm = to;
+    town.conquered = year;
+    town.occupation = reason.clone();
+    town.scar = 8;
+    town.food = (town.food * 0.35).round();
+    if town.capital {
+        town.capital = false;
+        let seat = w
+            .towns
             .iter()
-            .filter(|s| s["realm"].i() == old)
-            .min_by_key(|s| std::cmp::Reverse(s["pop"].i()))
-            .map(|s| s["id"].i());
-        w["realms"][old]["capital"] = json!(seat);
+            .filter(|s| s.realm == old)
+            .min_by_key(|s| std::cmp::Reverse(s.pop as usize))
+            .map(|s| s.id);
+        w.realms[old]["capital"] = json!(seat);
         if let Some(i) = seat {
-            w["towns"][i]["capital"] = json!(true);
+            w.towns[i].capital = true;
             succession(w, old, i, reason.clone())
         }
     }
-    if w["realms"][to]["capital"].is_null() {
-        w["realms"][to]["capital"] = json!(t);
-        w["towns"][t]["capital"] = json!(true);
+    if w.realms[to]["capital"].is_null() {
+        w.realms[to]["capital"] = json!(t);
+        w.towns[t].capital = true;
         succession(w, to, t, reason)
     }
 }
-pub fn politics(w: &mut V) {
-    let year = w["year"].i();
-    for id in 0..w["realms"].arr().len() {
+pub fn politics(w: &mut World) {
+    let year = w.year;
+    for id in 0..w.realms.len() {
         for i in 0..id {
-            let relation = w["realms"][id]["ties"][i].n();
+            let relation = w.realms[id]["ties"][i].n();
             if relation != 0. && roll(w, id, 51 + i) < 0.11 {
                 tie(w, id, i, -relation.signum())
             }
         }
-        let r = &w["realms"][id];
+        let r = &w.realms[id];
         let age = year - r["accession"].i();
         if !r["capital"].is_null() && age >= 8 && roll(w, id, 35) < (age - 7) as f64 * 0.004 {
             let site = r["capital"].i();
             succession(w, id, site, V::Null)
         }
     }
-    for i in 0..w["towns"].arr().len() {
-        let t = &w["towns"][i];
-        if t["scar"].yes() {
+    for i in 0..w.towns.len() {
+        let t = &w.towns[i];
+        if t.scar != 0 {
             continue;
         }
-        let id = t["realm"].i();
-        let r = &w["realms"][id];
-        let origin = t["origin"].i();
+        let id = t.realm;
+        let r = &w.realms[id];
+        let origin = t.origin;
         if id != origin {
-            let home = &w["realms"][origin];
-            let dissent = if t["shortage"].yes() {
+            let home = &w.realms[origin];
+            let dissent = if t.shortage.yes() {
                 0.11
-            } else if t["faith"] != w["towns"][r["capital"].i()]["faith"] {
+            } else if t.faith != w.towns[r["capital"].i()].faith {
                 0.016
             } else {
                 0.008
             };
-            if roll(w, i, 22) < dissent * w["rules"]["resistance"].n() {
+            if roll(w, i, 22) < dissent * w.rules["resistance"].n() {
                 let title = if home["capital"].is_null() {
                     format!("The return of {}", home["name"].s())
                 } else {
-                    format!("{} breaks with {}", t["name"].s(), r["name"].s())
+                    format!("{} breaks with {}", t.name.as_str(), r["name"].s())
                 };
                 let text = format!(
                     "{}After {} years of foreign rule, the elders raised the colors of {}.",
-                    if t["shortage"].yes() {
+                    if t.shortage.yes() {
                         "Hunger broke the oath. "
                     } else {
                         ""
                     },
-                    year - t["conquered"].i(),
+                    year - t.conquered,
                     home["name"].s()
                 );
                 let reason = event!(
@@ -246,79 +277,65 @@ pub fn politics(w: &mut V) {
                     "revolt",
                     title,
                     text,
-                    first(&[&t["shortage"], &t["occupation"]]),
+                    first(&[&t.shortage, &t.occupation]),
                     json!({"to":origin})
                 );
                 transfer(w, i, origin, reason);
                 continue;
             }
         }
-        let might = t["might"].yes();
+        let might = t.might != 0;
         let chance = if r["trait"] == "Conqueror" {
             0.035
         } else {
             0.011
         } + if might { 0.145 } else { 0. }
-            + if t["shortage"].yes() { 0.04 } else { 0. };
+            + if t.shortage.yes() { 0.04 } else { 0. };
         if roll(w, i, 23) >= chance {
             continue;
         }
         let mut strength = 0.;
         let mut target = None;
-        for j in t["near"].arr().iter().map(V::i) {
-            let n = &w["towns"][j];
-            if n["realm"].i() == id || n["scar"].yes() || r["ties"][n["realm"].i()].n() > 0. {
+        for j in t.near.iter().copied() {
+            let n = &w.towns[j];
+            if n.realm == id || n.scar != 0 || r["ties"][n.realm].n() > 0. {
                 continue;
             }
-            let defense = n["pop"].n()
-                * if n["capital"].yes() { 1.35 } else { 1. }
-                * if n["might"].yes() { 1.6 } else { 1. };
-            let odds =
-                t["pop"].n() * if might { 1.8 } else { 1. } * (0.55 + roll(w, i, 60 + j)) / defense;
+            let defense =
+                n.pop * if n.capital { 1.35 } else { 1. } * if n.might != 0 { 1.6 } else { 1. };
+            let odds = t.pop * if might { 1.8 } else { 1. } * (0.55 + roll(w, i, 60 + j)) / defense;
             if odds > strength {
                 target = Some(j);
                 strength = odds
             }
         }
         let Some(j) = target else { continue };
-        let enemy = w["towns"][j]["realm"].i();
+        let enemy = w.towns[j].realm;
         tie(w, id, enemy, -4.);
-        let t = &mut w["towns"][i];
-        t["food"] = json!((t["food"].n() * 0.65).floor());
-        t["pop"] = json!((t["pop"].n() * if strength > 1. { 0.98 } else { 0.95 }).round());
+        let t = &mut w.towns[i];
+        t.food = (t.food * 0.65).floor();
+        t.pop = (t.pop * if strength > 1. { 0.98 } else { 0.95 }).round();
         if strength <= 1. {
             continue;
         }
         if might {
-            let patron = t["standard"]["god"].i();
-            let gods = &mut w["gods"];
-            for g in 0..gods.arr().len() {
-                if g != patron && gods[g]["favorite"].i() == enemy {
-                    let score = (gods[g]["relations"][patron].n() - 1.).max(-3.);
-                    gods[g]["relations"][patron] = json!(score);
-                    gods[patron]["relations"][g] = json!(score);
-                }
-            }
+            let patron = t.records.fields["standard"]["god"].i();
+            oppose_patron(&mut w.gods, patron, enemy);
         }
-        let (t, n, r, rival) = (
-            &w["towns"][i],
-            &w["towns"][j],
-            &w["realms"][id],
-            &w["realms"][enemy],
-        );
+        let (t, n, r, rival) = (&w.towns[i], &w.towns[j], &w.realms[id], &w.realms[enemy]);
         let words = if rival["capital"] == j {
             "seat"
         } else {
             "town"
         };
         let cause = if might {
-            t["standard"].clone()
+            t.records.fields["standard"].clone()
         } else {
             first(&[
-                &n["shortage"],
-                &t["shortage"],
-                &n["infection"],
-                &n["disaster"],
+                &n.shortage,
+                &t.shortage,
+                &n.records.fields["infection"],
+                &n.disaster,
                 if r["trait"] == "Conqueror" {
                     &r["decree"]
                 } else {
@@ -330,23 +347,41 @@ pub fn politics(w: &mut V) {
             w,
             j,
             "war",
-            format!("{} falls to {}", n["name"].s(), r["name"].s()),
+            format!("{} falls to {}", n.name.as_str(), r["name"].s()),
             format!(
                 "{} of House {} took the {words} of {} from {}. The campaign began in {}.",
                 r["ruler"].s(),
                 r["dynasty"].s(),
-                n["name"].s(),
+                n.name.as_str(),
                 rival["name"].s(),
-                t["name"].s()
+                t.name.as_str()
             ),
             cause,
             json!({"other":i,"to":id})
         );
         transfer(w, j, id, reason);
     }
-    for t in w["towns"].list() {
-        if t["might"].yes() {
-            t["might"] = json!(t["might"].i() - 1)
+    for t in &mut w.towns {
+        if t.might != 0 {
+            t.might -= 1
         }
+    }
+}
+
+pub fn oppose_patron(gods: &mut [V], patron: usize, rival: usize) {
+    if gods[patron]["died"].yes() {
+        return;
+    }
+    for id in 0..gods.len() {
+        if id == patron {
+            continue;
+        }
+        let [other, patron_god] = gods.get_disjoint_mut([id, patron]).unwrap();
+        if other["died"].yes() || other["favorite"].i() != rival {
+            continue;
+        }
+        let relation = json!((other["relations"][patron].n() - 1.).max(-3.));
+        other["relations"][patron] = relation.clone();
+        patron_god["relations"][id] = relation;
     }
 }

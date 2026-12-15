@@ -1,4 +1,5 @@
-import { create, choices, batch, replay, cleanDecision, awaken } from './public/engine.js'
+import { create, batch, cleanDecision, awaken } from './public/engine.js'
+import { proposal, tick, replayState } from './public/kernel.js'
 
 const snapshotSpacing = 32
 const callsPerDay = 52
@@ -86,13 +87,14 @@ export class Archive {
 
   replay(year) {
     const snapshot = this.sql(
-      'SELECT year,state FROM snapshots WHERE year<=? ORDER BY year DESC LIMIT 1',
+      "SELECT year,state,state->>'year' AS savedYear FROM snapshots WHERE year<=? ORDER BY year DESC LIMIT 1",
       year,
     )[0]
-    const initial = JSON.parse(snapshot.state)
-    const world = snapshot.year === year ? initial : replay(initial, this.tape(snapshot.year, year))
-    if (world.year !== year) throw new Error('Incomplete archive')
-    return JSON.stringify(world)
+    if (!snapshot || snapshot.savedYear !== snapshot.year) throw new Error('Incomplete archive')
+    if (snapshot.year === year) return snapshot.state
+    const tape = this.tape(snapshot.year, year)
+    if (snapshot.year + tape.length !== year) throw new Error('Incomplete archive')
+    return replayState(snapshot.state, tape)
   }
 
   due() {
@@ -114,13 +116,14 @@ export class Archive {
     const [row] = this.sql('SELECT * FROM head')
     if (row.due > now) return row.due
     const count = Math.min(limit, 1 + Math.floor((now - row.due) / this.interval))
-    const world = JSON.parse(row.state)
+    let awaitedDecision = false
     const decisions = []
     // Only the current year may call the model. Never send a backlog after downtime.
     if (this.decide && count === 1) {
-      const [choice] = choices(world)
-      if (choice && this.reserve(world.year + 1, now)) {
+      const choice = proposal(row.state)
+      if (choice && this.reserve(row.year + 1, now)) {
         try {
+          awaitedDecision = true
           const decision = cleanDecision(choice, await this.decide(choice))
           if (decision) decisions.push(decision)
         } catch {
@@ -129,11 +132,20 @@ export class Archive {
       }
     }
     return this.atomic(() => {
-      const [latest] = this.sql('SELECT year, due FROM head')
-      if (latest.year !== world.year) return latest.due
-      this.append(world, count, decisions)
+      const [latest] = this.sql(
+        awaitedDecision ? 'SELECT year, due, state FROM head' : 'SELECT year, due FROM head',
+      )
+      if (
+        latest.year !== row.year ||
+        latest.due !== row.due ||
+        (awaitedDecision && latest.state !== row.state)
+      )
+        return latest.due
+      const { rows, state } = tick(row.state, count, decisions, snapshotSpacing)
+      if (rows.at(-1)?.year !== row.year + count) throw new Error('Inconsistent archived head')
+      for (const { year, events, snapshot } of rows) this.write(year, events, decisions, snapshot)
       const due = row.due + count * this.interval
-      this.sql('UPDATE head SET year=?,due=?,state=?', world.year, due, JSON.stringify(world))
+      this.sql('UPDATE head SET year=?,due=?,state=?', row.year + count, due, state)
       return due
     })
   }

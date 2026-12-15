@@ -1,0 +1,3415 @@
+{
+  "node": "v25.6.1",
+  "chrome": "159.0.8154.59",
+  "cpu": "Apple M3",
+  "unit": "microseconds of local thread CPU",
+  "warmup": 4,
+  "rounds": 32,
+  "summary": {
+    "router": {
+      "baseline": {
+        "us": {
+          "min": 0.34,
+          "median": 0.38,
+          "p95": 0.59,
+          "max": 0.75
+        }
+      },
+      "current": {
+        "us": {
+          "min": 0.32,
+          "median": 0.36,
+          "p95": 0.46,
+          "max": 0.47
+        }
+      },
+      "deltaUs": {
+        "min": -0.28,
+        "median": -0.020000000000000018,
+        "p95": 0.06,
+        "max": 0.06999999999999995
+      }
+    },
+    "tick": {
+      "baseline": {
+        "us": {
+          "min": 3457,
+          "median": 3709.5,
+          "p95": 4450,
+          "max": 4969
+        },
+        "sqlUs": {
+          "min": 296,
+          "median": 322,
+          "p95": 381,
+          "max": 445
+        },
+        "reads": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 2
+        },
+        "writes": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 3
+        }
+      },
+      "current": {
+        "us": {
+          "min": 770,
+          "median": 906.5,
+          "p95": 1196,
+          "max": 2636
+        },
+        "sqlUs": {
+          "min": 290,
+          "median": 324,
+          "p95": 406,
+          "max": 439
+        },
+        "reads": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 2
+        },
+        "writes": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 3
+        }
+      },
+      "deltaUs": {
+        "min": -3549,
+        "median": -2800.5,
+        "p95": -2333,
+        "max": -2282
+      }
+    },
+    "catchUp": {
+      "baseline": {
+        "us": {
+          "min": 5137,
+          "median": 5621,
+          "p95": 7562,
+          "max": 7667
+        },
+        "sqlUs": {
+          "min": 304,
+          "median": 334,
+          "p95": 498,
+          "max": 505
+        },
+        "reads": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 2
+        },
+        "writes": {
+          "min": 9,
+          "median": 9,
+          "p95": 10,
+          "max": 10
+        }
+      },
+      "current": {
+        "us": {
+          "min": 1649,
+          "median": 2022,
+          "p95": 4105,
+          "max": 4322
+        },
+        "sqlUs": {
+          "min": 296,
+          "median": 331.5,
+          "p95": 514,
+          "max": 516
+        },
+        "reads": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 2
+        },
+        "writes": {
+          "min": 9,
+          "median": 9,
+          "p95": 10,
+          "max": 10
+        }
+      },
+      "deltaUs": {
+        "min": -4061,
+        "median": -3532,
+        "p95": -2974,
+        "max": -2886
+      }
+    },
+    "poll": {
+      "baseline": {
+        "us": {
+          "min": 309,
+          "median": 332.5,
+          "p95": 418,
+          "max": 451
+        },
+        "sqlUs": {
+          "min": 126,
+          "median": 138.5,
+          "p95": 150,
+          "max": 153
+        },
+        "reads": {
+          "min": 3,
+          "median": 3,
+          "p95": 3,
+          "max": 3
+        },
+        "writes": {
+          "min": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "current": {
+        "us": {
+          "min": 311,
+          "median": 332.5,
+          "p95": 432,
+          "max": 573
+        },
+        "sqlUs": {
+          "min": 129,
+          "median": 143,
+          "p95": 160,
+          "max": 224
+        },
+        "reads": {
+          "min": 3,
+          "median": 3,
+          "p95": 3,
+          "max": 3
+        },
+        "writes": {
+          "min": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "deltaUs": {
+        "min": -99,
+        "median": 3,
+        "p95": 107,
+        "max": 237
+      }
+    },
+    "history": {
+      "baseline": {
+        "us": {
+          "min": 1317,
+          "median": 7296.5,
+          "p95": 10844,
+          "max": 10865
+        },
+        "sqlUs": {
+          "min": 153,
+          "median": 172,
+          "p95": 202,
+          "max": 202
+        },
+        "reads": {
+          "min": 3,
+          "median": 18.5,
+          "p95": 33,
+          "max": 34
+        },
+        "writes": {
+          "min": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "current": {
+        "us": {
+          "min": 462,
+          "median": 3906,
+          "p95": 5892,
+          "max": 5978
+        },
+        "sqlUs": {
+          "min": 315,
+          "median": 347.5,
+          "p95": 387,
+          "max": 448
+        },
+        "reads": {
+          "min": 3,
+          "median": 18.5,
+          "p95": 33,
+          "max": 34
+        },
+        "writes": {
+          "min": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "deltaUs": {
+        "min": -4973,
+        "median": -3337.5,
+        "p95": -1075,
+        "max": -855
+      }
+    },
+    "ledgerRead": {
+      "baseline": {
+        "us": {
+          "min": 1980,
+          "median": 7600,
+          "p95": 10996,
+          "max": 11408
+        },
+        "sqlUs": {
+          "min": 181,
+          "median": 206.5,
+          "p95": 250,
+          "max": 250
+        },
+        "reads": {
+          "min": 162,
+          "median": 177.5,
+          "p95": 192,
+          "max": 193
+        },
+        "writes": {
+          "min": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "current": {
+        "us": {
+          "min": 1353,
+          "median": 4684.5,
+          "p95": 6264,
+          "max": 6399
+        },
+        "sqlUs": {
+          "min": 301,
+          "median": 361,
+          "p95": 422,
+          "max": 500
+        },
+        "reads": {
+          "min": 162,
+          "median": 177.5,
+          "p95": 192,
+          "max": 193
+        },
+        "writes": {
+          "min": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        }
+      },
+      "deltaUs": {
+        "min": -5387,
+        "median": -2849,
+        "p95": -702,
+        "max": -627
+      }
+    },
+    "ledgerReplay": {
+      "baseline": {
+        "us": {
+          "min": 59238,
+          "median": 59966.5,
+          "p95": 62951,
+          "max": 63428
+        },
+        "heapBytes": {
+          "min": 8279444,
+          "median": 18686712,
+          "p95": 34200020,
+          "max": 36009460
+        }
+      },
+      "current": {
+        "us": {
+          "min": 29874,
+          "median": 30866,
+          "p95": 31975,
+          "max": 33583
+        },
+        "heapBytes": {
+          "min": 10273956,
+          "median": 19081984,
+          "p95": 33342664,
+          "max": 36551712
+        }
+      },
+      "deltaUs": {
+        "min": -33077,
+        "median": -29534,
+        "p95": -27313,
+        "max": -26092
+      }
+    },
+    "restoredTick": {
+      "baseline": {
+        "us": {
+          "min": 3635,
+          "median": 3824.5,
+          "p95": 4522,
+          "max": 8598
+        },
+        "sqlUs": {
+          "min": 293,
+          "median": 310.5,
+          "p95": 390,
+          "max": 565
+        },
+        "reads": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 2
+        },
+        "writes": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 3
+        }
+      },
+      "current": {
+        "us": {
+          "min": 1572,
+          "median": 1671,
+          "p95": 2133,
+          "max": 3926
+        },
+        "sqlUs": {
+          "min": 303,
+          "median": 318.5,
+          "p95": 397,
+          "max": 496
+        },
+        "reads": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 2
+        },
+        "writes": {
+          "min": 2,
+          "median": 2,
+          "p95": 2,
+          "max": 3
+        }
+      },
+      "deltaUs": {
+        "min": -4672,
+        "median": -2161,
+        "p95": -1950,
+        "max": -1751
+      }
+    }
+  },
+  "memory": {
+    "baseline": {
+      "wasmBytes": 1200235,
+      "wasmGzipBytes": 342618,
+      "sqliteBytes": 2592768,
+      "serverLinearBytes": 7864320,
+      "browserLinearBytes": 19464192
+    },
+    "current": {
+      "wasmBytes": 1154219,
+      "wasmGzipBytes": 363257,
+      "sqliteBytes": 2596864,
+      "serverLinearBytes": 7405568,
+      "browserLinearBytes": 7471104
+    }
+  },
+  "daily": {
+    "calls": {
+      "tick": 288,
+      "poll": 72000,
+      "history": 10000
+    },
+    "baseline": {
+      "routerRequests": 82000,
+      "objectRequests": 82288,
+      "objectLocalCpuSeconds": 96.369035,
+      "objectLocalCpuSecondsWithReload": 96.444131,
+      "sqlRowsReturned": 401576,
+      "sqlRowsChanged": 585
+    },
+    "current": {
+      "routerRequests": 82000,
+      "objectRequests": 82288,
+      "objectLocalCpuSeconds": 64.1968575,
+      "objectLocalCpuSecondsWithReload": 64.4299305,
+      "sqlRowsReturned": 401576,
+      "sqlRowsChanged": 585
+    }
+  },
+  "pairs": [
+    {
+      "baseline": {
+        "router": {
+          "us": 0.47
+        },
+        "tick": {
+          "us": 3722,
+          "sqlUs": 323,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5489,
+          "sqlUs": 332,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 363,
+          "sqlUs": 148,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 7258,
+          "sqlUs": 202,
+          "reads": 17,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6690,
+          "sqlUs": 227,
+          "reads": 175,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 60615,
+          "heapBytes": 10954300
+        },
+        "restoredTick": {
+          "us": 3892,
+          "sqlUs": 314,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.46
+        },
+        "tick": {
+          "us": 947,
+          "sqlUs": 343,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1951,
+          "sqlUs": 315,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 408,
+          "sqlUs": 145,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3780,
+          "sqlUs": 338,
+          "reads": 17,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4179,
+          "sqlUs": 344,
+          "reads": 175,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31104,
+          "heapBytes": 11069428
+        },
+        "restoredTick": {
+          "us": 1681,
+          "sqlUs": 359,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.75
+        },
+        "tick": {
+          "us": 3471,
+          "sqlUs": 300,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5498,
+          "sqlUs": 323,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 338,
+          "sqlUs": 130,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 8766,
+          "sqlUs": 163,
+          "reads": 26,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 8726,
+          "sqlUs": 210,
+          "reads": 184,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59805,
+          "heapBytes": 11222700
+        },
+        "restoredTick": {
+          "us": 3991,
+          "sqlUs": 309,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.47
+        },
+        "tick": {
+          "us": 807,
+          "sqlUs": 294,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1992,
+          "sqlUs": 296,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 311,
+          "sqlUs": 129,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4651,
+          "sqlUs": 315,
+          "reads": 26,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4975,
+          "sqlUs": 336,
+          "reads": 184,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 29969,
+          "heapBytes": 11406296
+        },
+        "restoredTick": {
+          "us": 1923,
+          "sqlUs": 332,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.44
+        },
+        "tick": {
+          "us": 3534,
+          "sqlUs": 296,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5376,
+          "sqlUs": 304,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 309,
+          "sqlUs": 126,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 1317,
+          "sqlUs": 172,
+          "reads": 3,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 11408,
+          "sqlUs": 217,
+          "reads": 193,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 62951,
+          "heapBytes": 16757084
+        },
+        "restoredTick": {
+          "us": 3958,
+          "sqlUs": 314,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.37
+        },
+        "tick": {
+          "us": 855,
+          "sqlUs": 316,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1887,
+          "sqlUs": 317,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 366,
+          "sqlUs": 151,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 462,
+          "sqlUs": 323,
+          "reads": 3,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6021,
+          "sqlUs": 301,
+          "reads": 193,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 29874,
+          "heapBytes": 16940512
+        },
+        "restoredTick": {
+          "us": 1679,
+          "sqlUs": 319,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.38
+        },
+        "tick": {
+          "us": 4969,
+          "sqlUs": 445,
+          "reads": 2,
+          "writes": 3
+        },
+        "catchUp": {
+          "us": 5622,
+          "sqlUs": 321,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 317,
+          "sqlUs": 128,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5274,
+          "sqlUs": 156,
+          "reads": 12,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5510,
+          "sqlUs": 209,
+          "reads": 170,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 60034,
+          "heapBytes": 11895536
+        },
+        "restoredTick": {
+          "us": 3763,
+          "sqlUs": 300,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 2636,
+          "sqlUs": 439,
+          "reads": 2,
+          "writes": 3
+        },
+        "catchUp": {
+          "us": 2037,
+          "sqlUs": 305,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 314,
+          "sqlUs": 133,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 2868,
+          "sqlUs": 323,
+          "reads": 12,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3096,
+          "sqlUs": 314,
+          "reads": 170,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 29978,
+          "heapBytes": 12049316
+        },
+        "restoredTick": {
+          "us": 2012,
+          "sqlUs": 337,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.35
+        },
+        "tick": {
+          "us": 3565,
+          "sqlUs": 301,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5609,
+          "sqlUs": 339,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 451,
+          "sqlUs": 153,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 7767,
+          "sqlUs": 202,
+          "reads": 21,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 7478,
+          "sqlUs": 201,
+          "reads": 179,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59288,
+          "heapBytes": 17503528
+        },
+        "restoredTick": {
+          "us": 4292,
+          "sqlUs": 390,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.38
+        },
+        "tick": {
+          "us": 1015,
+          "sqlUs": 370,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 2299,
+          "sqlUs": 375,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 357,
+          "sqlUs": 152,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4333,
+          "sqlUs": 333,
+          "reads": 21,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4571,
+          "sqlUs": 356,
+          "reads": 179,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31975,
+          "heapBytes": 17658224
+        },
+        "restoredTick": {
+          "us": 2133,
+          "sqlUs": 397,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.39
+        },
+        "tick": {
+          "us": 3466,
+          "sqlUs": 301,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5566,
+          "sqlUs": 306,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 362,
+          "sqlUs": 143,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 9763,
+          "sqlUs": 176,
+          "reads": 30,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 9684,
+          "sqlUs": 194,
+          "reads": 188,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59821,
+          "heapBytes": 12655736
+        },
+        "restoredTick": {
+          "us": 4106,
+          "sqlUs": 317,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 904,
+          "sqlUs": 297,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 2152,
+          "sqlUs": 324,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 372,
+          "sqlUs": 142,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5211,
+          "sqlUs": 329,
+          "reads": 30,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5606,
+          "sqlUs": 344,
+          "reads": 188,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30508,
+          "heapBytes": 12792828
+        },
+        "restoredTick": {
+          "us": 1696,
+          "sqlUs": 322,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.38
+        },
+        "tick": {
+          "us": 3665,
+          "sqlUs": 315,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 6826,
+          "sqlUs": 443,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 327,
+          "sqlUs": 132,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4083,
+          "sqlUs": 153,
+          "reads": 7,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4115,
+          "sqlUs": 189,
+          "reads": 165,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59324,
+          "heapBytes": 18270324
+        },
+        "restoredTick": {
+          "us": 4520,
+          "sqlUs": 349,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 865,
+          "sqlUs": 324,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 3852,
+          "sqlUs": 510,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 368,
+          "sqlUs": 142,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 2335,
+          "sqlUs": 354,
+          "reads": 7,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 2582,
+          "sqlUs": 320,
+          "reads": 165,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30385,
+          "heapBytes": 18407564
+        },
+        "restoredTick": {
+          "us": 1621,
+          "sqlUs": 319,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 3637,
+          "sqlUs": 331,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5449,
+          "sqlUs": 311,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 319,
+          "sqlUs": 139,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 6379,
+          "sqlUs": 176,
+          "reads": 16,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6247,
+          "sqlUs": 206,
+          "reads": 174,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59238,
+          "heapBytes": 13255684
+        },
+        "restoredTick": {
+          "us": 4522,
+          "sqlUs": 331,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.34
+        },
+        "tick": {
+          "us": 844,
+          "sqlUs": 304,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1927,
+          "sqlUs": 312,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 344,
+          "sqlUs": 138,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3680,
+          "sqlUs": 342,
+          "reads": 16,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3822,
+          "sqlUs": 338,
+          "reads": 174,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30228,
+          "heapBytes": 13418108
+        },
+        "restoredTick": {
+          "us": 1992,
+          "sqlUs": 322,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.35
+        },
+        "tick": {
+          "us": 3611,
+          "sqlUs": 310,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5137,
+          "sqlUs": 311,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 337,
+          "sqlUs": 140,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 9007,
+          "sqlUs": 174,
+          "reads": 25,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 8468,
+          "sqlUs": 228,
+          "reads": 183,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59449,
+          "heapBytes": 18908112
+        },
+        "restoredTick": {
+          "us": 4020,
+          "sqlUs": 310,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.38
+        },
+        "tick": {
+          "us": 901,
+          "sqlUs": 353,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1899,
+          "sqlUs": 348,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 347,
+          "sqlUs": 152,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5274,
+          "sqlUs": 350,
+          "reads": 25,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5143,
+          "sqlUs": 373,
+          "reads": 183,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30889,
+          "heapBytes": 19070656
+        },
+        "restoredTick": {
+          "us": 1752,
+          "sqlUs": 335,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.59
+        },
+        "tick": {
+          "us": 3457,
+          "sqlUs": 303,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5429,
+          "sqlUs": 308,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 320,
+          "sqlUs": 137,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 10865,
+          "sqlUs": 176,
+          "reads": 34,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 10639,
+          "sqlUs": 204,
+          "reads": 192,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59411,
+          "heapBytes": 13951168
+        },
+        "restoredTick": {
+          "us": 3921,
+          "sqlUs": 307,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.4
+        },
+        "tick": {
+          "us": 1175,
+          "sqlUs": 406,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 2034,
+          "sqlUs": 317,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 314,
+          "sqlUs": 139,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5892,
+          "sqlUs": 333,
+          "reads": 34,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6264,
+          "sqlUs": 371,
+          "reads": 192,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30117,
+          "heapBytes": 14100204
+        },
+        "restoredTick": {
+          "us": 1619,
+          "sqlUs": 326,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.34
+        },
+        "tick": {
+          "us": 3751,
+          "sqlUs": 321,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 6908,
+          "sqlUs": 451,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 331,
+          "sqlUs": 130,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5085,
+          "sqlUs": 154,
+          "reads": 11,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5402,
+          "sqlUs": 181,
+          "reads": 169,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 61910,
+          "heapBytes": 8279444
+        },
+        "restoredTick": {
+          "us": 3798,
+          "sqlUs": 307,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.4
+        },
+        "tick": {
+          "us": 934,
+          "sqlUs": 320,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 3580,
+          "sqlUs": 448,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 322,
+          "sqlUs": 129,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 2807,
+          "sqlUs": 341,
+          "reads": 11,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3287,
+          "sqlUs": 338,
+          "reads": 169,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30970,
+          "heapBytes": 19770840
+        },
+        "restoredTick": {
+          "us": 1828,
+          "sqlUs": 349,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.47
+        },
+        "tick": {
+          "us": 4147,
+          "sqlUs": 360,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5620,
+          "sqlUs": 313,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 325,
+          "sqlUs": 138,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 7152,
+          "sqlUs": 165,
+          "reads": 20,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 7622,
+          "sqlUs": 191,
+          "reads": 178,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59369,
+          "heapBytes": 13969156
+        },
+        "restoredTick": {
+          "us": 3635,
+          "sqlUs": 308,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.34
+        },
+        "tick": {
+          "us": 889,
+          "sqlUs": 300,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 2023,
+          "sqlUs": 307,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 432,
+          "sqlUs": 159,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3858,
+          "sqlUs": 387,
+          "reads": 20,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4862,
+          "sqlUs": 352,
+          "reads": 178,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30525,
+          "heapBytes": 14771348
+        },
+        "restoredTick": {
+          "us": 1685,
+          "sqlUs": 303,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.39
+        },
+        "tick": {
+          "us": 3697,
+          "sqlUs": 305,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5206,
+          "sqlUs": 305,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 318,
+          "sqlUs": 131,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 9669,
+          "sqlUs": 163,
+          "reads": 29,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 9884,
+          "sqlUs": 188,
+          "reads": 187,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59475,
+          "heapBytes": 19655092
+        },
+        "restoredTick": {
+          "us": 3767,
+          "sqlUs": 312,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.35
+        },
+        "tick": {
+          "us": 871,
+          "sqlUs": 317,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1649,
+          "sqlUs": 309,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 345,
+          "sqlUs": 143,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5255,
+          "sqlUs": 345,
+          "reads": 29,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5765,
+          "sqlUs": 368,
+          "reads": 187,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30261,
+          "heapBytes": 20459048
+        },
+        "restoredTick": {
+          "us": 1721,
+          "sqlUs": 342,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.37
+        },
+        "tick": {
+          "us": 3629,
+          "sqlUs": 320,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 7149,
+          "sqlUs": 464,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 313,
+          "sqlUs": 129,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3772,
+          "sqlUs": 170,
+          "reads": 6,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4109,
+          "sqlUs": 187,
+          "reads": 164,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59644,
+          "heapBytes": 25357128
+        },
+        "restoredTick": {
+          "us": 3975,
+          "sqlUs": 313,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 930,
+          "sqlUs": 315,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 3792,
+          "sqlUs": 454,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 328,
+          "sqlUs": 142,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 1980,
+          "sqlUs": 325,
+          "reads": 6,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 2721,
+          "sqlUs": 348,
+          "reads": 164,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30711,
+          "heapBytes": 26160644
+        },
+        "restoredTick": {
+          "us": 1861,
+          "sqlUs": 312,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.35
+        },
+        "tick": {
+          "us": 3622,
+          "sqlUs": 331,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5360,
+          "sqlUs": 331,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 418,
+          "sqlUs": 148,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 6193,
+          "sqlUs": 162,
+          "reads": 15,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6284,
+          "sqlUs": 183,
+          "reads": 173,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59947,
+          "heapBytes": 31073428
+        },
+        "restoredTick": {
+          "us": 3705,
+          "sqlUs": 315,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.41
+        },
+        "tick": {
+          "us": 867,
+          "sqlUs": 324,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1796,
+          "sqlUs": 307,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 319,
+          "sqlUs": 131,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3433,
+          "sqlUs": 331,
+          "reads": 15,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3642,
+          "sqlUs": 330,
+          "reads": 173,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30916,
+          "heapBytes": 31876820
+        },
+        "restoredTick": {
+          "us": 1576,
+          "sqlUs": 314,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 3589,
+          "sqlUs": 344,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5612,
+          "sqlUs": 336,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 368,
+          "sqlUs": 137,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 8308,
+          "sqlUs": 185,
+          "reads": 24,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 8535,
+          "sqlUs": 214,
+          "reads": 182,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59843,
+          "heapBytes": 16941200
+        },
+        "restoredTick": {
+          "us": 3711,
+          "sqlUs": 316,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.33
+        },
+        "tick": {
+          "us": 770,
+          "sqlUs": 290,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1909,
+          "sqlUs": 302,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 311,
+          "sqlUs": 133,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4557,
+          "sqlUs": 335,
+          "reads": 24,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4919,
+          "sqlUs": 346,
+          "reads": 182,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30632,
+          "heapBytes": 16096736
+        },
+        "restoredTick": {
+          "us": 1600,
+          "sqlUs": 308,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.38
+        },
+        "tick": {
+          "us": 3674,
+          "sqlUs": 341,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5264,
+          "sqlUs": 307,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 311,
+          "sqlUs": 139,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 10692,
+          "sqlUs": 169,
+          "reads": 33,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 10738,
+          "sqlUs": 199,
+          "reads": 191,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59675,
+          "heapBytes": 22691652
+        },
+        "restoredTick": {
+          "us": 3787,
+          "sqlUs": 300,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.42
+        },
+        "tick": {
+          "us": 1012,
+          "sqlUs": 363,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1738,
+          "sqlUs": 329,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 323,
+          "sqlUs": 143,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5754,
+          "sqlUs": 346,
+          "reads": 33,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6154,
+          "sqlUs": 354,
+          "reads": 191,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 33583,
+          "heapBytes": 10273956
+        },
+        "restoredTick": {
+          "us": 1579,
+          "sqlUs": 312,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.35
+        },
+        "tick": {
+          "us": 3626,
+          "sqlUs": 311,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 7138,
+          "sqlUs": 458,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 335,
+          "sqlUs": 138,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4939,
+          "sqlUs": 175,
+          "reads": 10,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5322,
+          "sqlUs": 225,
+          "reads": 168,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 60912,
+          "heapBytes": 28448352
+        },
+        "restoredTick": {
+          "us": 3748,
+          "sqlUs": 307,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.34
+        },
+        "tick": {
+          "us": 835,
+          "sqlUs": 291,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 3696,
+          "sqlUs": 466,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 320,
+          "sqlUs": 133,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 2759,
+          "sqlUs": 368,
+          "reads": 10,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3178,
+          "sqlUs": 347,
+          "reads": 168,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30379,
+          "heapBytes": 16042800
+        },
+        "restoredTick": {
+          "us": 1597,
+          "sqlUs": 316,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.34
+        },
+        "tick": {
+          "us": 3643,
+          "sqlUs": 301,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5351,
+          "sqlUs": 338,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 334,
+          "sqlUs": 134,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 7335,
+          "sqlUs": 159,
+          "reads": 19,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 7611,
+          "sqlUs": 200,
+          "reads": 177,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59943,
+          "heapBytes": 34200020
+        },
+        "restoredTick": {
+          "us": 3717,
+          "sqlUs": 304,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.4
+        },
+        "tick": {
+          "us": 981,
+          "sqlUs": 337,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1710,
+          "sqlUs": 321,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 331,
+          "sqlUs": 136,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3954,
+          "sqlUs": 339,
+          "reads": 19,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4332,
+          "sqlUs": 366,
+          "reads": 177,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30262,
+          "heapBytes": 21795632
+        },
+        "restoredTick": {
+          "us": 1584,
+          "sqlUs": 305,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.4
+        },
+        "tick": {
+          "us": 3557,
+          "sqlUs": 306,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5553,
+          "sqlUs": 311,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 310,
+          "sqlUs": 136,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 9532,
+          "sqlUs": 164,
+          "reads": 28,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 9807,
+          "sqlUs": 207,
+          "reads": 186,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59734,
+          "heapBytes": 18307272
+        },
+        "restoredTick": {
+          "us": 3887,
+          "sqlUs": 293,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.34
+        },
+        "tick": {
+          "us": 872,
+          "sqlUs": 316,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1977,
+          "sqlUs": 319,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 322,
+          "sqlUs": 141,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5206,
+          "sqlUs": 349,
+          "reads": 28,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5738,
+          "sqlUs": 403,
+          "reads": 186,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30427,
+          "heapBytes": 27569024
+        },
+        "restoredTick": {
+          "us": 1829,
+          "sqlUs": 318,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.38
+        },
+        "tick": {
+          "us": 4220,
+          "sqlUs": 334,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 6900,
+          "sqlUs": 459,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 336,
+          "sqlUs": 138,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3702,
+          "sqlUs": 162,
+          "reads": 5,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4165,
+          "sqlUs": 203,
+          "reads": 163,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59986,
+          "heapBytes": 24080900
+        },
+        "restoredTick": {
+          "us": 3830,
+          "sqlUs": 302,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 940,
+          "sqlUs": 324,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 4014,
+          "sqlUs": 475,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 573,
+          "sqlUs": 224,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 2627,
+          "sqlUs": 448,
+          "reads": 5,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3463,
+          "sqlUs": 500,
+          "reads": 163,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30887,
+          "heapBytes": 33342664
+        },
+        "restoredTick": {
+          "us": 1615,
+          "sqlUs": 314,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.41
+        },
+        "tick": {
+          "us": 3997,
+          "sqlUs": 320,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5861,
+          "sqlUs": 325,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 327,
+          "sqlUs": 141,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5787,
+          "sqlUs": 171,
+          "reads": 14,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6461,
+          "sqlUs": 196,
+          "reads": 172,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 59944,
+          "heapBytes": 29869260
+        },
+        "restoredTick": {
+          "us": 3819,
+          "sqlUs": 313,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.44
+        },
+        "tick": {
+          "us": 1196,
+          "sqlUs": 360,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 2139,
+          "sqlUs": 335,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 331,
+          "sqlUs": 149,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3066,
+          "sqlUs": 350,
+          "reads": 14,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3937,
+          "sqlUs": 366,
+          "reads": 172,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30541,
+          "heapBytes": 19093312
+        },
+        "restoredTick": {
+          "us": 1656,
+          "sqlUs": 312,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.35
+        },
+        "tick": {
+          "us": 3778,
+          "sqlUs": 307,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5694,
+          "sqlUs": 337,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 331,
+          "sqlUs": 139,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 8161,
+          "sqlUs": 178,
+          "reads": 23,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 8526,
+          "sqlUs": 198,
+          "reads": 181,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 62118,
+          "heapBytes": 12634092
+        },
+        "restoredTick": {
+          "us": 3752,
+          "sqlUs": 308,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.34
+        },
+        "tick": {
+          "us": 875,
+          "sqlUs": 314,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1983,
+          "sqlUs": 355,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 327,
+          "sqlUs": 144,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4435,
+          "sqlUs": 339,
+          "reads": 23,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5087,
+          "sqlUs": 363,
+          "reads": 181,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30845,
+          "heapBytes": 24900712
+        },
+        "restoredTick": {
+          "us": 1610,
+          "sqlUs": 324,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.46
+        },
+        "tick": {
+          "us": 3778,
+          "sqlUs": 341,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5843,
+          "sqlUs": 323,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 318,
+          "sqlUs": 135,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 10407,
+          "sqlUs": 176,
+          "reads": 32,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 10996,
+          "sqlUs": 250,
+          "reads": 190,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 60668,
+          "heapBytes": 18465312
+        },
+        "restoredTick": {
+          "us": 8598,
+          "sqlUs": 565,
+          "reads": 2,
+          "writes": 3
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.33
+        },
+        "tick": {
+          "us": 866,
+          "sqlUs": 314,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 2077,
+          "sqlUs": 330,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 329,
+          "sqlUs": 143,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5597,
+          "sqlUs": 359,
+          "reads": 32,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6399,
+          "sqlUs": 386,
+          "reads": 190,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31111,
+          "heapBytes": 30719820
+        },
+        "restoredTick": {
+          "us": 3926,
+          "sqlUs": 496,
+          "reads": 2,
+          "writes": 3
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 3745,
+          "sqlUs": 308,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 7111,
+          "sqlUs": 463,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 328,
+          "sqlUs": 146,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4902,
+          "sqlUs": 158,
+          "reads": 9,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5024,
+          "sqlUs": 203,
+          "reads": 167,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 61142,
+          "heapBytes": 24297364
+        },
+        "restoredTick": {
+          "us": 4088,
+          "sqlUs": 312,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 935,
+          "sqlUs": 331,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 3857,
+          "sqlUs": 514,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 338,
+          "sqlUs": 134,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 2670,
+          "sqlUs": 369,
+          "reads": 9,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3216,
+          "sqlUs": 377,
+          "reads": 167,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 30936,
+          "heapBytes": 36551712
+        },
+        "restoredTick": {
+          "us": 1620,
+          "sqlUs": 310,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.37
+        },
+        "tick": {
+          "us": 3838,
+          "sqlUs": 323,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 6058,
+          "sqlUs": 336,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 338,
+          "sqlUs": 146,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 7421,
+          "sqlUs": 189,
+          "reads": 18,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 7589,
+          "sqlUs": 234,
+          "reads": 176,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 61106,
+          "heapBytes": 30139064
+        },
+        "restoredTick": {
+          "us": 4078,
+          "sqlUs": 315,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.38
+        },
+        "tick": {
+          "us": 915,
+          "sqlUs": 357,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 2164,
+          "sqlUs": 332,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 371,
+          "sqlUs": 160,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4202,
+          "sqlUs": 361,
+          "reads": 18,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 4798,
+          "sqlUs": 422,
+          "reads": 176,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31256,
+          "heapBytes": 13961608
+        },
+        "restoredTick": {
+          "us": 1851,
+          "sqlUs": 315,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.39
+        },
+        "tick": {
+          "us": 3976,
+          "sqlUs": 327,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5624,
+          "sqlUs": 341,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 337,
+          "sqlUs": 146,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 9691,
+          "sqlUs": 172,
+          "reads": 27,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 9407,
+          "sqlUs": 223,
+          "reads": 185,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 60964,
+          "heapBytes": 36009460
+        },
+        "restoredTick": {
+          "us": 3783,
+          "sqlUs": 309,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.34
+        },
+        "tick": {
+          "us": 909,
+          "sqlUs": 318,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1908,
+          "sqlUs": 331,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 338,
+          "sqlUs": 146,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5362,
+          "sqlUs": 356,
+          "reads": 27,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5629,
+          "sqlUs": 403,
+          "reads": 185,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31159,
+          "heapBytes": 19831400
+        },
+        "restoredTick": {
+          "us": 1587,
+          "sqlUs": 307,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.43
+        },
+        "tick": {
+          "us": 3776,
+          "sqlUs": 334,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 7667,
+          "sqlUs": 505,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 334,
+          "sqlUs": 142,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3445,
+          "sqlUs": 161,
+          "reads": 4,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 1980,
+          "sqlUs": 217,
+          "reads": 162,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 61220,
+          "heapBytes": 19856844
+        },
+        "restoredTick": {
+          "us": 3804,
+          "sqlUs": 301,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 916,
+          "sqlUs": 329,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 4322,
+          "sqlUs": 514,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 334,
+          "sqlUs": 152,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 1897,
+          "sqlUs": 353,
+          "reads": 4,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 1353,
+          "sqlUs": 359,
+          "reads": 162,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31450,
+          "heapBytes": 25698496
+        },
+        "restoredTick": {
+          "us": 1663,
+          "sqlUs": 319,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.34
+        },
+        "tick": {
+          "us": 3984,
+          "sqlUs": 334,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5929,
+          "sqlUs": 355,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 335,
+          "sqlUs": 150,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 6028,
+          "sqlUs": 178,
+          "reads": 13,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6116,
+          "sqlUs": 211,
+          "reads": 171,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 62116,
+          "heapBytes": 25749104
+        },
+        "restoredTick": {
+          "us": 3782,
+          "sqlUs": 302,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.41
+        },
+        "tick": {
+          "us": 1063,
+          "sqlUs": 378,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1972,
+          "sqlUs": 333,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 336,
+          "sqlUs": 148,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 3391,
+          "sqlUs": 360,
+          "reads": 13,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3725,
+          "sqlUs": 369,
+          "reads": 171,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31593,
+          "heapBytes": 31591024
+        },
+        "restoredTick": {
+          "us": 1623,
+          "sqlUs": 321,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.39
+        },
+        "tick": {
+          "us": 4450,
+          "sqlUs": 330,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 6082,
+          "sqlUs": 339,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 368,
+          "sqlUs": 149,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 8644,
+          "sqlUs": 183,
+          "reads": 22,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 8834,
+          "sqlUs": 211,
+          "reads": 180,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 63428,
+          "heapBytes": 13512028
+        },
+        "restoredTick": {
+          "us": 3741,
+          "sqlUs": 311,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.32
+        },
+        "tick": {
+          "us": 901,
+          "sqlUs": 343,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 2021,
+          "sqlUs": 344,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 327,
+          "sqlUs": 146,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4584,
+          "sqlUs": 385,
+          "reads": 22,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5068,
+          "sqlUs": 389,
+          "reads": 180,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31740,
+          "heapBytes": 16815736
+        },
+        "restoredTick": {
+          "us": 1612,
+          "sqlUs": 309,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 3926,
+          "sqlUs": 326,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 5464,
+          "sqlUs": 331,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 326,
+          "sqlUs": 137,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 10844,
+          "sqlUs": 172,
+          "reads": 31,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 10710,
+          "sqlUs": 250,
+          "reads": 189,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 61524,
+          "heapBytes": 19431868
+        },
+        "restoredTick": {
+          "us": 3812,
+          "sqlUs": 319,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.33
+        },
+        "tick": {
+          "us": 903,
+          "sqlUs": 330,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 1839,
+          "sqlUs": 361,
+          "reads": 2,
+          "writes": 9
+        },
+        "poll": {
+          "us": 328,
+          "sqlUs": 141,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 5978,
+          "sqlUs": 361,
+          "reads": 31,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 6042,
+          "sqlUs": 380,
+          "reads": 189,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31499,
+          "heapBytes": 22714524
+        },
+        "restoredTick": {
+          "us": 1572,
+          "sqlUs": 311,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    },
+    {
+      "baseline": {
+        "router": {
+          "us": 0.38
+        },
+        "tick": {
+          "us": 3990,
+          "sqlUs": 381,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 7562,
+          "sqlUs": 498,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 346,
+          "sqlUs": 150,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 4718,
+          "sqlUs": 178,
+          "reads": 8,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 5126,
+          "sqlUs": 212,
+          "reads": 166,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 61637,
+          "heapBytes": 25330964
+        },
+        "restoredTick": {
+          "us": 4032,
+          "sqlUs": 302,
+          "reads": 2,
+          "writes": 2
+        }
+      },
+      "current": {
+        "router": {
+          "us": 0.36
+        },
+        "tick": {
+          "us": 926,
+          "sqlUs": 335,
+          "reads": 2,
+          "writes": 2
+        },
+        "catchUp": {
+          "us": 4105,
+          "sqlUs": 516,
+          "reads": 2,
+          "writes": 10
+        },
+        "poll": {
+          "us": 348,
+          "sqlUs": 147,
+          "reads": 3,
+          "writes": 0
+        },
+        "history": {
+          "us": 2507,
+          "sqlUs": 377,
+          "reads": 8,
+          "writes": 0
+        },
+        "ledgerRead": {
+          "us": 3128,
+          "sqlUs": 363,
+          "reads": 166,
+          "writes": 0
+        },
+        "ledgerReplay": {
+          "us": 31572,
+          "heapBytes": 28612300
+        },
+        "restoredTick": {
+          "us": 1849,
+          "sqlUs": 314,
+          "reads": 2,
+          "writes": 2
+        }
+      }
+    }
+  ]
+}

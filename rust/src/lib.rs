@@ -1,5 +1,8 @@
 pub use serde_json::{json, Value as V};
 
+mod model;
+use model::{Town, World};
+
 pub trait Fields {
     fn n(&self) -> f64;
     fn i(&self) -> usize;
@@ -46,9 +49,12 @@ pub fn merge(target: &mut V, extra: V) {
         target.as_object_mut().unwrap().extend(m)
     }
 }
-pub fn roll(w: &V, id: usize, channel: usize) -> f64 {
-    let v = w["seed"].n() as i64 as u32
-        ^ (w["year"].i() as u32).wrapping_mul(0x7f4a7c15)
+pub fn roll(w: &World, id: usize, channel: usize) -> f64 {
+    draw(w.seed, w.year, id, channel)
+}
+fn draw(seed: i64, year: usize, id: usize, channel: usize) -> f64 {
+    let v = seed as u32
+        ^ (year as u32).wrapping_mul(0x7f4a7c15)
         ^ (id as u32).wrapping_mul(0xa5cb9243)
         ^ (channel as u32).wrapping_mul(0x9e3779b1);
     f64::from(mix(v)) / 4294967296.
@@ -90,7 +96,7 @@ pub fn valid_text(s: &str) -> bool {
     })
 }
 pub fn record(
-    w: &mut V,
+    w: &mut World,
     site: usize,
     kind: &str,
     title: impl Into<String>,
@@ -98,16 +104,16 @@ pub fn record(
     cause: V,
     extra: V,
 ) -> V {
-    let year = w["year"].i();
-    let id = w["serial"].i() + 1;
-    w["serial"] = json!(id);
+    let year = w.year;
+    let id = w.serial + 1;
+    w.serial = id;
     let mut e = json!({
         "year": year, "id": id, "type": kind, "title": title.into(), "text": text.into(),
-        "site": site, "realm": w["towns"][site]["realm"],
+        "site": site, "realm": w.towns[site].realm,
         "cause": cause["id"], "causeYear": cause["year"]
     });
     merge(&mut e, extra);
-    w["events"].list().push(e);
+    w.events.push(e);
     json!({"year":year,"id":id})
 }
 macro_rules! event {
