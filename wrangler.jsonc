@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "providence-atlas",
+  "main": "worker.js",
+  "compatibility_date": "2026-04-01",
+  "build": {
+    "command": "node seed-worker.js",
+    "watch_dir": ["public", "archive.js", "seed-worker.js", "worker.js", "inference.js"],
+  },
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "WORLD", "class_name": "World" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["World"] }],
+}

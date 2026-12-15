@@ -1,0 +1,33 @@
+ts	phase	decision	why	evidence	result
+2026-12-15T02:35:22Z	frame	Start with towns and one authoritative clock	Multiple tabs must see the same history	docs/design.md	contract written
+2026-12-15T02:35:22Z	inference	Test Qwen locally and cap optional Tinker calls	Paid calls need explicit activation	local-model.js	pending trial
+2026-12-15T02:35:22Z	architecture	Use ES modules for browser and server	The local runtime and edge worker can execute identical turns without a compiler	archive.js	pending verification
+2026-12-15T02:46:44Z	engine	Keep 24 settlements and resistance at 0.45	31 of 64 worlds without revolts had no border change in their final century	docs/experiments.md	768000 modeled years per sweep
+2026-12-15T02:46:44Z	engine	Retain the god on each banner	An early model run failed on a campaign when the record lost its patron	tests/engine.test.js	regression covered
+2026-12-15T02:46:44Z	inference	Stop on HTTP 402 and 403 until the owner completes billing and terms	The serving API rejected both stages of setup	docs/runtime.md	resolved by user
+2026-12-15T02:46:44Z	inference	Raise output limit after 10 unusable calls	All recorded completions reached 384 tokens	docs/truncated.json	kept 1536
+2026-12-15T02:46:44Z	inference	Replay a full century at the larger limit	Compare the same seed and verify recorded responses without spending again	docs/inkling.json	14 accepted, 3 different town owners
+2026-12-15T02:46:44Z	runtime	Leave the local model running	Automatic approval review blocked paid server before terms were accepted. Paid trial ran separately once authorized.	docs/oracle.json	free ongoing policy
+2026-12-15T02:46:44Z	atlas	Prefer teal water to vellum	Coastal shallows and flags separate more clearly at low zoom	artifacts/vellum.png	teal default
+2026-12-15T02:46:44Z	verification	Check playback against event year instead of its identifier	The first browser assertion expected 42 despite selecting event 44 in year 30	inspect.mjs	corrected and passed
+2026-12-15T02:50:56Z	verification	Use an in-memory clock to replay eight hours and verify all references	A browser could otherwise hide missing years	verify-morning.js	128 events across 96 years, local model through SQLite verified
+2026-12-15T02:50:56Z	atlas	Offer a separate recorded Inkling history and a realm to follow	The same browser can prioritize a realm without granting control	public/counterfactual.js	three changed towns, mobile and desktop checks passed
+2026-12-15T02:50:56Z	runtime	Leave only Providence / Observatory running	The user wants tomorrow's history. The trial, engine, cartography and Wrangler tabs are temporary.	docs/runtime.md	local only
+2026-12-15T02:50:56Z	verification	Keep the replay tests with the source	Replay detects drift in offers, populations and town ownership	tests/recordings.test.js	12 tests passed. No second vendor available for audit
+2026-12-15T03:20:34Z	continuity	Preserve the original engine for earlier years	The old archive lacks ages, heirs and religious minorities	tests/transition.test.js	All 166 events and original fields through year 135 matched
+2026-12-15T03:20:34Z	religion	Allow clergy and households to disagree	An interpretation needs consequences that can outlast a ruler	docs/religion.md	1180 schisms over 24000 simulated years
+2026-12-15T03:20:34Z	courts	Keep a single succession line and allow reelection	The pilot produced 1863 dynasty entries in 3000 years	docs/second-age.json	Turnover remains high
+2026-12-15T03:20:34Z	divine	Limit negotiations to one granary oath	Every participant gives up other actions	docs/strategy.md	294 accepted pacts, 36 broken
+2026-12-15T03:20:34Z	verification	Use a counteroffer fixture with distinct targets	When both gods want the same town there is no alternative to propose	tests/strategy.test.js	31 tests passed
+2026-12-15T03:20:34Z	experience	Provide a separate local history for quick exploration	The live clock advances just twelve years per hour	artifacts/schism.png	Desktop, mobile and deep links checked
+2026-12-15T03:20:34Z	capacity	Remeasure storage after adding social state	The larger records increase storage and traffic	docs/capacity.md	443 MB per year projected at five minutes per year
+2026-12-15T03:20:34Z	review	Check upgrade against the SQLite backup and packaged tests	No independent model from another vendor was available	docs/upgrade.md	Automatic replay and browser checks passed
+2026-12-15T04:32:07Z	economy	Apply new market rules at the next harvest	Backward replay and faithful old price gaps require a known opening year	tests/accounts.test.js	All 193 original events through year 149 matched
+2026-12-15T04:32:07Z	economy	Use six-year credit with shrine alms	Compare with a longer term and no alms on paired seeds	docs/markets-measured.md	16.68% of resolved bonds defaulted with alms
+2026-12-15T04:32:07Z	atlas	Choose gold traces on dark blue over parchment	Small comparison charts were clearer on the dark atlas	artifacts/ledger-paper.png	Desktop and mobile passed
+2026-12-15T04:32:07Z	evidence	Replay one financed winter without new loans	Local famine relief and long-run outcomes differ	artifacts/counterfactual.png	508 additional residents in Voss and 340 worldwide
+2026-12-15T04:32:07Z	inference	Filter copied menu phrases in later blessings	A dispute was accompanied by a speech about offering a granary	local-model.js	The original speech and actual action remain in the archive
+2026-12-15T04:32:07Z	verification	Keep only Observatory running for the local world	Retain the same five minute clock through hot migration	docs/ledger.md	40 tests, all browser suites, overnight and Worker dry run passed
+2026-12-15T05:22:38Z	divine	Bound the Oracle to a vacant domain and four candidate towns	Preserve causal replay and keep model text outside the rules	public/oracle-tape.json	Six accepted local decisions and an identical replay
+2026-12-15T05:22:38Z	mortality	Base loss of 0.68 each year after 36 years	Compare four decay rates on paired histories	docs/divine-trials.json	93 deaths in 14,400 default years and no years below three gods
+2026-12-15T05:22:38Z	migration	Keep the original clock	Preserve existing faiths and markets	docs/oracle.md	Verified every field and 231 events through year 159

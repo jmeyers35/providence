@@ -1,0 +1,226 @@
+.heaven,
+.divinity,
+.parishes,
+.sanctuary {
+  overflow-wrap: anywhere;
+}
+.oracle,
+.epiphany {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 16px 23px;
+  margin: 0 -23px;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 16% 55%, #5143356b, transparent 48%),
+    radial-gradient(ellipse at 87% 110%, #29465b80, transparent 76%), #141d2a;
+}
+.oracle:before,
+.epiphany:before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.34;
+  background:
+    radial-gradient(1.3px 1.3px at 20px 11px, #e7d29a 50%, transparent 95%) 0 0/89px 52px,
+    radial-gradient(1px 1px at 53px 32px, #d5f1ff 50%, transparent 95%) 0 0/40px 40px,
+    radial-gradient(0.8px 0.8px at 8px 7px, #fff 50%, transparent 95%) 0 0/27px 29px,
+    repeating-radial-gradient(circle at 53px 50%, transparent 0 52px, #f3cf912d 52px 53px);
+}
+.oracle img {
+  width: 60px;
+  filter: drop-shadow(0 0 9px #e9bf6044);
+}
+.oracle small,
+.divine-name small,
+.testimony small,
+.parish small {
+  display: block;
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: 0.11em;
+}
+.oracle strong {
+  display: block;
+  margin: 3px 0;
+  font: 400 20px/1.2 var(--serif);
+}
+.heaven-tour {
+  color: #87d2bd;
+  font: 13px var(--sans);
+  gap: 6px;
+  text-align: left;
+}
+.heaven-tour svg {
+  width: 14px;
+  height: 16px;
+}
+.celestial,
+.testimony,
+.parish {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: 12px 0;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.celestial:hover .numen {
+  filter: brightness(1.16) drop-shadow(0 0 5px #f8d9a237);
+}
+.numen {
+  width: 72px;
+  flex: none;
+}
+.epiphany .numen {
+  width: 90px;
+}
+.divine-name,
+.testimony > span,
+.parish span {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.divine-name {
+  font: 13px/1.4 var(--sans);
+  color: var(--muted);
+}
+.divine-name strong {
+  color: var(--light);
+  display: block;
+  font: 600 23px/1.06 var(--serif);
+  margin: 3px 0;
+}
+.celestial:hover strong {
+  color: var(--gold);
+}
+.essence {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+  margin-top: 5px;
+}
+.life-track {
+  flex: 1;
+  background: #38484e;
+  height: 4px;
+  position: relative;
+}
+.life-track span {
+  display: block;
+  height: 100%;
+}
+.life-track:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #13212977 0 1px, transparent 1px 10%);
+}
+.celestial > svg:last-child,
+.testimony > svg,
+.parish > svg {
+  width: 15px;
+  color: var(--gold);
+}
+.testimony {
+  font: 18px/1.27 var(--serif);
+}
+.testimony small,
+.parish small {
+  margin-bottom: 4px;
+}
+.heaven h4,
+.divinity h4,
+.sanctuary h4 {
+  margin-top: 20px;
+  margin-bottom: 5px;
+}
+.heaven details,
+.divinity details {
+  font: 14px var(--sans);
+}
+.heaven summary,
+.divinity summary {
+  padding: 10px 0;
+  color: var(--gold);
+  margin: 4px 0;
+}
+.divine-bond {
+  font-size: 20px;
+}
+.divine-bond p,
+.sanctuary .facts {
+  margin: 8px 0;
+}
+.parish {
+  padding: 7px 0;
+  font: 19px/1.2 var(--serif);
+}
+.parish small {
+  color: var(--muted);
+  margin: 3px 0;
+}
+@media (max-width: 960px) {
+  .oracle,
+  .epiphany {
+    margin: 0 -15px;
+    padding: 14px 15px;
+    gap: 10px;
+  }
+  .numen {
+    width: 63px;
+  }
+  .epiphany .numen {
+    width: 72px;
+  }
+  .celestial {
+    gap: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .oracle,
+  .epiphany {
+    margin: 0 -18px;
+    padding: 10px 18px;
+  }
+  .oracle img {
+    width: 50px;
+  }
+  .celestial {
+    padding: 10px 0;
+  }
+}
+@media (max-width: 355px) {
+  .oracle strong {
+    font-size: 18px;
+  }
+  .epiphany .numen {
+    width: 63px;
+  }
+  .celestial {
+    gap: 6px;
+  }
+  .divine-name strong {
+    font-size: 20px;
+  }
+}
+
+.divine-power {
+  margin: 14px 0 4px;
+}
+.sanctuary h4 button {
+  letter-spacing: inherit;
+}
+.epiphany .divine-name strong {
+  font-size: 21px;
+}

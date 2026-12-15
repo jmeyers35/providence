@@ -1,0 +1,122 @@
+[
+  {
+    "year": 6,
+    "instinct": {
+      "kind": "teach",
+      "target": 6
+    },
+    "decision": null,
+    "usage": {
+      "input": 561,
+      "output": 384
+    }
+  },
+  {
+    "year": 12,
+    "instinct": {
+      "kind": "banner",
+      "target": 17
+    },
+    "decision": null,
+    "usage": {
+      "input": 558,
+      "output": 384
+    }
+  },
+  {
+    "year": 18,
+    "instinct": {
+      "kind": "teach",
+      "target": 15
+    },
+    "decision": null,
+    "usage": {
+      "input": 568,
+      "output": 384
+    }
+  },
+  {
+    "year": 24,
+    "instinct": {
+      "kind": "rain",
+      "target": 6
+    },
+    "decision": null,
+    "usage": {
+      "input": 532,
+      "output": 384
+    }
+  },
+  {
+    "year": 30,
+    "instinct": {
+      "kind": "banner",
+      "target": 7
+    },
+    "decision": null,
+    "usage": {
+      "input": 537,
+      "output": 384
+    }
+  },
+  {
+    "year": 36,
+    "instinct": {
+      "kind": "teach",
+      "target": 23
+    },
+    "decision": null,
+    "usage": {
+      "input": 527,
+      "output": 384
+    }
+  },
+  {
+    "year": 42,
+    "instinct": {
+      "kind": "rain",
+      "target": 12
+    },
+    "decision": null,
+    "usage": {
+      "input": 531,
+      "output": 384
+    }
+  },
+  {
+    "year": 48,
+    "instinct": {
+      "kind": "wait",
+      "target": 17
+    },
+    "decision": null,
+    "usage": {
+      "input": 556,
+      "output": 384
+    }
+  },
+  {
+    "year": 54,
+    "instinct": {
+      "kind": "teach",
+      "target": 0
+    },
+    "decision": null,
+    "usage": {
+      "input": 534,
+      "output": 384
+    }
+  },
+  {
+    "year": 60,
+    "instinct": {
+      "kind": "rain",
+      "target": 20
+    },
+    "decision": null,
+    "usage": {
+      "input": 533,
+      "output": 384
+    }
+  }
+]

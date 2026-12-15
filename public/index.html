@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Providence · The living atlas</title>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="atlas.css" />
+    <link rel="stylesheet" href="heavens.css" />
+    <link rel="icon" href="eye.svg" />
+    <script type="module" src="atlas.js"></script>
+  </head>
+  <body>
+    <header>
+      <button class="brand" data-do="home"><img src="eye.svg" alt="" />Providence</button>
+      <nav aria-label="Atlas sections">
+        <button data-do="home" class="active"><i data-icon="map"></i>Atlas</button>
+        <button data-do="realms"><i data-icon="castle"></i>Realms</button>
+        <button data-do="faiths"><i data-icon="book"></i>Faiths</button>
+        <button data-do="gods"><i data-icon="sun"></i>Pantheon</button>
+        <button data-do="ledger"><i data-icon="ledger"></i>Ledger</button>
+      </nav>
+      <div class="tools">
+        <button data-do="away" id="recap" aria-label="While away">
+          <i data-icon="moon"></i><span>While away</span>
+        </button>
+        <button data-do="info" aria-label="About Providence"><i data-icon="info"></i></button>
+      </div>
+    </header>
+    <main>
+      <section id="atlas" aria-label="World atlas">
+        <div id="chart">
+          <canvas
+            id="map"
+            aria-label="World map. Select a town to inspect it, or open Realms for a list."
+          ></canvas>
+          <div class="map-menu">
+            <button data-do="layers" aria-expanded="false">
+              <i data-icon="layers"></i><span id="layerName">Political</span><i data-icon="down"></i>
+            </button>
+            <div id="layers" hidden></div>
+          </div>
+          <div id="zoom">
+            <button data-do="plus" aria-label="Zoom in"><i data-icon="plus"></i></button>
+            <button data-do="minus" aria-label="Zoom out"><i data-icon="minus"></i></button>
+            <button data-do="fit" aria-label="Fit world"><i data-icon="fit"></i></button>
+          </div>
+          <img id="compass" src="compass.svg" alt="North is up" />
+          <div id="tip" hidden></div>
+          <div id="notice" role="status">Drawing the atlas…</div>
+        </div>
+        <footer>
+          <button id="play" data-do="play" aria-label="Play history"><i data-icon="play"></i></button>
+          <button class="date" data-do="jump" id="date" title="Go to a year"></button>
+          <div class="track">
+            <div id="ticks"></div>
+            <input aria-label="Year" type="range" min="0" max="128" value="128" id="time" />
+          </div>
+          <button id="live" data-do="live"><b></b>Live</button>
+        </footer>
+      </section>
+      <aside aria-label="Chronicle and details">
+        <div id="panelHead"></div>
+        <div id="panel" tabindex="-1"></div>
+      </aside>
+    </main>
+    <dialog>
+      <button class="close" data-do="close" aria-label="Close"><i data-icon="close"></i></button>
+      <article></article>
+    </dialog>
+  </body>
+</html>

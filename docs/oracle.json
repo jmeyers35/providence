@@ -1,0 +1,660 @@
+[
+  {
+    "seed": 714,
+    "base": {
+      "people": 103083,
+      "realms": 7,
+      "events": 123
+    },
+    "model": {
+      "people": 102430,
+      "realms": 7,
+      "events": 112
+    },
+    "accepted": 14,
+    "deviations": 5,
+    "changedOwners": 4,
+    "turns": [
+      {
+        "year": 6,
+        "instinct": {
+          "kind": "teach",
+          "target": 6
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 21,
+          "speech": "rain for three seasons"
+        }
+      },
+      {
+        "year": 12,
+        "instinct": {
+          "kind": "banner",
+          "target": 17
+        },
+        "decision": {
+          "god": 1,
+          "kind": "banner",
+          "target": 17,
+          "speech": "Vael opens its grain stores, Voss falls to Kelmar, Fever reaches Ilia."
+        }
+      },
+      {
+        "year": 18,
+        "instinct": {
+          "kind": "teach",
+          "target": 15
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 15,
+          "speech": "Ione, teach the towns that other gods neglect. The wells of Edra run dry. Pilgrims bring The Seven Lamps to Edra."
+        }
+      },
+      {
+        "year": 24,
+        "instinct": {
+          "kind": "rain",
+          "target": 6
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 23,
+          "speech": "Eira, the rain of Doran will bring relief to those who have forgotten. End hunger before the next winter."
+        }
+      },
+      {
+        "year": 30,
+        "instinct": {
+          "kind": "banner",
+          "target": 7
+        },
+        "decision": {
+          "god": 1,
+          "kind": "banner",
+          "target": 7,
+          "speech": "Vael's banner at Voss afflicts the neighboring realm Kelmar with 4 years of military advantage."
+        }
+      },
+      {
+        "year": 36,
+        "instinct": {
+          "kind": "teach",
+          "target": 23
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 23,
+          "speech": "Ione, teach the towns that other gods neglect. Teach the mortals in one short sentence."
+        }
+      },
+      {
+        "year": 42,
+        "instinct": {
+          "kind": "rain",
+          "target": 23
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 15,
+          "speech": "Eira, the long reign of Wyn ends. Wyn inherits Selka. Tern falls to Avelon. The long reign of Wyn ends."
+        }
+      },
+      {
+        "year": 48,
+        "instinct": {
+          "kind": "wait",
+          "target": 17
+        },
+        "decision": null
+      },
+      {
+        "year": 54,
+        "instinct": {
+          "kind": "teach",
+          "target": 12
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 12,
+          "speech": "Ione, teach the towns that other gods neglect. Teach the mortals in one short sentence."
+        }
+      },
+      {
+        "year": 60,
+        "instinct": {
+          "kind": "rain",
+          "target": 20
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 20,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. "
+        }
+      },
+      {
+        "year": 66,
+        "instinct": {
+          "kind": "banner",
+          "target": 17
+        },
+        "decision": {
+          "god": 1,
+          "kind": "wait",
+          "target": 17,
+          "speech": "I wait for the favor of Kelmar to rule its neighbors."
+        }
+      },
+      {
+        "year": 72,
+        "instinct": {
+          "kind": "teach",
+          "target": 0
+        },
+        "decision": null
+      },
+      {
+        "year": 78,
+        "instinct": {
+          "kind": "rain",
+          "target": 1
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 1,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. Speak to the chosen people."
+        }
+      },
+      {
+        "year": 84,
+        "instinct": {
+          "kind": "banner",
+          "target": 10
+        },
+        "decision": {
+          "god": 1,
+          "kind": "wait",
+          "target": 10,
+          "speech": "I wait at Voss to prevent the wells of Solun running dry and bread running out."
+        }
+      },
+      {
+        "year": 90,
+        "instinct": {
+          "kind": "teach",
+          "target": 6
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 6,
+          "speech": "Ione, teach the towns that other gods neglect. Teach the people of Avelon to grow their own food and protect their lands."
+        }
+      },
+      {
+        "year": 96,
+        "instinct": {
+          "kind": "rain",
+          "target": 12
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 12,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter."
+        }
+      }
+    ]
+  },
+  {
+    "seed": 57,
+    "base": {
+      "people": 105155,
+      "realms": 7,
+      "events": 163
+    },
+    "model": {
+      "people": 105672,
+      "realms": 7,
+      "events": 154
+    },
+    "accepted": 14,
+    "deviations": 5,
+    "changedOwners": 0,
+    "turns": [
+      {
+        "year": 6,
+        "instinct": {
+          "kind": "teach",
+          "target": 6
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 2,
+          "speech": "Speak to the chosen people in two sentences."
+        }
+      },
+      {
+        "year": 12,
+        "instinct": {
+          "kind": "banner",
+          "target": 2
+        },
+        "decision": {
+          "god": 1,
+          "kind": "banner",
+          "target": 2,
+          "speech": "Vael, the well of Esra runs dry. Mirea adopts raised granaries. Fen falls to Thalos. The wells of Esra run dry."
+        }
+      },
+      {
+        "year": 18,
+        "instinct": {
+          "kind": "teach",
+          "target": 12
+        },
+        "decision": null
+      },
+      {
+        "year": 24,
+        "instinct": {
+          "kind": "rain",
+          "target": 23
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 23,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. Speak to the chosen people in one short sentence."
+        }
+      },
+      {
+        "year": 30,
+        "instinct": {
+          "kind": "banner",
+          "target": 8
+        },
+        "decision": null
+      },
+      {
+        "year": 36,
+        "instinct": {
+          "kind": "teach",
+          "target": 2
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 2,
+          "speech": "Ione, teach the towns that other gods neglect. Teach the people of Kelmar to grow their own food and protect their lands."
+        }
+      },
+      {
+        "year": 42,
+        "instinct": {
+          "kind": "rain",
+          "target": 21
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 21,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. Speak to the chosen people in one short sentence."
+        }
+      },
+      {
+        "year": 48,
+        "instinct": {
+          "kind": "wait",
+          "target": 21
+        },
+        "decision": {
+          "god": 1,
+          "kind": "teach",
+          "target": 21,
+          "speech": "I will teach the mortals to grow crops and harvest bread, which will help them survive."
+        }
+      },
+      {
+        "year": 54,
+        "instinct": {
+          "kind": "teach",
+          "target": 15
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 21,
+          "speech": "Ione, teach the towns that other gods neglect. Teach the people of Kelmar to protect their lands and resources."
+        }
+      },
+      {
+        "year": 60,
+        "instinct": {
+          "kind": "rain",
+          "target": 15
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 15,
+          "speech": "feed those who would be forgotten, end hunger before the next winter."
+        }
+      },
+      {
+        "year": 66,
+        "instinct": {
+          "kind": "wait",
+          "target": 8
+        },
+        "decision": {
+          "god": 1,
+          "kind": "rain",
+          "target": 16,
+          "speech": "The wells of Yorren run dry, and bread runs out in Yorren."
+        }
+      },
+      {
+        "year": 72,
+        "instinct": {
+          "kind": "teach",
+          "target": 8
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 8,
+          "speech": "Ione teaches the towns that other gods neglect, and Kelmar is chosen. The chosen people will be blessed with knowledge and power."
+        }
+      },
+      {
+        "year": 78,
+        "instinct": {
+          "kind": "rain",
+          "target": 11
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 11,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. Speak to the chosen people in one short sentence."
+        }
+      },
+      {
+        "year": 84,
+        "instinct": {
+          "kind": "wait",
+          "target": 15
+        },
+        "decision": {
+          "god": 1,
+          "kind": "teach",
+          "target": 17,
+          "speech": "Bread runs out in Durn, Fever reaches Mares, Della inherits Selka."
+        }
+      },
+      {
+        "year": 90,
+        "instinct": {
+          "kind": "teach",
+          "target": 8
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 8,
+          "speech": "Ione, teach the towns that other gods neglect. The wells of Rill run dry, and the towns need your help. Speak to the chosen people."
+        }
+      },
+      {
+        "year": 96,
+        "instinct": {
+          "kind": "rain",
+          "target": 17
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 17,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. Speak to the chosen people."
+        }
+      }
+    ]
+  },
+  {
+    "seed": 926,
+    "base": {
+      "people": 101500,
+      "realms": 7,
+      "events": 123
+    },
+    "model": {
+      "people": 102604,
+      "realms": 6,
+      "events": 118
+    },
+    "accepted": 16,
+    "deviations": 5,
+    "changedOwners": 4,
+    "turns": [
+      {
+        "year": 6,
+        "instinct": {
+          "kind": "teach",
+          "target": 1
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 16,
+          "speech": "Feed those who would be forgotten. End hunger before the next winter."
+        }
+      },
+      {
+        "year": 12,
+        "instinct": {
+          "kind": "banner",
+          "target": 20
+        },
+        "decision": {
+          "god": 1,
+          "kind": "banner",
+          "target": 20,
+          "speech": "Vael, the chosen people of Doran will be conquered by the chosen people of Orinth."
+        }
+      },
+      {
+        "year": 18,
+        "instinct": {
+          "kind": "teach",
+          "target": 15
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 15,
+          "speech": "Ione, teach the towns that other gods neglect. Teach the mortals in one short sentence."
+        }
+      },
+      {
+        "year": 24,
+        "instinct": {
+          "kind": "rain",
+          "target": 19
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 19,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. "
+        }
+      },
+      {
+        "year": 30,
+        "instinct": {
+          "kind": "banner",
+          "target": 17
+        },
+        "decision": {
+          "god": 1,
+          "kind": "banner",
+          "target": 17,
+          "speech": "Vael, the banner at Arden affords 3 before your next turn. May it bring honor and respect to your neighbors."
+        }
+      },
+      {
+        "year": 36,
+        "instinct": {
+          "kind": "teach",
+          "target": 9
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 5,
+          "speech": "Ione, teach the towns that other gods neglect. The long reign of Vala ends, Edra falls to Doran. The long reign of Vala ends."
+        }
+      },
+      {
+        "year": 42,
+        "instinct": {
+          "kind": "rain",
+          "target": 7
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 7,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. Speak to the chosen people."
+        }
+      },
+      {
+        "year": 48,
+        "instinct": {
+          "kind": "wait",
+          "target": 1
+        },
+        "decision": {
+          "god": 1,
+          "kind": "rain",
+          "target": 1,
+          "speech": "Vael, the favored house rules its neighbors. Let's unite and conquer!"
+        }
+      },
+      {
+        "year": 54,
+        "instinct": {
+          "kind": "teach",
+          "target": 14
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 14,
+          "speech": "Ione, teach the towns that other gods neglect. Teach the people of Selka to grow and prosper."
+        }
+      },
+      {
+        "year": 60,
+        "instinct": {
+          "kind": "rain",
+          "target": 19
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 19,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. "
+        }
+      },
+      {
+        "year": 66,
+        "instinct": {
+          "kind": "wait",
+          "target": 6
+        },
+        "decision": {
+          "god": 1,
+          "kind": "rain",
+          "target": 3,
+          "speech": "Vael, you must teach the people of Doran to grow crops and earn money to support the house."
+        }
+      },
+      {
+        "year": 72,
+        "instinct": {
+          "kind": "teach",
+          "target": 22
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 22,
+          "speech": "Ione, teach at Vale affinity 0. The wells of Belis run dry. The wells of Nera run dry. 182 flee Belis."
+        }
+      },
+      {
+        "year": 78,
+        "instinct": {
+          "kind": "rain",
+          "target": 18
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 18,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. Speak to the chosen people."
+        }
+      },
+      {
+        "year": 84,
+        "instinct": {
+          "kind": "wait",
+          "target": 12
+        },
+        "decision": {
+          "god": 1,
+          "kind": "teach",
+          "target": 17,
+          "speech": "I will teach the people of Doran to grow crops and earn money, which will help them survive."
+        }
+      },
+      {
+        "year": 90,
+        "instinct": {
+          "kind": "teach",
+          "target": 22
+        },
+        "decision": {
+          "god": 2,
+          "kind": "teach",
+          "target": 22,
+          "speech": "Ione, I am the chosen one. Teach the towns that other gods neglect. Keep fragile knowledge alive. Speak to the chosen people in one short sentence."
+        }
+      },
+      {
+        "year": 96,
+        "instinct": {
+          "kind": "rain",
+          "target": 7
+        },
+        "decision": {
+          "god": 0,
+          "kind": "rain",
+          "target": 7,
+          "speech": "Eira, feed those who would be forgotten. End hunger before the next winter. Speak to the chosen people in one short sentence."
+        }
+      }
+    ]
+  }
+]

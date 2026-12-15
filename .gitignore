@@ -1,0 +1,13 @@
+node_modules/
+data/
+.dev.vars*
+.wrangler/
+.env*
+artifacts/
+.DS_Store
+
+*.key
+*.gguf
+*.sqlite*
+*.pem
+*.log

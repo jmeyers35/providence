@@ -1,0 +1,38 @@
+# Providence
+
+Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for prayers, rivalries and the next Oracle. In [a separate history](http://127.0.0.1:8791/?study=oracle), follow a god from a first congregation to a surviving religion. Read about [the Oracle and mortality trials](docs/oracle.md).
+
+Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy, follow grain loans and compare winters. [See how to read the charts](docs/ledger.md) and [the five experimental scenarios](docs/markets-measured.md).
+
+Watch one world grow older, then see what happened in your absence. Open [the live atlas](http://127.0.0.1:8791/) in the same browser on return. Choose **Realms**, select a court and choose **Follow** to give its history priority in **While away**. Preferences and the last visit stay in that browser. On a first visit, the recap covers the latest 96 years. Spectators cannot change the world.
+
+Explore [the schism at Nera](http://127.0.0.1:8791/?study=1&year=141&event=203) in a separate 300-year simulation. Choose **Pilgrims of Nera** to read the new teaching. Follow **What led to this** to see the prophecy. **Exit replay** returns you to the live world. See [what changed and the measured results](docs/upgrade.md).
+
+Try [the revolt of Cael](http://127.0.0.1:8791/?year=64&event=83). Under **What led to this**, follow the conquest back to Vael's intervention. Select **Replay** to watch the map before and after a change. Click the year below the map to jump to an exact date. **Live** returns to the current year. Compare the [vellum map](http://127.0.0.1:8791/?palette=vellum) with the blue sea.
+
+Open [the recorded Inkling century](http://127.0.0.1:8791/?trial=inkling) and click **Inkling replay** to compare three towns. The browser reconstructs this alternate history locally. It never calls Tinker.
+
+## Run
+
+Install Node 24 or 25. From this folder, run `npm start` to use the engine's ranked choices. This path requires no package installation. Stop with Control-C. To use a language model locally, see [the model guide](docs/models.md). A server already running on port 8791 must be stopped before starting another on that port.
+
+One year elapses every five minutes. The clock persists in SQLite. The first 128 years come from a reproducible simulation. An existing database resumes its own history. Close the tab and return after several years. Large, uninterrupted visits can accumulate many records. The recap compares both endpoints and lists up to the latest 500 years. Use the chronicle for earlier dates.
+
+## Verify
+
+Run `npm ci` for the optional tools. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-society.mjs`, `node inspect-ledger.mjs` and `node inspect-heavens.mjs` for the desktop and mobile checks. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
+
+* [Runtime, recovery and deployment](docs/runtime.md)
+* [Cloudflare capacity and Tinker pricing](docs/capacity.md)
+* [Research and experiment plan](docs/design.md)
+* [Simulation experiments and limits](docs/experiments.md)
+* [Model trials](docs/models.md)
+* [Decision log](docs/decisions.tsv)
+
+## Scope
+
+The 24 towns can change hands, learn, convert and lose people. They cannot yet found new towns. Each of the 17 smaller settlements can establish a new realm. Five agricultural discoveries eventually run out. Faiths keep branching and dynasties rise and fall. See [congregations and schisms](docs/religion.md), [families and politics](docs/courts.md) and [divine strategy](docs/strategy.md).
+
+The code uses browser and Node ES modules. Annual state transitions live in `public/engine.js`, with seeded geography in `public/terrain.js`. The archive owns time, snapshots and recorded decisions. `server.js` and `worker.js` host it. The client draws the terrain and reads history. The server never renders maps.
+
+Keep the private `data/` folder on your machine. It can contain an API key, the live database and local model weights. Distribute the source archive instead of sharing the working folder.

@@ -1,0 +1,76 @@
+[
+  [],
+  [],
+  [],
+  [
+    {
+      "god": 0,
+      "kind": "claim",
+      "target": 12,
+      "speech": "I pledge to feed Yorren for 4264 years, ensuring their survival."
+    }
+  ],
+  [
+    {
+      "god": -1,
+      "kind": "birth",
+      "name": "Lysava",
+      "temper": "Jealous",
+      "drive": "Answer the forgotten before the powerful",
+      "domain": "Hearth",
+      "target": 21,
+      "portrait": "Lysava, the guardian of the forgotten, with a stern gaze and a deep understanding of the world's secrets."
+    }
+  ],
+  [],
+  [],
+  [],
+  [],
+  [
+    {
+      "god": 1,
+      "kind": "claim",
+      "target": 16,
+      "speech": "Read the sign again. Your priests have mistaken its author."
+    }
+  ],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [
+    {
+      "god": 2,
+      "kind": "command",
+      "target": 23,
+      "speech": "Keep this law in my name."
+    }
+  ],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [
+    {
+      "god": 3,
+      "kind": "command",
+      "target": 12,
+      "speech": "Keep this law in my name."
+    }
+  ],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [
+    {
+      "god": 0,
+      "kind": "rain",
+      "target": 21,
+      "speech": "Leave your jars beneath the eaves tonight."
+    }
+  ]
+]

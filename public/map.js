@@ -1,0 +1,773 @@
+import { geography, moisture, noise, random } from './terrain.js'
+
+const W = 792,
+  H = 600,
+  apron = 168
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
+const vellum = new URLSearchParams(location.search).get('palette') === 'vellum'
+
+function surface(w = W, h = H) {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  return c.getContext('2d')
+}
+
+// Compute distance from the coast on both sides. Trace water downhill along
+// the least uphill path to sea. Bucket costs favor long valleys over ridges.
+function watershed(height) {
+  const n = W * H,
+    rng = random(873)
+  const distance = new Uint16Array(n).fill(65535)
+  const flow = new Int32Array(n)
+  const cost = new Uint32Array(n).fill(0xffffffff)
+  const rain = new Uint32Array(n)
+  const order = []
+  const queues = [[]]
+  const offsets = [-W, 1, W, -1, W + 1, W - 1, -W + 1, -W - 1]
+  const coast = []
+  for (let i = W; i < n - W; i++) {
+    if (height[i] <= 0 && offsets.some((d) => height[i + d] > 0)) {
+      cost[i] = distance[i] = 0
+      queues[0].push(i)
+      coast.push(i)
+    }
+  }
+  for (const i of coast)
+    for (const d of offsets) {
+      const j = i + d
+      if (Math.abs((i % W) - (j % W)) > 1) continue
+      if (distance[j] > distance[i] + 1) {
+        distance[j] = distance[i] + 1
+        coast.push(j)
+      }
+    }
+  for (let k = 0; k < queues.length; k++) {
+    if (!queues[k]) continue
+    for (const i of queues[k]) {
+      if (k !== cost[i]) continue
+      order.push(i)
+      for (let d = 0; d < 8; d++) {
+        const j = i + offsets[d]
+        if (height[j] <= 0) continue
+        const c = k + (d < 4 ? 5 : 7) + Math.round(Math.max(0, height[i] - height[j]) * 850 + rng() * 9)
+        if (cost[j] > c) {
+          cost[j] = c
+          flow[j] = i
+          ;(queues[c] ??= []).push(j)
+        }
+      }
+    }
+  }
+  for (let k = order.length - 1; k >= 0; k--) {
+    const i = order[k]
+    if (height[i] > 0) rain[flow[i]] += ++rain[i]
+  }
+  return { distance, rain }
+}
+
+function pine(c, x, y, n, rng, dry) {
+  const tones = dry
+    ? ['#665a38', '#948440', '#c8af50', '#efca63']
+    : ['#224940', '#306444', '#61833e', '#a2ae4d']
+  c.fillStyle = '#3a492b68'
+  c.fillRect(x - 1, y, (n * 0.8) | 0, 1)
+  c.fillStyle = '#533a2b'
+  c.fillRect(x, y - 2, 1, 3)
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i * 0.29 + rng() * 0.6 + (i % 3 === 0 ? 0.4 : 0))
+    c.fillStyle = tones[0]
+    c.fillRect(x - r, y + i - n, 2 * r + 1, 1)
+    c.fillStyle = tones[1]
+    c.fillRect(x - r, y + i - n, Math.ceil(1.6 * r), 1)
+    c.fillStyle = tones[rng() > 0.25 ? 2 : 3]
+    if (i < n - 2) c.fillRect(x - r, y + i - n, Math.max(1, r), 1)
+  }
+}
+
+function mountain(c, x, y, h, rng) {
+  const skew = rng() * 0.5 - 0.25
+  const ridge = rng() * 0.24 - 0.02
+  const snow = h > 20 ? 0.2 + rng() * 0.24 : 0
+  const tones = ['#534b45', '#70685c', '#8c816a', '#b3a280', '#d8c29b', '#f0dfbb']
+  for (let i = 0; i <= h; i++) {
+    const mid = (x + skew * (h - i)) | 0
+    const left = Math.round(i * 0.79 + rng() * 1.6)
+    const right = Math.round(i * 0.94 + rng() * 2)
+    for (let j = -left; j <= right; j++) {
+      const t = i / h,
+        a = j / (i + 1)
+      const rough = noise(a * 4, t * 4, x * y) * 0.65 + noise(a * 12, t * 7, x) * 0.43
+      let shade = a < ridge + 0.17 * rough ? (rough > 0 ? 4 : 3) : rough > 0 ? 2 : 1
+      if (rough > 0.42) shade++
+      if (rough < -0.35) shade--
+      if (t - 0.32 * rough < snow && snow > 0) shade = a < ridge ? 7 : 6
+      if (j === -left || j === right) shade = 0
+      if (t < 0.8 + Math.abs(a) * 0.18 + rng() * 0.15) {
+        c.fillStyle = shade === 7 ? '#fff8df' : shade === 6 ? '#bac6bb' : tones[shade]
+        c.fillRect(mid + j, y - h + i, 1, 1)
+      }
+    }
+  }
+}
+
+function relief({ seed, sites }) {
+  const c = surface(W + apron * 2, H + apron * 2),
+    rng = random(seed + 1)
+  c.translate(apron, apron)
+  const elevation = geography(seed)
+  const heights = Float32Array.from({ length: W * H }, (_, i) =>
+    elevation((i % W) / W, Math.floor(i / W) / H),
+  )
+  const { distance, rain } = watershed(heights)
+  const land = new Uint8Array(W * H).fill(255)
+  const water = vellum
+    ? [
+        '#ead7ac',
+        '#ecdab4',
+        '#e8d5ae',
+        '#e5d4ac',
+        '#decdab',
+        '#ccb993',
+        '#b99b74',
+        '#b09069',
+        '#f2e3bc',
+        '#674633',
+      ]
+    : [
+        '#133953',
+        '#16435e',
+        '#194c66',
+        '#205a70',
+        '#26677b',
+        '#317c8a',
+        '#41969a',
+        '#65b6ab',
+        '#97d5bf',
+        '#d4efd2',
+      ]
+  const grass = [
+    '#8c9952',
+    '#9ca954',
+    '#acb45c',
+    '#b6bb68',
+    '#c9c371',
+    '#d5c578',
+    '#e1c77c',
+    '#dcb46a',
+    '#cba064',
+  ]
+  const sea = (x, y, depth, grain) => {
+    const ripple = noise(x / 16, y / 6, seed) + 0.28 * grain
+    const d = depth * (1 + ripple * 0.17 + noise(x / 6, y / 6, seed + 71) * 0.08)
+    const swell = noise(x / 70, y / 65, seed + 5) + ripple * 0.28
+    const shade =
+      d === 0
+        ? 9
+        : d < 2
+          ? 8
+          : d < 4
+            ? 7
+            : d < 7
+              ? 6
+              : d < 12
+                ? 5
+                : d < 19
+                  ? 4
+                  : clamp((3.7 - d / 34 + swell * 1.23) | 0, 0, 4)
+    c.fillStyle = vellum && [4, 9, 15].includes(depth) ? '#907956' : water[shade]
+    c.fillRect(x, y, 1, 1)
+    if (d > 3 && rng() < 0.007) waves.push([x, y, rng() * 7])
+  }
+  const trees = []
+  const waves = []
+  const peaks = []
+  for (let i = 0; i < W * H; i++) {
+    const x = i % W,
+      y = (i / W) | 0,
+      h = heights[i]
+    const grain = rng() - 0.5
+    const tuft = noise(x / 6, y / 6, seed + 71)
+    if (h <= 0) {
+      sea(x, y, distance[i], grain)
+      continue
+    }
+    const hum = moisture(seed, x / W, y / H)
+    const warpX = x + noise(x / 21, y / 21, seed + 12) * 10 + tuft * 3
+    const warpY = y + noise(x / 19, y / 19, seed + 7) * 10 + noise(x / 6, y / 6, seed + 33) * 3
+    let min = Infinity
+    for (let j = 0; j < sites.length; j++) {
+      const d = (sites[j].x * W - warpX) ** 2 + (sites[j].y * H - warpY) ** 2
+      if (d < min) {
+        min = d
+        land[i] = j
+      }
+    }
+    const hill = clamp((heights[i + 2 * W + 2] - heights[i - 2 * W - 2]) * 5, -1.3, 1.3)
+    const shade = Math.round(
+      3.1 - hum * 3.2 + hill + grain * 1.18 + tuft * 0.9 + noise(x / 16, y / 16, seed + 313),
+    )
+    c.fillStyle =
+      distance[i] === 1
+        ? heights[i + W] <= 0
+          ? '#615137'
+          : '#fae09a'
+        : distance[i] <= 3 + tuft
+          ? '#ead08a'
+          : grass[clamp(shade, 0, 8)]
+    if (min < 1100 && min > 40 && distance[i] > 4 && h < 0.59) {
+      const row = Math.floor((y + x * 0.35) / 5),
+        u = x + Math.floor(y * 0.32)
+      const v = noise(Math.floor((u + row * 3) / 9), row, seed)
+      if (v > 0.035) {
+        c.fillStyle = u % 3 === 0 ? (v > 0.44 ? '#d6a346' : '#8a933c') : v > 0.44 ? '#eac16b' : '#b8bf62'
+      }
+    }
+    if (rain[i] > 310) c.fillStyle = rain[i] > 960 ? '#267083' : '#4396a1'
+    c.fillRect(x, y, 1, 1)
+    if (rain[i] > 740) {
+      c.fillStyle = '#277997'
+      c.fillRect(x - 1, y, 1, 1)
+    }
+    if (distance[i] < 5 || min < 135 || rain[i] > 100) continue
+    const grove = noise(x / 17, y / 18, seed + 15) + hum * 0.69 + 0.24 * tuft
+    if (h > 0.68 && rng() < 0.017 && peaks.every(([px, py]) => (px - x) ** 2 + (py - y) ** 2 > 125)) {
+      const size = Math.round(9 + 33 * (h - 0.57) + rng() * 9)
+      peaks.push([x, y])
+      trees.push([x, y, size, false])
+    } else if (rng() < (grove > 0.36 ? 0.072 : 0.0025)) {
+      trees.push([x, y, 4 + Math.floor(5 * rng()), hum < -0.2])
+    }
+  }
+  for (const [x, y, n, dry] of trees) {
+    if (n > 9) mountain(c, x, y, n, rng)
+    else pine(c, x, y, n, rng, dry)
+  }
+  // Let deep water continue past the chart on wide or portrait viewports.
+  for (let y = -apron; y < H + apron; y++)
+    for (let x = -apron; x < W + apron; x++) {
+      if (x >= 0 && x < W && y >= 0 && y < H) continue
+      const u = clamp(x, 0, W - 1),
+        v = clamp(y, 0, H - 1)
+      const d = distance[u + v * W] + Math.max(Math.abs(x - u), Math.abs(y - v))
+      sea(x, y, d, rng() - 0.5)
+    }
+  if (vellum) {
+    const sheet = c.getImageData(0, 0, c.canvas.width, c.canvas.height)
+    const pixels = sheet.data,
+      grain = random(seed)
+    for (let i = 0; i < pixels.length; i += 4) {
+      const x = ((i / 4) % c.canvas.width) - apron,
+        y = Math.floor(i / 4 / c.canvas.width) - apron
+      const paper = (grain() - 0.5) * 18 + noise(x / 40, y / 40, seed) * 6
+      if (x >= 0 && x < W && y >= 0 && y < H && land[x + y * W] !== 255) {
+        const value = 0.3 * pixels[i] + 0.6 * pixels[i + 1] + 0.1 * pixels[i + 2]
+        const hatch = (x + y) % 3 === 0 && value < 150 ? 24 : 0
+        pixels[i] = value + 39 - hatch
+        pixels[i + 1] = value + 9 - hatch
+        pixels[i + 2] = value * 0.76 - hatch
+      }
+      for (let channel = 0; channel < 3; channel++) pixels[i + channel] += paper
+    }
+    c.putImageData(sheet, 0, 0)
+  }
+  const vessels = []
+  for (let k = 0; k < 600 && vessels.length < 9; k++) {
+    const x = (rng() * W) | 0,
+      y = (rng() * H) | 0
+    if (land[x + y * W] !== 255 || distance[x + y * W] < 20) continue
+    if (vessels.every(([a, b]) => (x - a) ** 2 + (y - b) ** 2 > 10200)) vessels.push([x, y, rng() * 6])
+  }
+  let bay = { score: 0 }
+  for (let y = H * 0.35; y < H * 0.65; y += 2)
+    for (let x = Math.round(W * 0.35); x < W * 0.65; x += 2) {
+      if (land[x + y * W] !== 255) continue
+      const score = Math.min(
+        distance[x + y * W],
+        distance[x - 28 + (y + 14) * W],
+        distance[x + 28 + (y - 14) * W],
+      )
+      if (score > bay.score) bay = { x, y, score }
+    }
+  bay.name = ['Sea of Glass', 'Sea of Mists', 'Sea of Sails', 'The Azure Sea', 'Sea of Stars'][
+    Math.abs(seed) % 5
+  ]
+  return { base: c.canvas, land, waves, vessels, bay }
+}
+
+function borders(land, colors, towns) {
+  const c = surface()
+  const img = c.createImageData(W, H)
+  const rgba = img.data
+  const shades = colors.map((color) => parseInt(color.slice(1), 16))
+  const wash = towns.map((t, i) =>
+    t.stress ? 0xad4a0d : t.ward ? 0x1080aa : t.plague ? 0x584054 : shades[i],
+  )
+  for (let i = 0; i < land.length; i++) {
+    if (land[i] === 255) continue
+    const color = shades[land[i]]
+    const edge = [i - 1, i + 1, i - W, i + W].some((j) => land[j] !== 255 && shades[land[j]] !== color)
+    const halo =
+      edge ||
+      [i - 2, i + 2, i - W * 2, i + W * 2].some((j) => land[j] !== 255 && shades[land[j]] !== color)
+    const ink = edge ? color : wash[land[i]]
+    rgba[i * 4] = halo && !edge ? 255 : ink >> 16
+    rgba[i * 4 + 1] = halo && !edge ? 239 : (ink >> 8) & 255
+    rgba[i * 4 + 2] = halo && !edge ? 185 : ink & 255
+    rgba[i * 4 + 3] = edge ? 247 : halo ? 168 : ink === color ? 44 : 72
+  }
+  c.putImageData(img, 0, 0)
+  return c.canvas
+}
+
+function village(town, color) {
+  const c = surface(48, 48)
+  const rng = random(town.id * 550091)
+  const ink = '#302634'
+  const large = town.capital
+  c.translate(24, 41)
+  const rect = (x, y, w, h, fill) => {
+    c.fillStyle = fill
+    c.fillRect(x, y, w, h)
+  }
+  const house = (x, y, width, height, roof) => {
+    const w = width * 2 + 1
+    rect(x - width - 1, y - height - 1, w + 2, height + 2, ink)
+    rect(x - width, y - height, w, height, '#fce3ae')
+    rect(x + 1, y - height, width, height, '#be9975')
+    rect(x - 1, y - 3, 2, 3, '#573735')
+    for (let i = 4; i < height - 1; i += 4) {
+      rect(x - 1, y - i - 1, 1, 2, '#312636')
+      rect(x + 1, y - i - 1, 1, 2, '#553738')
+    }
+    for (let i = 0; i <= roof; i++) {
+      const r = Math.round((1 - i / roof) * (width + 1))
+      rect(x - r - 1, y - height - i - 1, r * 2 + 3, 2, ink)
+      rect(x - r, y - height - i, r * 2 + 1, 1, large ? color : '#af4335')
+      rect(x - r, y - height - i, 1, 1, '#ffe5ac')
+      rect(x + 1, y - height - i, r, 1, '#2b182e66')
+    }
+  }
+  rect(large ? -18 : -10, -1, large ? 37 : 22, 3, '#2c301c77')
+  rect(large ? -14 : -8, 2, large ? 32 : 17, 1, '#3b291754')
+  if (large) {
+    const style = town.origin % 3
+    house(-8, -3, 3, style === 1 ? 15 : 11, style === 2 ? 7 : 5)
+    house(7, -4, 3, style === 2 ? 14 : 10, style === 1 ? 4 : 7)
+    house(0, -2, style === 0 ? 5 : 4, style === 0 ? 18 : 16, style === 0 ? 4 : 6)
+    rect(-10, -8, 21, 9, ink)
+    rect(-9, -7, 19, 7, '#d8b793')
+    for (let x = -9; x < 10; x += 3) {
+      rect(x, -9, 3, 3, ink)
+      rect(x, -8, 2, 2, '#fff3cd')
+    }
+    rect(-2, -4, 5, 4, ink)
+    rect(-1, -5, 3, 3, ink)
+    house(-10, 0, 2, 8, 4)
+    house(10, 0, 2, 8, 4)
+  } else {
+    house(0, -2, 3, town.pop > 4000 ? 7 : 5, town.pop > 3000 ? 5 : 3)
+  }
+  for (let i of [-1, 1]) {
+    if (large || i < 0 || town.pop > 2000) house((large ? 15 : 5) * i, 0, 2, 3 + Math.floor(rng() * 3), 3)
+  }
+  const mast = large ? -34 : -19
+  rect(0, mast, 1, 8, ink)
+  rect(0, mast - 1, 1, 1, '#f5c764')
+  for (let i = 0; i < 10; i++) {
+    const y = mast + Math.round(Math.sin(i * 0.59))
+    const h = i > 6 ? Math.round(6 - (i - 6) * 1.6) : 6
+    rect(1 + i, y, 1, h + 1, ink)
+    rect(1 + i, y, 1, h, color)
+    rect(1 + i, y, 1, 1, '#ffedc0')
+  }
+  return c.canvas
+}
+
+const faithColors = {
+  'The Pale Stag': '#ab873c',
+  'Mother of Wells': '#1d7292',
+  'The Salt Choir': '#525f99',
+  'The Ember Sun': '#c04c23',
+  'The Seven Lamps': '#633e97',
+  'The Willow Veil': '#385231',
+  'The Copper Moon': '#943c5a',
+  Eira: '#268160',
+  Vael: '#82252f',
+  Ione: '#2f3d78',
+}
+
+export function faithColor(name) {
+  let seed = 0
+  for (const c of name) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) | 0
+  return (
+    faithColors[name] ??
+    ['#ac553d', '#35748c', '#883068', '#844b8b', '#aa7640', '#356564', '#a63858', '#608439'][
+      Math.abs(seed) % 8
+    ]
+  )
+}
+
+function weather(ctx, town, x, y, t) {
+  if (!town.ward && !town.stress && !town.plague) return
+  ctx.save()
+  ctx.translate(Math.round(x), Math.round(y))
+  if (town.ward) {
+    ctx.fillStyle = '#c5efffd9'
+    for (let i = 0; i < 28; i++) {
+      const offset = ((i * 13 + t * 24) % 41) | 0
+      ctx.fillRect(((i * 37) % 51) - 20 - (offset >> 2), offset - 40, 1, 3)
+    }
+  } else {
+    const dust = town.stress
+    ctx.fillStyle = dust ? '#df8a2f88' : '#624b6677'
+    for (let i = 0; i < 14; i++) {
+      const shift = ((i * 17 + t * 7) % 37) | 0
+      const dx = dust ? shift - 20 : ((i * 11) % 23) - 12 + Math.round(4 * Math.sin(t + i))
+      const dy = dust ? ((i * 13) % 23) - 19 : -shift - 5
+      ctx.fillRect(dx, dy, dust ? 7 : 4, dust ? 1 : 3)
+    }
+  }
+  ctx.restore()
+}
+
+function route([a, b], sites) {
+  const x = sites[a].x * W,
+    y = sites[a].y * H
+  const dx = sites[b].x * W - x,
+    dy = sites[b].y * H - y
+  return (t) => [x + dx * t + dy * 0.36 * t * (1 - t), y + dy * t - dx * 0.36 * t * (1 - t)]
+}
+
+export function mount(canvas, terrain, onSelect, onHover) {
+  const ctx = canvas.getContext('2d')
+  const { sites } = terrain
+  const { base, land, waves, vessels, bay } = relief(terrain)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const abort = new AbortController()
+  const pointer = new Map()
+  let width, height, ratio, scale, left, top
+  let magnification = 1,
+    centerX = W / 2,
+    centerY = H / 2
+  let world,
+    renderedYear,
+    layer,
+    selected,
+    overlay,
+    hover = null,
+    dragged = false,
+    press,
+    previous
+  let sprites = [],
+    routes = [],
+    hits = [],
+    loop,
+    stamp = 0
+
+  function view() {
+    if (!width || !height) return
+    const fit = Math.min((width / W) * 1.035, (height / H) * (width < 600 ? 0.88 : 1.015))
+    scale = fit * magnification
+    centerX = clamp(
+      centerX,
+      Math.min(W / 2, (width / scale) * 0.34),
+      Math.max(W / 2, W - (width / scale) * 0.34),
+    )
+    centerY = clamp(
+      centerY,
+      Math.min(H / 2, (height / scale) * 0.34),
+      Math.max(H / 2, H - (height / scale) * 0.34),
+    )
+    left = width / 2 - centerX * scale
+    top = height / 2 - centerY * scale + (width < 600 && magnification === 1 ? 9 : 0)
+    draw(performance.now())
+  }
+
+  function draw(now) {
+    if (!world || !width || !height) return
+    const t = reduced ? 0 : now / 1000
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    ctx.fillStyle = vellum ? '#ead7ac' : '#133953'
+    ctx.fillRect(0, 0, width, height)
+    ctx.save()
+    ctx.translate(left, top)
+    ctx.scale(scale, scale)
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(base, -apron, -apron)
+    if (overlay) ctx.drawImage(overlay, 0, 0)
+    for (const [x, y, phase] of waves) {
+      if (
+        x * scale + left < 0 ||
+        y * scale + top < 0 ||
+        x * scale + left > width ||
+        y * scale + top > height
+      )
+        continue
+      const pulse = Math.sin(phase + t * 0.97 + y / 8)
+      if (pulse < 0) continue
+      ctx.globalAlpha = 0.4 * pulse
+      ctx.fillStyle = '#d8ffff'
+      ctx.fillRect(x + Math.round(Math.cos(phase + t)), y, 1 + Math.floor(3 * pulse), 1)
+    }
+    ctx.globalAlpha = 1
+    for (const [x, y, phase] of vessels) {
+      const bob = Math.round(Math.sin(t * 1.1 + phase) * 0.6)
+      const drift = Math.round(Math.sin(t * 0.11 + phase) * 9)
+      ctx.save()
+      ctx.translate(x + drift, y + bob)
+      ctx.fillStyle = '#c5d9ba80'
+      ctx.fillRect(-8, 2, 13, 1)
+      ctx.fillStyle = '#362533'
+      ctx.fillRect(-5, -1, 10, 2)
+      ctx.fillRect(-4, 1, 7, 1)
+      ctx.fillRect(0, -10, 1, 10)
+      ctx.fillStyle = '#db8e47'
+      ctx.fillRect(1, -10, 3, 1)
+      ctx.fillStyle = vellum ? '#a45630' : '#fff2c1'
+      for (let i = 0; i < 6; i++) {
+        const w = 1 + Math.round(3.5 * Math.sin(i * 0.43))
+        ctx.fillRect(-w, -8 + i, w, 1)
+        ctx.fillRect(1, -7 + i, 1 + Math.floor(i * 0.55), 1)
+      }
+      ctx.restore()
+    }
+    for (const town of world.towns) {
+      const site = sites[town.id]
+      weather(ctx, town, site.x * W, site.y * H, t)
+    }
+    if (layer !== 'terrain') {
+      ctx.setLineDash([2.5, 3])
+      for (const path of routes) {
+        ctx.beginPath()
+        for (let j = 0; j <= 16; j++) ctx.lineTo(...path(j / 16))
+        ctx.strokeStyle = '#453122e0'
+        ctx.lineWidth = 2
+        ctx.stroke()
+        ctx.lineWidth = 1
+        ctx.strokeStyle = '#fff3be'
+        ctx.stroke()
+        const [x, y] = path((t * 0.033 + 0.4) % 1)
+        ctx.fillStyle = '#51382c'
+        ctx.fillRect(x - 2, y - 2, 4, 4)
+        ctx.fillStyle = '#ffe4a3'
+        ctx.fillRect(x - 1, y - 1, 2, 2)
+      }
+    }
+    ctx.restore()
+    const size = clamp(scale ** 0.55, 0.75, 2.8)
+    hits = []
+    const labels = []
+    if (bay.score > 22 && scale > 0.76) {
+      ctx.save()
+      ctx.translate(bay.x * scale + left, bay.y * scale + top)
+      ctx.rotate(-0.46)
+      ctx.font = 'italic ' + clamp(16 * scale, 14, 34) + 'px "EB Garamond", Georgia'
+      ctx.textAlign = 'center'
+      ctx.letterSpacing = 1.5 * scale + 'px'
+      ctx.fillStyle = vellum ? '#664029' : '#c5e4d7'
+      ctx.shadowBlur = vellum ? 0 : 3
+      ctx.shadowColor = '#002343'
+      ctx.fillText(bay.name, 0, 0)
+      ctx.restore()
+    }
+    ctx.lineJoin = 'round'
+    ctx.textAlign = 'center'
+    ctx.imageSmoothingEnabled = false
+    for (const town of world.towns) {
+      const i = town.id
+      const x = sites[i].x * W * scale + left,
+        y = sites[i].y * H * scale + top
+      const major = town.capital
+      const s = size * (major ? 1.21 : 0.94)
+      if (i === selected || i === hover) {
+        ctx.strokeStyle = '#fff5bf'
+        ctx.lineWidth = 2
+        ctx.shadowColor = '#452f1b'
+        ctx.shadowBlur = 4
+        ctx.beginPath()
+        ctx.arc(x, y - 9 * s, (major ? 24 : 18) * s + Math.sin(t * 3), 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.shadowBlur = 0
+      }
+      if (scale > 0.7 || major) {
+        ctx.drawImage(sprites[i], x - 24 * s, y - 41 * s, 48 * s, 48 * s)
+      } else {
+        ctx.fillStyle = world.realms[town.realm].color
+        ctx.fillRect(x - 3, y - 3, 6, 6)
+      }
+      hits.push({ i, x, y, rx: 15 * s, above: major ? 35 * s : 19 * s, below: 6 * s })
+      if (i === selected || i === hover || major || scale > 1.65) labels.push({ town, x, y })
+    }
+    labels.sort((a, b) => Number(b.town.capital) - Number(a.town.capital))
+    for (const { town, x, y } of labels) {
+      const realm = world.realms[town.realm],
+        major = town.capital
+      const label =
+        layer === 'faith'
+          ? town.faith.replace(/^The /, '')
+          : major && layer === 'realms'
+            ? realm.name
+            : town.name
+      const fontSize = clamp(size * (major ? 17 : 13), major ? 14 : 12, major ? 26 : 19)
+      ctx.font = '600 ' + fontSize + 'px ' + (major ? '"Cinzel", Georgia' : '"EB Garamond", Georgia')
+      const text = major ? label.toUpperCase() : label
+      const rx = ctx.measureText(text).width / 2 + 3
+      const by = y + fontSize + 6 * size
+      if (
+        town.id !== hover &&
+        town.id !== selected &&
+        hits.some(
+          (h) =>
+            h.i !== town.id &&
+            Math.abs(h.x - x) < h.rx + rx &&
+            h.y + h.below > by - fontSize &&
+            h.y - h.above < by + 4,
+        )
+      )
+        continue
+      ctx.strokeStyle = '#fff1c9'
+      ctx.lineWidth = major ? 4 : 3
+      ctx.strokeText(text, x, by)
+      ctx.fillStyle = '#281e1b'
+      ctx.fillText(text, x, by)
+      hits.push({ i: town.id, x, y: by, rx, above: fontSize, below: 5 })
+    }
+  }
+  function animate(now) {
+    if (now - stamp > 80) {
+      stamp = now
+      draw(now)
+    }
+    loop = requestAnimationFrame(animate)
+  }
+  function resize() {
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    ratio = Math.min(devicePixelRatio, 2)
+    canvas.width = Math.round(width * ratio)
+    canvas.height = Math.round(height * ratio)
+    view()
+  }
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
+  if (!reduced) loop = requestAnimationFrame(animate)
+  document.fonts.ready.then(resize)
+  canvas.style.touchAction = 'none'
+
+  function zoom(factor, x = width / 2, y = height / 2) {
+    if (!scale) return
+    const initial = magnification
+    magnification = clamp(magnification * factor, 1, 5)
+    centerX += ((x - width / 2) / scale) * (1 - initial / magnification)
+    centerY += ((y - height / 2) / scale) * (1 - initial / magnification)
+    if (magnification === 1) {
+      centerX = W / 2
+      centerY = H / 2
+    }
+    view()
+  }
+  function target(x, y) {
+    for (const h of hits) {
+      if (Math.abs(x - h.x) <= h.rx + 3 && y >= h.y - h.above - 2 && y <= h.y + h.below + 3) return h.i
+    }
+    const a = Math.floor((x - left) / scale),
+      b = Math.floor((y - top) / scale)
+    if (a < 0 || a >= W || b < 0 || b >= H) return null
+    const id = land[b * W + a]
+    return id === 255 ? null : id
+  }
+  const listen = (name, handler) =>
+    canvas.addEventListener(name, handler, { passive: false, signal: abort.signal })
+  listen('wheel', (e) => {
+    e.preventDefault()
+    zoom(Math.exp(clamp(-e.deltaY * 0.002, -0.5, 0.5)), e.offsetX, e.offsetY)
+  })
+  function gesture() {
+    const [a, b = a] = pointer.values()
+    return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) }
+  }
+  function clearHover(e) {
+    hover = null
+    onHover(null, e.clientX, e.clientY)
+    canvas.style.cursor = 'grab'
+    draw(performance.now())
+  }
+  listen('pointerleave', clearHover)
+  listen('pointerdown', (e) => {
+    clearHover(e)
+    canvas.setPointerCapture(e.pointerId)
+    pointer.set(e.pointerId, [e.offsetX, e.offsetY])
+    dragged = pointer.size > 1
+    press = previous = gesture()
+    canvas.style.cursor = 'grabbing'
+  })
+  listen('pointermove', (e) => {
+    if (!pointer.has(e.pointerId)) {
+      const id = target(e.offsetX, e.offsetY)
+      if (id !== hover) {
+        hover = id
+        draw(performance.now())
+      }
+      canvas.style.cursor = id === null ? 'grab' : 'pointer'
+      onHover(id, e.clientX, e.clientY)
+      return
+    }
+    pointer.set(e.pointerId, [e.offsetX, e.offsetY])
+    const g = gesture()
+    if (Math.hypot(press.x - g.x, press.y - g.y) > 4) dragged = true
+    if (dragged) {
+      centerX -= (g.x - previous.x) / scale
+      centerY -= (g.y - previous.y) / scale
+      if (g.d && previous.d) zoom(g.d / previous.d, g.x, g.y)
+      else view()
+      previous = g
+    }
+  })
+  function release(e) {
+    if (!pointer.delete(e.pointerId)) return
+    if (pointer.size) {
+      previous = gesture()
+      return
+    }
+    canvas.style.cursor = 'grab'
+    const id = target(e.offsetX, e.offsetY)
+    if (e.type === 'pointerup' && !dragged && id !== null) onSelect(id)
+  }
+  listen('pointerup', release)
+  listen('pointercancel', release)
+  resize()
+  return {
+    update(w, mode, site) {
+      if (world !== w || renderedYear !== w.year || layer !== mode) {
+        renderedYear = w.year
+        world = w
+        layer = mode
+        const colors = w.towns.map((t) =>
+          mode === 'faith' ? faithColor(t.faith) : w.realms[t.realm].color,
+        )
+        overlay = mode === 'terrain' ? null : borders(land, colors, w.towns)
+        sprites = w.towns.map((t) => village(t, colors[t.id]))
+        routes = w.routes.map((r) => route(r, sites))
+      }
+      selected = site
+      draw(performance.now())
+    },
+    zoom,
+    reset() {
+      zoom(1 / magnification)
+    },
+    focus(i) {
+      if (!sites[i]) return
+      magnification = Math.max(magnification, 2)
+      centerX = sites[i].x * W
+      centerY = sites[i].y * H
+      view()
+    },
+    destroy() {
+      observer.disconnect()
+      abort.abort()
+      cancelAnimationFrame(loop)
+    },
+  }
+}

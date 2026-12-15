@@ -1,0 +1,231 @@
+{
+  "node": "v25.6.1",
+  "cpu": "Apple M3",
+  "iterations": 1000,
+  "rows": [
+    {
+      "seed": 1,
+      "count": 12,
+      "restore": true,
+      "msPerYear": 0.16697062499999993,
+      "events": 1149,
+      "bytes": 41075
+    },
+    {
+      "seed": 1,
+      "count": 12,
+      "restore": false,
+      "msPerYear": 0.007447541999999999,
+      "events": 1149,
+      "bytes": 41075
+    },
+    {
+      "seed": 1,
+      "count": 24,
+      "restore": true,
+      "msPerYear": 0.20777816700000004,
+      "events": 1701,
+      "bytes": 46313
+    },
+    {
+      "seed": 1,
+      "count": 24,
+      "restore": false,
+      "msPerYear": 0.014931667000000062,
+      "events": 1701,
+      "bytes": 46313
+    },
+    {
+      "seed": 2,
+      "count": 24,
+      "restore": false,
+      "msPerYear": 0.01399025000000006,
+      "events": 1626,
+      "bytes": 45720
+    },
+    {
+      "seed": 2,
+      "count": 24,
+      "restore": true,
+      "msPerYear": 0.20048195900000007,
+      "events": 1626,
+      "bytes": 45720
+    },
+    {
+      "seed": 2,
+      "count": 12,
+      "restore": false,
+      "msPerYear": 0.0069947919999999615,
+      "events": 1061,
+      "bytes": 41866
+    },
+    {
+      "seed": 2,
+      "count": 12,
+      "restore": true,
+      "msPerYear": 0.1595157079999999,
+      "events": 1061,
+      "bytes": 41866
+    },
+    {
+      "seed": 3,
+      "count": 12,
+      "restore": true,
+      "msPerYear": 0.167652333,
+      "events": 1201,
+      "bytes": 40514
+    },
+    {
+      "seed": 3,
+      "count": 12,
+      "restore": false,
+      "msPerYear": 0.007330291999999872,
+      "events": 1201,
+      "bytes": 40514
+    },
+    {
+      "seed": 3,
+      "count": 24,
+      "restore": true,
+      "msPerYear": 0.25183112499999993,
+      "events": 1628,
+      "bytes": 45054
+    },
+    {
+      "seed": 3,
+      "count": 24,
+      "restore": false,
+      "msPerYear": 0.01384783399999992,
+      "events": 1628,
+      "bytes": 45054
+    },
+    {
+      "seed": 4,
+      "count": 24,
+      "restore": false,
+      "msPerYear": 0.013835040999999819,
+      "events": 1562,
+      "bytes": 45321
+    },
+    {
+      "seed": 4,
+      "count": 24,
+      "restore": true,
+      "msPerYear": 0.20306133299999987,
+      "events": 1562,
+      "bytes": 45321
+    },
+    {
+      "seed": 4,
+      "count": 12,
+      "restore": false,
+      "msPerYear": 0.007786957999999913,
+      "events": 1094,
+      "bytes": 41326
+    },
+    {
+      "seed": 4,
+      "count": 12,
+      "restore": true,
+      "msPerYear": 0.1621000829999998,
+      "events": 1094,
+      "bytes": 41326
+    },
+    {
+      "seed": 5,
+      "count": 12,
+      "restore": true,
+      "msPerYear": 0.16334275000000026,
+      "events": 1101,
+      "bytes": 42080
+    },
+    {
+      "seed": 5,
+      "count": 12,
+      "restore": false,
+      "msPerYear": 0.006866457999999966,
+      "events": 1101,
+      "bytes": 42080
+    },
+    {
+      "seed": 5,
+      "count": 24,
+      "restore": true,
+      "msPerYear": 0.2039399169999997,
+      "events": 1685,
+      "bytes": 45963
+    },
+    {
+      "seed": 5,
+      "count": 24,
+      "restore": false,
+      "msPerYear": 0.013813249999999697,
+      "events": 1685,
+      "bytes": 45963
+    },
+    {
+      "seed": 6,
+      "count": 24,
+      "restore": false,
+      "msPerYear": 0.014210333999999875,
+      "events": 1684,
+      "bytes": 45438
+    },
+    {
+      "seed": 6,
+      "count": 24,
+      "restore": true,
+      "msPerYear": 0.2053164999999999,
+      "events": 1684,
+      "bytes": 45438
+    },
+    {
+      "seed": 6,
+      "count": 12,
+      "restore": false,
+      "msPerYear": 0.006547500000000127,
+      "events": 1171,
+      "bytes": 41688
+    },
+    {
+      "seed": 6,
+      "count": 12,
+      "restore": true,
+      "msPerYear": 0.16831758300000002,
+      "events": 1171,
+      "bytes": 41688
+    },
+    {
+      "seed": 7,
+      "count": 12,
+      "restore": true,
+      "msPerYear": 0.16683024999999999,
+      "events": 1100,
+      "bytes": 41744
+    },
+    {
+      "seed": 7,
+      "count": 12,
+      "restore": false,
+      "msPerYear": 0.007771000000000186,
+      "events": 1100,
+      "bytes": 41744
+    },
+    {
+      "seed": 7,
+      "count": 24,
+      "restore": true,
+      "msPerYear": 0.20004795799999966,
+      "events": 1581,
+      "bytes": 45904
+    },
+    {
+      "seed": 7,
+      "count": 24,
+      "restore": false,
+      "msPerYear": 0.013036125000000084,
+      "events": 1581,
+      "bytes": 45904
+    }
+  ]
+}

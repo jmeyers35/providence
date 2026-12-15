@@ -1,0 +1,264 @@
+[
+  {
+    "year": 6,
+    "instinct": {
+      "kind": "teach",
+      "target": 6
+    },
+    "decision": {
+      "god": 0,
+      "kind": "rain",
+      "target": 21,
+      "speech": "Mirea, drink from the sky; stores rise before the snow."
+    },
+    "usage": {
+      "input": 564,
+      "output": 1443
+    }
+  },
+  {
+    "year": 12,
+    "instinct": {
+      "kind": "banner",
+      "target": 17
+    },
+    "decision": null,
+    "usage": {
+      "input": 562,
+      "output": 1536
+    }
+  },
+  {
+    "year": 18,
+    "instinct": {
+      "kind": "teach",
+      "target": 15
+    },
+    "decision": {
+      "god": 2,
+      "kind": "rain",
+      "target": 10,
+      "speech": "Edra, hold fast: rain returns for three seasons, and the forgotten wells remember their name."
+    },
+    "usage": {
+      "input": 572,
+      "output": 323
+    }
+  },
+  {
+    "year": 24,
+    "instinct": {
+      "kind": "rain",
+      "target": 6
+    },
+    "decision": {
+      "god": 0,
+      "kind": "rain",
+      "target": 3,
+      "speech": "Rain for Thalos, low-stored and near forgetting; let the fields breathe before winter closes in."
+    },
+    "usage": {
+      "input": 536,
+      "output": 753
+    }
+  },
+  {
+    "year": 30,
+    "instinct": {
+      "kind": "banner",
+      "target": 7
+    },
+    "decision": {
+      "god": 1,
+      "kind": "banner",
+      "target": 22,
+      "speech": "Fen bends to Kelmar's banner; strength, not mercy, will hold its neighbors."
+    },
+    "usage": {
+      "input": 540,
+      "output": 700
+    }
+  },
+  {
+    "year": 36,
+    "instinct": {
+      "kind": "teach",
+      "target": 1
+    },
+    "decision": {
+      "god": 2,
+      "kind": "teach",
+      "target": 10,
+      "speech": "Edra, hold the seed-line steady: knowledge endures, Veyra keeps its fragile light."
+    },
+    "usage": {
+      "input": 530,
+      "output": 554
+    }
+  },
+  {
+    "year": 42,
+    "instinct": {
+      "kind": "rain",
+      "target": 18
+    },
+    "decision": {
+      "god": 0,
+      "kind": "rain",
+      "target": 3,
+      "speech": "Orva, hold fast—rain will find your fields before the winter bites."
+    },
+    "usage": {
+      "input": 535,
+      "output": 705
+    }
+  },
+  {
+    "year": 48,
+    "instinct": {
+      "kind": "wait",
+      "target": 17
+    },
+    "decision": {
+      "god": 1,
+      "kind": "rain",
+      "target": 17,
+      "speech": "Let Voss drink, and Kelmar's banner answer thirst with triumph."
+    },
+    "usage": {
+      "input": 556,
+      "output": 857
+    }
+  },
+  {
+    "year": 54,
+    "instinct": {
+      "kind": "teach",
+      "target": 7
+    },
+    "decision": {
+      "god": 2,
+      "kind": "teach",
+      "target": 7,
+      "speech": "Listen, Yorren: hold the fragile seed-lore close, teach it outward, and do not let the drought outrun your memory."
+    },
+    "usage": {
+      "input": 539,
+      "output": 848
+    }
+  },
+  {
+    "year": 60,
+    "instinct": {
+      "kind": "rain",
+      "target": 20
+    },
+    "decision": {
+      "god": 0,
+      "kind": "rain",
+      "target": 20,
+      "speech": "Belis, drink the promised rain; end the hunger before winter closes in."
+    },
+    "usage": {
+      "input": 540,
+      "output": 596
+    }
+  },
+  {
+    "year": 66,
+    "instinct": {
+      "kind": "wait",
+      "target": 17
+    },
+    "decision": {
+      "god": 1,
+      "kind": "teach",
+      "target": 17,
+      "speech": "Kelmar’s mantle steadies Voss; learn, and hold this land."
+    },
+    "usage": {
+      "input": 559,
+      "output": 576
+    }
+  },
+  {
+    "year": 72,
+    "instinct": {
+      "kind": "teach",
+      "target": 1
+    },
+    "decision": null,
+    "usage": {
+      "input": 540,
+      "output": 1536
+    }
+  },
+  {
+    "year": 78,
+    "instinct": {
+      "kind": "rain",
+      "target": 20
+    },
+    "decision": {
+      "god": 0,
+      "kind": "rain",
+      "target": 7,
+      "speech": "Veyra thirsts; fall the rain on Yorren so roots live, stores fill, and the hungry stand before winter."
+    },
+    "usage": {
+      "input": 543,
+      "output": 423
+    }
+  },
+  {
+    "year": 84,
+    "instinct": {
+      "kind": "wait",
+      "target": 2
+    },
+    "decision": {
+      "god": 1,
+      "kind": "rain",
+      "target": 10,
+      "speech": "Edra, the sky answers: rain will return and your fields shall hold."
+    },
+    "usage": {
+      "input": 564,
+      "output": 963
+    }
+  },
+  {
+    "year": 90,
+    "instinct": {
+      "kind": "teach",
+      "target": 1
+    },
+    "decision": {
+      "god": 2,
+      "kind": "teach",
+      "target": 20,
+      "speech": "Belis of Veyra: keep the seeds and crafts alive; the unwatered may still learn."
+    },
+    "usage": {
+      "input": 541,
+      "output": 831
+    }
+  },
+  {
+    "year": 96,
+    "instinct": {
+      "kind": "rain",
+      "target": 12
+    },
+    "decision": {
+      "god": 0,
+      "kind": "rain",
+      "target": 12,
+      "speech": "Mares drinks the rain; let the forgotten fill the empty bellies before winter comes."
+    },
+    "usage": {
+      "input": 541,
+      "output": 677
+    }
+  }
+]

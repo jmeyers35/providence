@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+umask 077
+mkdir -p data
+echo "Enables paid Tinker Serving for this local world at its next council."
+echo "48 calls/day at most. Saved in data/tinker.key on this computer."
+read -r -s -p "Paste Tinker API key, or press Return to cancel: " secret
+echo
+if [[ -z "$secret" ]]; then exit 1; fi
+tmp=$(mktemp data/tinker.XXXXXXXX)
+trap 'rm -f "$tmp"' EXIT
+printf '%s' "$secret" > "$tmp"
+mv -f "$tmp" data/tinker.key
+echo "Enabled for servers running with PROV_WATCH_TINKER=1. Move data/tinker.key out of this folder to disable."

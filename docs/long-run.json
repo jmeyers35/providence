@@ -1,0 +1,74 @@
+[
+  {
+    "seed": 1,
+    "minRealms": 5,
+    "maxPeace": 93,
+    "saturated": 1476,
+    "lateWars": 144,
+    "pop": 133480,
+    "bytes": 47433
+  },
+  {
+    "seed": 2,
+    "minRealms": 4,
+    "maxPeace": 166,
+    "saturated": 1530,
+    "lateWars": 141,
+    "pop": 135821,
+    "bytes": 47461
+  },
+  {
+    "seed": 3,
+    "minRealms": 4,
+    "maxPeace": 100,
+    "saturated": 1494,
+    "lateWars": 127,
+    "pop": 134936,
+    "bytes": 47371
+  },
+  {
+    "seed": 4,
+    "minRealms": 5,
+    "maxPeace": 176,
+    "saturated": 1530,
+    "lateWars": 105,
+    "pop": 142518,
+    "bytes": 47590
+  },
+  {
+    "seed": 5,
+    "minRealms": 5,
+    "maxPeace": 97,
+    "saturated": 1422,
+    "lateWars": 83,
+    "pop": 129866,
+    "bytes": 47686
+  },
+  {
+    "seed": 6,
+    "minRealms": 4,
+    "maxPeace": 90,
+    "saturated": 1422,
+    "lateWars": 133,
+    "pop": 127800,
+    "bytes": 47517
+  },
+  {
+    "seed": 7,
+    "minRealms": 5,
+    "maxPeace": 203,
+    "saturated": 1602,
+    "lateWars": 120,
+    "pop": 139278,
+    "bytes": 47824
+  },
+  {
+    "seed": 714,
+    "minRealms": 5,
+    "maxPeace": 129,
+    "saturated": 1548,
+    "lateWars": 117,
+    "pop": 140832,
+    "bytes": 46643
+  }
+]

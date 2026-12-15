@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Providence · The Market Ledger</title>
+    <link rel="icon" href="eye.svg" />
+    <link rel="stylesheet" href="atlas.css" />
+    <link rel="stylesheet" href="ledger.css" />
+    <script type="module" src="ledger.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="./" class="brand"><img src="eye.svg" alt="" />Providence</a>
+      <nav aria-label="Atlas sections">
+        <button data-page=""><i data-icon="map"></i>Atlas</button>
+        <button data-page="realms"><i data-icon="castle"></i>Realms</button>
+        <button data-page="faiths"><i data-icon="book"></i>Faiths</button>
+        <button data-page="gods"><i data-icon="sun"></i>Pantheon</button>
+        <button class="active" data-page="ledger"><i data-icon="ledger"></i>Ledger</button>
+      </nav>
+      <a id="source" class="bordered" href="?sample=1">Sample markets</a>
+    </header>
+    <div id="error" role="status">Reading the archive…</div>
+    <div class="page" hidden>
+      <div class="title">
+        <div>
+          <div class="cap" id="era"></div>
+          <h1>The Market Ledger</h1>
+        </div>
+        <div id="selectors">
+          <select aria-label="Market" id="place"></select>
+          <div id="periods"></div>
+        </div>
+      </div>
+      <div class="stories">
+        <span class="cap">Sample histories</span>
+        <a href="?sample=1&seed=2&town=7&metric=price&year=249">Voss borrows grain ↗</a
+        ><a href="?sample=1&seed=7&town=1&metric=debt&year=245">Mirea defaults ↗</a>
+      </div>
+      <div class="spread">
+        <div class="left">
+          <div id="charthead">
+            <div>
+              <select id="metric" aria-label="Measure"></select>
+              <div id="reading"></div>
+            </div>
+            <div id="when"></div>
+          </div>
+          <div id="plot" role="slider" tabindex="0" aria-label="Chart year" aria-describedby="how"></div>
+          <div id="how">
+            <span>Point or use arrow keys to inspect a year. Click to pin it.</span
+            ><button id="reset">Latest year</button>
+          </div>
+          <div id="minis"></div>
+          <div id="legend"></div>
+          <div id="compare"></div>
+        </div>
+        <section class="side">
+          <div class="sub">
+            <h2>Trade register</h2>
+            <span class="cap" id="stamp"></span>
+          </div>
+          <div id="register"></div>
+          <div class="sub"><h2>In the chronicle</h2></div>
+          <div id="news"></div>
+        </section>
+      </div>
+      <section class="matrix">
+        <div class="sub">
+          <div>
+            <h2>Winters across the world</h2>
+            <p>
+              Grain left after winter, in months of food. Select a town and year to inspect the local
+              ledger.
+            </p>
+          </div>
+          <div class="scale">Empty <b></b> 7+ months</div>
+        </div>
+        <div id="heat"></div>
+      </section>
+      <footer><a href="./">Return to the atlas</a><span id="archive"></span></footer>
+    </div>
+  </body>
+</html>

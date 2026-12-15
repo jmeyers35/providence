@@ -1,0 +1,59 @@
+# Run one world
+
+Start the server once. A browser only reads the current year and the archive. The server runs the clock.
+
+## Local
+
+Use Node 25 or a recent Node 24 with the built-in SQLite module. Run these commands in the project directory.
+
+```sh
+npm ci
+npm test
+npm start
+```
+
+Open [the atlas](http://127.0.0.1:8791). The first start generates seed 714 through year 128. Each five minutes adds one year. Eight hours advance 96 years and allow 16 council decisions plus occasional Oracle decisions, subject to the daily limit. Local inference requires separate setup. Without a model the gods use their own ranked actions.
+
+The server binds only to loopback. It stores the database in `data/providence.sqlite`. Keep the process alive to run inference while nobody watches. Sleep or a stopped process suspends computation. On wake or restart the clock catches up using local rules for missed batches. To copy a local world, stop the server and copy the database with any matching `-wal` and `-shm` files together. Keep a backup before changing the engine.
+
+For accelerated testing, start a separate database. The persisted deadline belongs to that database. Changing the interval cannot move an existing deadline.
+
+```sh
+PORT=8792 PROVIDENCE_DB=data/trial.sqlite YEAR_MS=1000 node server.js
+```
+
+## Cloudflare
+
+Use a clean checkout and the Workers Free plan. The Worker serves files in `public/` directly. Only the three API paths address the SQLite Durable Object named `providence`.
+
+1. Run `npm ci`.
+2. Run `npm run preview -- --local --var YEAR_MS:1000`. Open the local URL Wrangler prints.
+3. Request `/api/world` once. Close the browser, wait a few seconds, and request the same URL again. Check that the year advanced. Stop preview with Control-C.
+4. Run `npm run deploy -- --dry-run`. Check for a `WORLD` binding and the `World` class.
+5. Only after you authorize publication, sign in with `npx wrangler login` and run `npm run deploy`. Open the resulting site once to arm its clock. The one-second preview override stays local.
+
+The [custom build](https://developers.cloudflare.com/workers/wrangler/custom-builds/) generates the initial years in memory and writes `artifacts/genesis.json`. A new object imports those years in one transaction. The build never reads the local world, keys, or a model. Existing objects keep their own state. The deployed world and local world have separate clocks and histories. Deploying does not transfer a running world. Keep the same binding, class, and object name across releases.
+
+## Inference settings
+
+The default costs $0. With `PROV_LOCAL_MODEL` set to a compatible GGUF path and the local model dependency installed, Node calls the local oracle. Workers cannot use this path.
+
+The optional cloud adapter uses **paid** [Tinker Serving](https://tinker-docs.thinkingmachines.ai/tinker/serving/quickstart/). Only enable this after approving billing and accepting the Serving addendum. On Cloudflare, store the key with `npx wrangler secret put PROV_TINKER_KEY`. Add `"vars": {"PROV_LLM": "inkling"}` to the Wrangler configuration and deploy. Remove the flag and redeploy to stop future calls. Keep keys out of `public/`, the configuration, and shell command arguments.
+
+On Node, the same two environment variables enable Serving if no local model is configured. With `PROV_WATCH_TINKER=1`, a nonempty `data/tinker.key` takes priority over both settings. An absent file restores the previous policy. A failed request falls back to the engine for that year.
+
+## Read the archive
+
+- `GET /api/world` reads the latest state, including up to 120 recent events. Its ETag identifies the seed, year and rule version. Conditional requests can return 304.
+- `GET /api/world?year=115` replays the recorded decisions after the nearest snapshot. It makes zero inference calls.
+- `GET /api/events?since=80&until=120` returns events in years 81 through 120 in order. Use `since=-1` to include genesis. Page through at most 500 years per request. Missing bounds default to the latest year and up to 500 years before the end.
+- `GET /api/ledger?start=50&until=150` returns the opening world and the public decisions for each subsequent year. The maximum span is 160 simulated years. The browser replays the years locally, applying the court and market changes at the two recorded dates. Older charts can still display population and reserves.
+- Invalid years and oversized ranges return 400. The API rejects writes with 405.
+
+## Recovery
+
+Each batch commits its decisions, events, snapshots, head, and next absolute deadline together. Repeated callbacks compare the committed year before writing. A cold start catches up at most 128 years per pass locally or eight on Cloudflare. Each [alarm](https://developers.cloudflare.com/durable-objects/api/alarms/) installs a recovery alarm before it attempts inference, then schedules the next deadline. The first API request also restores a missing alarm.
+
+The archive snapshots every 32 years. Replays require the **same engine rules** that produced the stored actions. Preserve the corresponding code with backups. Before deploying changed rules, add a versioned replay path for old years or migrate the archive offline. This release can upgrade the original or court-era databases. It preserves each separate transition year for households and for markets. The first open adds the new fields and a snapshot at the last saved year, preserving the old decisions, budget and next tick in a single transaction. Fresh databases switch at year 128. Replays before the transition use the original rules. The upgrade has no automatic downgrade or production backup export. See [the court transition](upgrade.md) and [the market transition](ledger.md).
+
+See [costs and capacity](capacity.md) for limits and measurements.
