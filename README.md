@@ -2,7 +2,7 @@
 
 [Watch the public world](https://providence-atlas.jacobmeyers065.workers.dev/) · [Atlas](https://providence-atlas.jacobmeyers065.workers.dev/?view=atlas) · [Pantheon](https://providence-atlas.jacobmeyers065.workers.dev/?view=gods) · [Ledger](https://providence-atlas.jacobmeyers065.workers.dev/ledger.html)
 
-The Worker runs a [Rust/Wasm simulation core](docs/wasm.md) with JavaScript social systems and a persistent clock. Use `npm run mirror` to preview the live world at the local links below. Use `npm start` for a separate local history.
+Providence runs continuously, even when no one is watching. Use `npm run mirror` to preview the live world at the local links below. Use `npm start` for a separate local history.
 
 The [Atlas](http://127.0.0.1:8791/) is the landing page. Choose **Find** or press `/` to search the selected year's towns, realms, gods, faiths and court records, plus up to 500 years of events. Enter a year to jump back in time. **Back** retraces your steps, including the map position. **Catch up** opens the recap. On a phone, expand the panel to read longer stories.
 
@@ -19,6 +19,14 @@ Read [Mali Crow’s prophecy](http://127.0.0.1:8791/?year=150&event=195), check 
 Try [the revolt of Cael](http://127.0.0.1:8791/?year=64&event=83). Under **What led to this**, follow the conquest back to Vael's intervention. Select **Replay** to watch the map before and after a change. Click the year below the map to jump to an exact date. **Live** returns to the current year.
 
 The site shows a single world. Bookmarks for retired studies open the live view. Recorded experiments remain available offline in `research/` and run as part of `npm test`. See [simulation experiments](docs/upgrade.md) and [model results](docs/models.md).
+
+## Architecture
+
+[![The browser reads the world through a Worker. A Durable Object runs the clock, saves history in SQLite and asks Inkling for optional proposals. JavaScript runs the annual step and browser replay, with Rust handling numeric phases.](docs/architecture.svg)](docs/architecture.svg)
+
+The [Durable Object](worker.js) advances the world on an alarm. The [archive](archive.js) validates model proposals and records decisions so replay never needs another model call. The [annual step](public/engine.js) delegates harvest, market clearing and winter demographics to the [Rust kernel](rust/world.rs). The [browser](public/accounts.js) replays recorded decisions locally for town and market charts.
+
+[Issue #25](https://github.com/jmeyers35/providence/issues/25) proposes sharing one Rust core across those paths and keeping TypeScript for the spectator interface. The interface currently uses plain JavaScript. See [kernel measurements](docs/wasm.md) and [runtime and recovery](docs/runtime.md).
 
 ## Run
 

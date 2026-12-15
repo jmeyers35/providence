@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="704" viewBox="0 0 1140 704" role="img" aria-labelledby="title desc">
+  <title id="title">Providence architecture — current runtime and proposed Rust boundary</title>
+  <desc id="desc">The spectator reads the world through a Worker. A Durable Object alarm advances history every five minutes. Its archive stores state and decisions in SQLite, requests optional model proposals and calls the JavaScript simulation, which delegates numeric phases to Rust and Wasm. The browser currently replays the ledger in JavaScript. Issue 25 proposes a shared Rust core for live simulation and replay.</desc>
+  <defs>
+    <style>
+      text { font: 18px Arial, sans-serif; fill: #17233a }
+      .bar { font: bold 20px Arial, sans-serif; fill: white }
+      .small { font: bold 15px monospace; fill: #25406b; letter-spacing: 1px }
+      .note { font: 16px Arial, sans-serif; fill: #354860 }
+      .edge { fill: #fcfbef; stroke: #1b2d43; stroke-width: 2 }
+      .line { fill: none; stroke: #19385e; stroke-width: 3; marker-end: url(#arrow) }
+      .port { fill: #ffe8ac; stroke: #754114; stroke-width: 2 }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#19385e"/>
+    </marker>
+  </defs>
+
+  <path fill="#e7e7db" d="M0 0H1140V704H0Z"/>
+  <path fill="#152d73" d="M0 0H1140V66H0Z"/>
+  <g transform="translate(26 13) scale(3)" shape-rendering="crispEdges">
+    <path fill="#131e35" d="M4 0H10V1H12V2H13V4H14V10H13V12H12V13H10V14H4V13H2V12H1V10H0V4H1V2H2V1H4Z"/>
+    <path fill="#5298ea" d="M4 1H10V2H12V4H13V10H12V12H10V13H4V12H2V10H1V4H2V2H4Z"/>
+    <path fill="#a7d752" d="M4 1H8V3H6V5H4V6H1V4H2V2H4ZM3 7H7V8H8V10H6V12H5V10H4V9H3ZM9 4H12V6H13V9H11V7H9Z"/>
+    <path fill="white" d="M4 2H6V3H4Z"/>
+  </g>
+  <text x="83" y="43" style="font:bold 29px Arial,sans-serif;fill:white">Providence</text>
+  <text x="1112" y="41" text-anchor="end" style="font:bold 19px monospace;fill:#fff6ce">HOW THE WORLD RUNS</text>
+
+  <text class="small" x="26" y="103">SPECTATOR ACCESS</text>
+  <text class="small" x="400" y="103">ONE PERSISTENT WORLD</text>
+  <text class="small" x="830" y="103">STORAGE AND INFERENCE</text>
+
+  <!-- Arrows show who initiates a request or invokes a routine. -->
+  <path class="line" d="M310 179H398"/>
+  <path class="line" d="M740 179H828"/>
+  <path class="line" d="M168 309V241"/>
+  <path class="line" d="M168 430V492"/>
+  <path class="line" d="M570 239V307"/>
+  <path class="line" d="M570 430V492"/>
+  <path class="line" d="M740 217H783V369H828" stroke-dasharray="8 5"/>
+  <text class="note" x="182" y="281">GET requests</text>
+  <text class="note" x="182" y="468">Replay locally</text>
+  <text class="note" x="584" y="281">Advance or replay</text>
+  <text class="note" x="584" y="468">Numeric buffers</text>
+
+  <g transform="translate(26 119)">
+    <rect class="edge" width="284" height="120"/>
+    <path fill="#254979" d="M0 0H284V36H0Z"/>
+    <text class="bar" x="14" y="25">Cloudflare Worker</text>
+    <text x="14" y="66">Read-only API</text>
+    <text x="14" y="94">World, events and ledger</text>
+  </g>
+  <g transform="translate(26 309)">
+    <rect class="edge" width="284" height="121"/>
+    <path fill="#254979" d="M0 0H284V36H0Z"/>
+    <text class="bar" x="14" y="25">Spectator UI</text>
+    <text x="14" y="66">Atlas, towns and charts</text>
+    <text x="14" y="94">Served as static assets</text>
+  </g>
+  <g transform="translate(26 494)">
+    <rect class="port" width="284" height="116"/>
+    <path fill="#844b1e" d="M0 0H284V36H0Z"/>
+    <text class="bar" x="14" y="25">Browser replay · JS</text>
+    <text x="14" y="65">Ledger and town trends</text>
+    <text x="14" y="92">Use recorded decisions</text>
+  </g>
+  <g transform="translate(400 119)">
+    <rect class="edge" width="340" height="120"/>
+    <path fill="#152d73" d="M0 0H340V36H0Z"/>
+    <text class="bar" x="14" y="25">World · Durable Object</text>
+    <text x="14" y="66">One year every 5 minutes</text>
+    <text x="14" y="94">Archive, clock and call budget</text>
+  </g>
+  <g transform="translate(400 309)">
+    <rect class="port" width="340" height="121"/>
+    <path fill="#844b1e" d="M0 0H340V36H0Z"/>
+    <text class="bar" x="14" y="25">Annual step · JavaScript</text>
+    <text x="14" y="66">Divine actions, trade and migration</text>
+    <text x="14" y="94">Courts, faiths and event history</text>
+  </g>
+  <g transform="translate(400 494)">
+    <rect width="340" height="116" fill="#dcf1de" stroke="#135648" stroke-width="2"/>
+    <path fill="#156053" d="M0 0H340V36H0Z"/>
+    <text class="bar" x="14" y="25">Numeric core · Rust / Wasm</text>
+    <text x="14" y="65">Harvest, soil and market clearing</text>
+    <text x="14" y="92">Winter births and mortality</text>
+  </g>
+  <g transform="translate(830 119)">
+    <rect class="edge" width="284" height="120"/>
+    <path fill="#254979" d="M0 0H284V36H0Z"/>
+    <text class="bar" x="14" y="25">Durable Object SQLite</text>
+    <text x="14" y="66">State, events and decisions</text>
+    <text x="14" y="94">Snapshots every 32 years</text>
+  </g>
+  <g transform="translate(830 309)">
+    <rect class="edge" width="284" height="121"/>
+    <path fill="#254979" d="M0 0H284V36H0Z"/>
+    <text class="bar" x="14" y="25">Inkling 2 Mini via Tinker</text>
+    <text x="14" y="66">Proposes god and Oracle</text>
+    <text x="14" y="94">actions within legal choices</text>
+  </g>
+  <g transform="translate(830 494)">
+    <text class="small" x="0" y="16">CURRENT RUNTIME</text>
+    <path class="line" d="M0 43H45"/>
+    <text class="note" x="59" y="49">Request or call</text>
+    <path class="line" stroke-dasharray="7 4" d="M0 74H45"/>
+    <text class="note" x="59" y="80">Optional model call</text>
+    <rect class="port" y="96" width="45" height="16"/>
+    <text class="note" x="59" y="110">Rules to move to Rust</text>
+  </g>
+  <path fill="#142947" d="M0 638H1140V704H0Z"/>
+  <text x="26" y="678" style="font:bold 18px monospace;fill:#ffdc82">PROPOSED · #25</text>
+  <text x="218" y="678" style="font:20px Arial,sans-serif;fill:white">One Rust core for live years, browser replay and experiments. TypeScript for the UI.</text>
+</svg>
