@@ -16,13 +16,15 @@ try {
     await p.getByRole('link', { name: 'Lorebook' }).click()
     await p.waitForSelector('article h1')
     await p.evaluate(() => document.fonts.ready)
-    assert.equal(await p.innerText('h1'), 'Two Marches and a Leaving')
+    assert.equal(await p.innerText('h1'), 'The Roads Between Towns')
     assert.match(await p.innerText('.byline'), /Written by Inkling/)
+    assert.match(await p.locator('article p').last().innerText(), /year 64/)
+    assert((await p.locator('article p').count()) >= 8)
     await p.screenshot({ path: 'artifacts/lorebook-' + width + '.png', fullPage: true })
     assert.equal(await p.locator('#contents').evaluate((el) => el.open), width > 760)
     await p.click('a[rel="next"]')
     await p.waitForSelector('h1')
-    assert.equal(await p.innerText('h1'), 'The Covenant in Good Weather')
+    assert.equal(await p.innerText('h1'), 'Bread and Banners')
     await p.reload()
     await p.waitForSelector('h1')
     if (width <= 760) await p.click('#contents summary')
@@ -39,7 +41,7 @@ try {
     if (process.env.LIVE_HISTORY) {
       await p.goto(base + '/lorebook.html?chapter=256')
       await p.waitForSelector('h1')
-      assert.equal(await p.innerText('h1'), 'The Banner at Rill')
+      assert.equal(await p.innerText('h1'), 'The Grain of the Gods')
       assert.equal(await p.locator('a[href="./?year=204&event=357"]').count(), 1)
     }
     for (const size of [320, 360, 390, 761, 901, 1061, 1221, 1351]) {
