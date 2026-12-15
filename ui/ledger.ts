@@ -1,11 +1,14 @@
+import type { LedgerRow, LedgerPacket } from './accounts.js'
+import './browser.js'
 import { menu } from './desktop.js'
-menu('ledger')
 import { readLedger } from './accounts.js'
 import { crest, seal, category } from './art.js'
-const $ = (q) => document.querySelector(q)
+menu('ledger')
+
+const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)
 const params = new URLSearchParams(location.search)
 const atlas = './?'
-const format = (n, d = 0) =>
+const format = (n: number, d = 0) =>
   n == null ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d })
 const measures = {
   reserve: [
@@ -67,25 +70,33 @@ const measures = {
   logged: ['Woodcutting', 'logs', 0, 'Newly felled logs before making tools, household use and trade.'],
   tools: ['Tool stocks', 'bundles', 0, 'Usable tool bundles after production, wear and trade.'],
   timber: ['Timber stocks', 'logs', 0, 'Logs left after production, household use and trade.'],
+} satisfies Record<string, [string, string, number, string]>
+type Metric = keyof typeof measures
+function isMetric(key: string | null | undefined): key is Metric {
+  return key != null && Object.hasOwn(measures, key)
 }
-const minis = ['price', 'trade', 'debt', 'reserve', 'pop', 'alms']
-let metric =
-  measures[params.get('metric')] && Object.hasOwn(measures, params.get('metric'))
-    ? params.get('metric')
-    : null
+const minis: Metric[] = ['price', 'trade', 'debt', 'reserve', 'pop', 'alms']
+const requested = params.get('metric')
+let metric = isMetric(requested) ? requested : null
 let town = params.has('town') ? Number(params.get('town')) : -1
-let historyRows = [],
+let historyRows: LedgerRow[] = [],
   span = 100,
-  shown = [],
+  shown: LedgerRow[] = [],
   pins = Number(params.get('year')) || null,
-  active,
-  axes,
-  opening
-const scope = (r) => (town < 0 ? r.all : r.towns[town])
-const val = (r, k = metric) => scope(r)[k]
-const line = (arr, x, y) =>
+  active: number,
+  axes: {
+    x: (n: number) => number
+    y: (n: number) => number
+    width: number
+    left: number
+    right: number
+  },
+  opening: number
+const scope = (r: LedgerRow) => (town < 0 ? r.all : r.towns[town])
+const val = (r: LedgerRow, k = metric) => scope(r)[k]
+const line = (arr: number[], x: (i: number) => number, y: (v: number) => number) =>
   arr.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')
-function spark(k) {
+function spark(k: Metric) {
   const values = shown.map((r) => val(r, k)).filter(Number.isFinite)
   if (values.length < 2) return ''
   const low = Math.min(...values),
@@ -109,12 +120,12 @@ function plot() {
   const range = max - min || Math.abs(max) * 0.08 || 1
   const lo = min >= 0 ? Math.max(0, min - range * 0.14) : min - range * 0.14,
     hi = max + range * 0.16
-  const tick = (v) => format(v, d || (hi - lo < 6 ? 1 : 0))
+  const tick = (v: number) => format(v, d || (hi - lo < 6 ? 1 : 0))
   const left = Math.max(42, Math.max(tick(lo).length, tick(hi).length) * 7 + 13)
   const right = width - 14,
     base = height - 28
-  const x = (i) => left + (right - left) * (shown.length === 1 ? 0.5 : i / (shown.length - 1))
-  const y = (v) => base - ((base - 18) * (v - lo)) / (hi - lo)
+  const x = (i: number) => left + (right - left) * (shown.length === 1 ? 0.5 : i / (shown.length - 1))
+  const y = (v: number) => base - ((base - 18) * (v - lo)) / (hi - lo)
   axes = { x, y, width, left, right }
   const ticks = Array.from({ length: 5 }, (_, i) => lo + ((hi - lo) * i) / 4)
   const xcount = Math.min(shown.length, width < 460 ? 4 : 7)
@@ -143,8 +154,8 @@ function plot() {
  <path class="trace" d="${trace}"/>${dots}
  <g id="cursor"><path class="hair" d="M0 18V${base}"/><circle class="point" r="5"/></g>
  </svg>`
-  el.setAttribute('aria-valuemin', shown[0].year)
-  el.setAttribute('aria-valuemax', shown.at(-1).year)
+  el.setAttribute('aria-valuemin', String(shown[0].year))
+  el.setAttribute('aria-valuemax', String(shown.at(-1).year))
   $('#legend').innerHTML =
     about +
     (compare ? ' The dashed line shows the world value.' : '') +
@@ -163,8 +174,8 @@ function chart() {
     shown = historyRows.filter((r) => r.year >= end - span)
     axes = null
   } else plot()
-  $('#metric').value = metric
-  $('#place').value = town
+  $<HTMLSelectElement>('#metric').value = metric
+  $<HTMLSelectElement>('#place').value = String(town)
   $('#periods').innerHTML = [25, 50, 100, 160]
     .map((n) => `<button data-years="${n}" aria-pressed="${n === span}">${n}y</button>`)
     .join('')
@@ -179,7 +190,7 @@ function chart() {
   inspect(i < 0 ? shown.length - 1 : i)
   heat()
 }
-function inspect(index) {
+function inspect(index: number) {
   const row = shown[index]
   active = index
   const n = val(row),
@@ -192,8 +203,8 @@ function inspect(index) {
     `<span>${pins != null ? '◆ ' : ''}Year ${row.year}</span><a href="${atlas}year=${row.year}${town >= 0 ? '&town=' + town : ''}">View on atlas ↗</a>`
   if (axes) {
     $('#cursor').setAttribute('transform', 'translate(' + axes.x(index) + ' 0)')
-    $('#cursor circle').setAttribute('cy', axes.y(n))
-    $('#plot').setAttribute('aria-valuenow', row.year)
+    $('#cursor circle').setAttribute('cy', String(axes.y(n)))
+    $('#plot').setAttribute('aria-valuenow', String(row.year))
     $('#plot').setAttribute('aria-valuetext', `Year ${row.year}, ${format(n, d)} ${unit}`)
   }
   for (const k of minis) $('#v-' + k).textContent = format(val(row, k), measures[k][2])
@@ -209,18 +220,20 @@ const glyph = {
     '<path d="M7 25L22 8l3 3-15 17z" fill="#d19352"/><path d="M6 5h11l8 7-5 6L9 8H6z" fill="#899da9"/><path d="M7 4h11l8 7-2 2-8-7H7z" fill="#d1e4e7"/>',
   alms: '<path d="M4 15h15v11H4zm11-7h13v17H15z" fill="#9c743b"/><path d="M5 15h14v3H5zm0 5h12v2H5zm11-8h11v3H16zm0 6h11v3H16zm0 5h11v2H16z" fill="#e4b660"/><ellipse fill="#fff0a4" cx="21" cy="8" rx="7" ry="3"/>',
 }
-function register(r) {
-  const t = scope(r)
-  const related = (s) => town < 0 || s.from === town || s.to === town
+function register(r: LedgerRow) {
+  const selected = r.towns[town]
+  const t = selected ?? r.all
+  const related = (s: { from: number; to: number }) => town < 0 || s.from === town || s.to === town
   const shipments = r.shipments.filter(related).sort((a, b) => b.value - a.value)
   const gifts = r.gifts.filter(related).sort((a, b) => b.value - a.value)
-  const city = (i) => `<button data-town="${i}">${r.towns[i].name}</button>`
-  const account = (label, v) => `<div class="account">${label}<b>${v}</b></div>`
-  let balance = town < 0 ? '' : account(r.realms[t.realm].name, t.specialty ?? 'Year ' + r.year)
+  const city = (i: number) => `<button data-town="${i}">${r.towns[i].name}</button>`
+  const account = (label: string, v: string) => `<div class="account">${label}<b>${v}</b></div>`
+  let balance =
+    town < 0 ? '' : account(r.realms[selected.realm].name, selected.specialty ?? 'Year ' + r.year)
   if (t.cash != null) balance += account('Silver on hand', format(t.cash))
   if (t.debt > 0)
     balance += account(
-      town < 0 ? 'Grain debt' : `Owed to ${r.towns[t.creditor].name} by ${t.due}`,
+      town < 0 ? 'Grain debt' : `Owed to ${r.towns[selected.creditor].name} by ${selected.due}`,
       format(t.debt),
     )
   const list = [...shipments, ...gifts].map(
@@ -298,7 +311,7 @@ function heat() {
       })
       .join('')
 }
-function pointer(e) {
+function pointer(e: MouseEvent) {
   const pos = e.clientX - $('#plot').getBoundingClientRect().left
   return Math.max(
     0,
@@ -334,15 +347,18 @@ $('#reset').onclick = () => {
   pins = null
   inspect(shown.length - 1)
 }
-$('#metric').onchange = (e) => {
+$<HTMLSelectElement>('#metric').onchange = (e) => {
+  if (!(e.target instanceof HTMLSelectElement) || !isMetric(e.target.value)) return
   metric = e.target.value
   chart()
 }
-$('#place').onchange = (e) => {
+$<HTMLSelectElement>('#place').onchange = (e) => {
+  if (!(e.target instanceof HTMLSelectElement)) return
   town = Number(e.target.value)
   chart()
 }
 document.addEventListener('click', (e) => {
+  if (!(e.target instanceof Element)) return
   const b = e.target.closest('button')
   if (!b) return
   const d = b.dataset
@@ -367,12 +383,12 @@ document.addEventListener('click', (e) => {
       metric = 'reserve'
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
-  } else if (d.measure) metric = d.measure
+  } else if (isMetric(d.measure)) metric = d.measure
   else if (d.years) span = Number(d.years)
   else return
   chart()
 })
-let resizeTimer
+let resizeTimer: number
 window.onresize = () => {
   clearTimeout(resizeTimer)
   if (shown.length) resizeTimer = setTimeout(chart, 150)
@@ -383,7 +399,7 @@ async function load() {
     { cache: 'no-store' },
   )
   if (!res.ok) throw Error('Ledger unavailable')
-  const packet = await res.json()
+  const packet: LedgerPacket = await res.json()
   opening = packet.markets
   const end = packet.initial.year + packet.tape.length
   if (end === historyRows.at(-1)?.year) {
@@ -393,13 +409,13 @@ async function load() {
   historyRows = readLedger(packet)
   if (!historyRows[0].towns[town]) town = -1
   metric ??= end - opening >= 15 ? 'price' : 'reserve'
-  $('#place').innerHTML =
+  $<HTMLSelectElement>('#place').innerHTML =
     '<option value="-1">Whole world</option>' +
     [...historyRows[0].towns]
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((t) => `<option value="${t.id}">${t.name}</option>`)
       .join('')
-  $('#metric').innerHTML = Object.entries(measures)
+  $<HTMLSelectElement>('#metric').innerHTML = Object.entries(measures)
     .map(([k, v]) => `<option value="${k}">${v[0]}</option>`)
     .join('')
   $('#era').textContent = (params.has('until') ? 'Archive' : 'Live world') + ' · Year ' + end

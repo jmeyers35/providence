@@ -1,3 +1,4 @@
+import '../load-kernel.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { create, choices, step } from '../public/engine.js'

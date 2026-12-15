@@ -1,6 +1,6 @@
 # Run one world
 
-Start the server once. A browser only reads the current year and the archive. The server runs the clock.
+Run `npm ci` before the first start. It compiles the TypeScript in `ui/` into ignored JavaScript assets in `public/`. After editing Rust, [rebuild and check the Wasm module](wasm.md). A browser only reads the current year and the archive. The server runs the clock.
 
 ## Public world
 

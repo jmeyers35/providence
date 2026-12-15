@@ -1,7 +1,8 @@
+import '../load-kernel.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { create, step, upgrade } from '../public/engine.js'
-import { courtTrade, politics } from '../public/courts.js'
+import { courtTrade, politics } from '../research/rules.js'
 
 function world() {
   const w = create(714)

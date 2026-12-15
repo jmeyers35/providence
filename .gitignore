@@ -11,3 +11,15 @@ artifacts/
 *.sqlite*
 *.pem
 *.log
+
+rust/target/
+public/art.js
+public/atlas.js
+public/borough.js
+public/classic.js
+public/desktop.js
+public/finder.js
+public/heavens.js
+public/ledger.js
+public/map.js
+public/society.js

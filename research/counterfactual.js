@@ -1,15 +1,15 @@
-import { create, step, choices, validDecision } from '../public/engine.js'
+import '../load-kernel.js'
+import { create, step, advance, choices, validDecision } from '../public/engine.js'
 
 // Static record of a different century. Never reads or mutates the live world.
 export function simulate(tape) {
-  const base = create(714)
+  const base = advance(create(714), 100)
   const w = create(714)
   const years = [structuredClone(w)]
   for (let year = 1; year <= 100; year++) {
     const answer = tape.find((row) => row.year === year)?.decision
     if (answer && !validDecision(choices(w)[0], answer)) throw Error('Trial and engine differ')
     step(w, answer ? [answer] : [])
-    step(base)
     years.push(structuredClone(w))
   }
   const transfers = base.towns.flatMap((t) => {

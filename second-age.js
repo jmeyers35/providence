@@ -1,13 +1,13 @@
+import './load-kernel.js'
 import assert from 'node:assert/strict'
-import { create, step, upgrade, choices, validDecision } from './public/engine.js'
+import { create, step, advance, batch, upgrade, choices, validDecision } from './public/engine.js'
 import { writeFileSync } from 'node:fs'
 
 const runs = Number(process.argv[2] ?? 16)
 const years = Number(process.argv[3] ?? 600)
 const results = []
 for (let seed = 1; seed <= runs; seed++) {
-  const w = create(seed)
-  while (w.year < 128) step(w)
+  const w = advance(create(seed), 128)
   const baseline = structuredClone(w)
   upgrade(w)
   const events = {},
@@ -33,10 +33,6 @@ for (let seed = 1; seed <= runs; seed++) {
       }
     }
     step(w)
-    step(baseline)
-    baselineChanges += baseline.events.filter(
-      (e) => e.year === baseline.year && ['war', 'revolt'].includes(e.type),
-    ).length
     const seats = new Set()
     for (const t of w.towns) {
       const shares = Object.values(t.beliefs)
@@ -86,6 +82,8 @@ for (let seed = 1; seed <= runs; seed++) {
       assert(peakBytes < 1900000)
     }
   }
+  for (const { events } of batch(baseline, years, [], baseline.year + years + 1))
+    baselineChanges += events.filter((e) => ['war', 'revolt'].includes(e.type)).length
   const stats = {
     seed,
     years,

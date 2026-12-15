@@ -1,4 +1,5 @@
-import { create, step, choices, validDecision } from './public/engine.js'
+import './load-kernel.js'
+import { create, step, advance, replay, choices, validDecision } from './public/engine.js'
 import { openOracle } from './local-model.js'
 import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -13,8 +14,7 @@ const results = []
 try {
   for (const seed of [714, 57, 926]) {
     const w = create(seed),
-      base = create(seed),
-      replay = create(seed),
+      base = advance(create(seed), 100),
       turns = []
     for (let i = 1; i <= 100; i++) {
       const [choice] = choices(w)
@@ -32,14 +32,13 @@ try {
         console.log(seed, i, kind, target, JSON.stringify(d))
       }
       step(w, decisions)
-      step(base)
     }
     const tape = JSON.parse(JSON.stringify(turns))
-    while (replay.year < 100) {
-      const d = tape.find((t) => t.year === replay.year + 1)?.decision
-      step(replay, d ? [d] : [])
-    }
-    assert.deepEqual(w, replay)
+    const decisions = Array.from({ length: 100 }, (_, i) => {
+      const d = tape.find((t) => t.year === i + 1)?.decision
+      return d ? [d] : []
+    })
+    assert.deepEqual(w, replay(create(seed), decisions))
     results.push({
       seed,
       base: summary(base),

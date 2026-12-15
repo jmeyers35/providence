@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1140" height="704" viewBox="0 0 1140 704" role="img" aria-labelledby="title desc">
-  <title id="title">Providence architecture — current runtime and proposed Rust boundary</title>
-  <desc id="desc">The spectator reads the world through a Worker. A Durable Object alarm advances history every five minutes. Its archive stores state and decisions in SQLite, requests optional model proposals and calls the JavaScript simulation, which delegates numeric phases to Rust and Wasm. The browser currently replays the ledger in JavaScript. Issue 25 proposes a shared Rust core for live simulation and replay.</desc>
+  <title id="title">Providence architecture — shared Rust simulation</title>
+  <desc id="desc">The spectator reads the world through a Worker. A Durable Object alarm advances history every five minutes. Its archive stores state and decisions in SQLite, requests optional model proposals and calls the Rust simulation. The TypeScript browser interface replays the ledger through the same Wasm module.</desc>
   <defs>
     <style>
       text { font: 18px Arial, sans-serif; fill: #17233a }
@@ -9,7 +9,7 @@
       .note { font: 16px Arial, sans-serif; fill: #354860 }
       .edge { fill: #fcfbef; stroke: #1b2d43; stroke-width: 2 }
       .line { fill: none; stroke: #19385e; stroke-width: 3; marker-end: url(#arrow) }
-      .port { fill: #ffe8ac; stroke: #754114; stroke-width: 2 }
+      .core { fill: #ffe8ac; stroke: #754114; stroke-width: 2 }
     </style>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
       <path d="M0 0L10 5L0 10Z" fill="#19385e"/>
@@ -42,7 +42,7 @@
   <text class="note" x="182" y="281">GET requests</text>
   <text class="note" x="182" y="468">Replay locally</text>
   <text class="note" x="584" y="281">Advance or replay</text>
-  <text class="note" x="584" y="468">Numeric buffers</text>
+  <text class="note" x="584" y="468">Run phases</text>
 
   <g transform="translate(26 119)">
     <rect class="edge" width="284" height="120"/>
@@ -54,14 +54,14 @@
   <g transform="translate(26 309)">
     <rect class="edge" width="284" height="121"/>
     <path fill="#254979" d="M0 0H284V36H0Z"/>
-    <text class="bar" x="14" y="25">Spectator UI</text>
+    <text class="bar" x="14" y="25">Spectator UI · TypeScript</text>
     <text x="14" y="66">Atlas, towns and charts</text>
     <text x="14" y="94">Served as static assets</text>
   </g>
   <g transform="translate(26 494)">
-    <rect class="port" width="284" height="116"/>
+    <rect class="core" width="284" height="116"/>
     <path fill="#844b1e" d="M0 0H284V36H0Z"/>
-    <text class="bar" x="14" y="25">Browser replay · JS</text>
+    <text class="bar" x="14" y="25">Browser replay · Wasm</text>
     <text x="14" y="65">Ledger and town trends</text>
     <text x="14" y="92">Use recorded decisions</text>
   </g>
@@ -73,16 +73,16 @@
     <text x="14" y="94">Archive, clock and call budget</text>
   </g>
   <g transform="translate(400 309)">
-    <rect class="port" width="340" height="121"/>
+    <rect class="core" width="340" height="121"/>
     <path fill="#844b1e" d="M0 0H340V36H0Z"/>
-    <text class="bar" x="14" y="25">Annual step · JavaScript</text>
+    <text class="bar" x="14" y="25">Annual step · Rust / Wasm</text>
     <text x="14" y="66">Divine actions, trade and migration</text>
     <text x="14" y="94">Courts, faiths and event history</text>
   </g>
   <g transform="translate(400 494)">
-    <rect width="340" height="116" fill="#dcf1de" stroke="#135648" stroke-width="2"/>
-    <path fill="#156053" d="M0 0H340V36H0Z"/>
-    <text class="bar" x="14" y="25">Numeric core · Rust / Wasm</text>
+    <rect width="340" height="116" class="core"/>
+    <path fill="#844b1e" d="M0 0H340V36H0Z"/>
+    <text class="bar" x="14" y="25">Economy · Rust / Wasm</text>
     <text x="14" y="65">Harvest, soil and market clearing</text>
     <text x="14" y="92">Winter births and mortality</text>
   </g>
@@ -106,10 +106,10 @@
     <text class="note" x="59" y="49">Request or call</text>
     <path class="line" stroke-dasharray="7 4" d="M0 74H45"/>
     <text class="note" x="59" y="80">Optional model call</text>
-    <rect class="port" y="96" width="45" height="16"/>
-    <text class="note" x="59" y="110">Rules to move to Rust</text>
+    <rect class="core" y="96" width="45" height="16"/>
+    <text class="note" x="59" y="110">Shared simulation</text>
   </g>
   <path fill="#142947" d="M0 638H1140V704H0Z"/>
-  <text x="26" y="678" style="font:bold 18px monospace;fill:#ffdc82">PROPOSED · #25</text>
+  <text x="26" y="678" style="font:bold 18px monospace;fill:#ffdc82">SHARED CORE</text>
   <text x="218" y="678" style="font:20px Arial,sans-serif;fill:white">One Rust core for live years, browser replay and experiments. TypeScript for the UI.</text>
 </svg>

@@ -1,8 +1,16 @@
+import '../load-kernel.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { create, step, upgrade } from '../public/engine.js'
-import { record } from '../public/chronicle.js'
-import { initFaith, interpret, spread, migrateFaith, faithYear, claimFaith } from '../public/religion.js'
+import {
+  record,
+  initFaith,
+  interpret,
+  spread,
+  migrateFaith,
+  faithYear,
+  claimFaith,
+} from '../research/rules.js'
 
 function congregation() {
   const w = create(714)

@@ -1,4 +1,4 @@
-const paths = {
+const paths: Record<string, string> = {
   town: 'M2 12l7-6 7 6v9H2zM6 21v-6h5v6M13 8l4-4 5 5v11h-6M19 12v2',
   ledger: 'M3 19h18M5 16V9m5 7V6m5 10v-5m5 5V4M3 5l7-3 5 5 6-5',
   map: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
@@ -23,11 +23,11 @@ const paths = {
   check: 'M4 12l5 5L20 6',
   book: 'M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15',
 }
-export function icon(key) {
+export function icon(key: string) {
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="${key === 'play' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`
 }
 
-const symbols = {
+const symbols: Record<string, string[]> = {
   birth: ['#ffe09c', 'Divine birth', paths.sun],
   death: ['#bfaad3', 'Divine death', paths.moon],
   miracle: ['#ffd381', 'Divine gift', paths.sun],
@@ -71,12 +71,12 @@ const symbols = {
     'M7 16a8 8 0 1 1 10 0v5H7ZM8 11a1 1 0 1 0 .1 0M16 11a1 1 0 1 0 .1 0M10 18v3m4-3v3',
   ],
 }
-export function seal(type) {
+export function seal(type: string) {
   const [color, label, d] = symbols[type] ?? ['#d9b97a', type, paths.scroll]
   return `<span class="seal" style="--ink:${color}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`
 }
-export const category = (type) => symbols[type]?.[1] ?? type
-export function crest(r) {
+export const category = (type: string) => symbols[type]?.[1] ?? type
+export function crest(r: { id: number; color: string }) {
   const d = [
     'M12 3l6 8-6 8-6-8Z',
     'M12 4v14M7 7l5 5 5-5M6 11l6 5 6-5',

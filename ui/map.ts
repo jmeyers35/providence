@@ -1,9 +1,13 @@
-import { geography, moisture, noise, random } from './terrain.js'
+import type { Terrain, Town, World } from './engine.js'
+import { heights, moisture, noise, random } from './kernel.js'
+
+type Point = [number, number]
+type Position = { magnification: number; centerX: number; centerY: number }
 
 const W = 792,
   H = 600,
   apron = 168
-const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 function surface(w = W, h = H) {
   const c = document.createElement('canvas')
   c.width = w
@@ -13,7 +17,7 @@ function surface(w = W, h = H) {
 
 // Compute distance from the coast on both sides. Trace water downhill along
 // the least uphill path to sea. Bucket costs favor long valleys over ridges.
-function watershed(height) {
+function watershed(height: Float32Array) {
   const n = W * H,
     rng = random(873)
   const distance = new Uint16Array(n).fill(65535)
@@ -21,7 +25,7 @@ function watershed(height) {
   const cost = new Uint32Array(n).fill(0xffffffff)
   const rain = new Uint32Array(n)
   const order = []
-  const queues = [[]]
+  const queues: number[][] = [[]]
   const offsets = [-W, 1, W, -1, W + 1, W - 1, -W + 1, -W - 1]
   const coast = []
   for (let i = W; i < n - W; i++) {
@@ -64,7 +68,14 @@ function watershed(height) {
   return { distance, rain }
 }
 
-function pine(c, x, y, n, rng, dry) {
+function pine(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  n: number,
+  rng: () => number,
+  dry: boolean,
+) {
   const tones = dry
     ? ['#665a38', '#948440', '#c8af50', '#efca63']
     : ['#224940', '#306444', '#61833e', '#a2ae4d']
@@ -83,7 +94,7 @@ function pine(c, x, y, n, rng, dry) {
   }
 }
 
-function mountain(c, x, y, h, rng) {
+function mountain(c: CanvasRenderingContext2D, x: number, y: number, h: number, rng: () => number) {
   const skew = rng() * 0.5 - 0.25
   const ridge = rng() * 0.24 - 0.02
   const snow = h > 20 ? 0.2 + rng() * 0.24 : 0
@@ -109,15 +120,12 @@ function mountain(c, x, y, h, rng) {
   }
 }
 
-function relief({ seed, sites }) {
+function relief({ seed, sites }: Terrain) {
   const c = surface(W + apron * 2, H + apron * 2),
     rng = random(seed + 1)
   c.translate(apron, apron)
-  const elevation = geography(seed)
-  const heights = Float32Array.from({ length: W * H }, (_, i) =>
-    elevation((i % W) / W, Math.floor(i / W) / H),
-  )
-  const { distance, rain } = watershed(heights)
+  const elevations = Float32Array.from(heights(seed, W, H))
+  const { distance, rain } = watershed(elevations)
   const land = new Uint8Array(W * H).fill(255)
   const water = [
     '#185a9a',
@@ -142,7 +150,7 @@ function relief({ seed, sites }) {
     '#dcb46a',
     '#cba064',
   ]
-  const sea = (x, y, depth, grain) => {
+  const sea = (x: number, y: number, depth: number, grain: number) => {
     const ripple = noise(x / 16, y / 6, seed) + 0.28 * grain
     const d = depth * (1 + ripple * 0.17 + noise(x / 6, y / 6, seed + 71) * 0.08)
     const swell = noise(x / 70, y / 65, seed + 5) + ripple * 0.28
@@ -164,13 +172,13 @@ function relief({ seed, sites }) {
     c.fillRect(x, y, 1, 1)
     if (d > 3 && rng() < 0.007) waves.push([x, y, rng() * 7])
   }
-  const trees = []
-  const waves = []
-  const peaks = []
+  const trees: [number, number, number, boolean][] = []
+  const waves: [number, number, number][] = []
+  const peaks: Point[] = []
   for (let i = 0; i < W * H; i++) {
     const x = i % W,
       y = (i / W) | 0,
-      h = heights[i]
+      h = elevations[i]
     const grain = rng() - 0.5
     const tuft = noise(x / 6, y / 6, seed + 71)
     if (h <= 0) {
@@ -188,13 +196,13 @@ function relief({ seed, sites }) {
         land[i] = j
       }
     }
-    const hill = clamp((heights[i + 2 * W + 2] - heights[i - 2 * W - 2]) * 5, -1.3, 1.3)
+    const hill = clamp((elevations[i + 2 * W + 2] - elevations[i - 2 * W - 2]) * 5, -1.3, 1.3)
     const shade = Math.round(
       3.1 - hum * 3.2 + hill + grain * 1.18 + tuft * 0.9 + noise(x / 16, y / 16, seed + 313),
     )
     c.fillStyle =
       distance[i] === 1
-        ? heights[i + W] <= 0
+        ? elevations[i + W] <= 0
           ? '#615137'
           : '#fae09a'
         : distance[i] <= 3 + tuft
@@ -237,14 +245,14 @@ function relief({ seed, sites }) {
       const d = distance[u + v * W] + Math.max(Math.abs(x - u), Math.abs(y - v))
       sea(x, y, d, rng() - 0.5)
     }
-  const vessels = []
+  const vessels: [number, number, number][] = []
   for (let k = 0; k < 600 && vessels.length < 9; k++) {
     const x = (rng() * W) | 0,
       y = (rng() * H) | 0
     if (land[x + y * W] !== 255 || distance[x + y * W] < 20) continue
     if (vessels.every(([a, b]) => (x - a) ** 2 + (y - b) ** 2 > 10200)) vessels.push([x, y, rng() * 6])
   }
-  let bay = { score: 0 }
+  let bay: { x?: number; y?: number; name?: string; score: number } = { score: 0 }
   for (let y = H * 0.35; y < H * 0.65; y += 2)
     for (let x = Math.round(W * 0.35); x < W * 0.65; x += 2) {
       if (land[x + y * W] !== 255) continue
@@ -261,7 +269,7 @@ function relief({ seed, sites }) {
   return { base: c.canvas, land, waves, vessels, bay }
 }
 
-function borders(land, colors, towns) {
+function borders(land: Uint8Array, colors: string[], towns: Town[]) {
   const c = surface()
   const img = c.createImageData(W, H)
   const rgba = img.data
@@ -286,7 +294,7 @@ function borders(land, colors, towns) {
   return c.canvas
 }
 
-function village(town, color) {
+function village(town: Town, color: string) {
   const rng = random(town.id * 550091)
   const ink = '#302634'
   // Use a fixed scale across years, bounded for legibility and spacing.
@@ -298,11 +306,11 @@ function village(town, color) {
   // Each outer roof extends four pixels either side of its center.
   const c = surface(2 * spread + 9, peak + 3)
   c.translate(spread + 4, peak)
-  const rect = (x, y, w, h, fill) => {
+  const rect = (x: number, y: number, w: number, h: number, fill: string) => {
     c.fillStyle = fill
     c.fillRect(x, y, w, h)
   }
-  const house = (x, y, width, height, roof) => {
+  const house = (x: number, y: number, width: number, height: number, roof: number) => {
     const w = width * 2 + 1
     rect(x - width - 1, y - height - 1, w + 2, height + 2, ink)
     rect(x - width, y - height, w, height, '#fce3ae')
@@ -349,9 +357,15 @@ function village(town, color) {
 }
 
 // Crowns and flags stay legible even on the smallest towns.
-function marker(capital, color) {
+function marker(capital: boolean, color: string) {
   const c = surface(13, 10)
-  const palette = { '#': '#302634', '*': '#ffe366', '+': '#df8c24', '=': color, '-': '#ffedc0' }
+  const palette: Record<string, string> = {
+    '#': '#302634',
+    '*': '#ffe366',
+    '+': '#df8c24',
+    '=': color,
+    '-': '#ffedc0',
+  }
   const pixels = capital
     ? [
         '      #      ',
@@ -386,7 +400,7 @@ function marker(capital, color) {
   return c.canvas
 }
 
-const faithColors = {
+const faithColors: Record<string, string> = {
   'The Pale Stag': '#ab873c',
   'Mother of Wells': '#1d7292',
   'The Salt Choir': '#525f99',
@@ -399,7 +413,7 @@ const faithColors = {
   Ione: '#2f3d78',
 }
 
-export function faithColor(name) {
+export function faithColor(name: string) {
   let seed = 0
   for (const c of name) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) | 0
   return (
@@ -410,7 +424,7 @@ export function faithColor(name) {
   )
 }
 
-function weather(ctx, town, x, y, t) {
+function weather(ctx: CanvasRenderingContext2D, town: Town, x: number, y: number, t: number) {
   if (!town.ward && !town.stress && !town.plague) return
   ctx.save()
   ctx.translate(Math.round(x), Math.round(y))
@@ -433,38 +447,46 @@ function weather(ctx, town, x, y, t) {
   ctx.restore()
 }
 
-function route([a, b], sites) {
+function route([a, b]: Point, sites: Terrain['sites']) {
   const x = sites[a].x * W,
     y = sites[a].y * H
   const dx = sites[b].x * W - x,
     dy = sites[b].y * H - y
-  return (t) => [x + dx * t + dy * 0.36 * t * (1 - t), y + dy * t - dx * 0.36 * t * (1 - t)]
+  return (t: number): Point => [
+    x + dx * t + dy * 0.36 * t * (1 - t),
+    y + dy * t - dx * 0.36 * t * (1 - t),
+  ]
 }
 
-export function mount(canvas, terrain, onSelect, onHover) {
+export function mount(
+  canvas: HTMLCanvasElement,
+  terrain: Terrain,
+  onSelect: (id: number) => void,
+  onHover: (id: number | null, x: number, y: number) => void,
+) {
   const ctx = canvas.getContext('2d')
   const { sites } = terrain
   const { base, land, waves, vessels, bay } = relief(terrain)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const abort = new AbortController()
-  const pointer = new Map()
-  let width, height, ratio, scale, left, top
+  const pointer = new Map<number, Point>()
+  let width: number, height: number, ratio: number, scale: number, left: number, top: number
   let magnification = 1,
     centerX = W / 2,
     centerY = H / 2
-  let world,
-    renderedYear,
-    layer,
-    selected,
-    overlay,
-    hover = null,
+  let world: World,
+    renderedYear: number,
+    layer: string,
+    selected: number,
+    overlay: HTMLCanvasElement,
+    hover: number = null,
     dragged = false,
-    press,
-    previous
-  let sprites = [],
-    routes = [],
-    hits = [],
-    loop,
+    press: ReturnType<typeof gesture>,
+    previous: ReturnType<typeof gesture>
+  let sprites: ReturnType<typeof village>[] = [],
+    routes: ReturnType<typeof route>[] = [],
+    hits: { x: number; y: number; rx: number; above: number; below: number; i: number }[] = [],
+    loop: number,
     stamp = 0
 
   function view() {
@@ -486,7 +508,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
     draw(performance.now())
   }
 
-  function draw(now) {
+  function draw(now: number) {
     if (!world || !width || !height) return
     const t = reduced ? 0 : now / 1000
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -652,7 +674,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
       hits.push({ i: town.id, x, y: by, rx, above: fontSize, below: 5 })
     }
   }
-  function animate(now) {
+  function animate(now: number) {
     if (now - stamp > 80) {
       stamp = now
       draw(now)
@@ -673,7 +695,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
   document.fonts.ready.then(resize)
   canvas.style.touchAction = 'none'
 
-  function zoom(factor, x = width / 2, y = height / 2) {
+  function zoom(factor: number, x = width / 2, y = height / 2) {
     if (!scale) return
     const initial = magnification
     magnification = clamp(magnification * factor, 1, 5)
@@ -685,7 +707,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
     }
     view()
   }
-  function target(x, y) {
+  function target(x: number, y: number) {
     for (const h of hits) {
       if (Math.abs(x - h.x) <= h.rx + 3 && y >= h.y - h.above - 2 && y <= h.y + h.below + 3) return h.i
     }
@@ -695,8 +717,10 @@ export function mount(canvas, terrain, onSelect, onHover) {
     const id = land[b * W + a]
     return id === 255 ? null : id
   }
-  const listen = (name, handler) =>
-    canvas.addEventListener(name, handler, { passive: false, signal: abort.signal })
+  const listen = <K extends keyof HTMLElementEventMap>(
+    name: K,
+    handler: (e: HTMLElementEventMap[K]) => void,
+  ) => canvas.addEventListener(name, handler, { passive: false, signal: abort.signal })
   listen('wheel', (e) => {
     e.preventDefault()
     zoom(Math.exp(clamp(-e.deltaY * 0.002, -0.5, 0.5)), e.offsetX, e.offsetY)
@@ -705,7 +729,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
     const [a, b = a] = pointer.values()
     return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) }
   }
-  function clearHover(e) {
+  function clearHover(e: PointerEvent) {
     hover = null
     onHover(null, e.clientX, e.clientY)
     canvas.style.cursor = 'grab'
@@ -742,7 +766,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
       previous = g
     }
   })
-  function release(e) {
+  function release(e: PointerEvent) {
     if (!pointer.delete(e.pointerId)) return
     if (pointer.size) {
       previous = gesture()
@@ -756,7 +780,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
   listen('pointercancel', release)
   resize()
   return {
-    update(w, mode, site) {
+    update(w: World, mode: string, site: number | null) {
       if (world !== w || renderedYear !== w.year || layer !== mode) {
         renderedYear = w.year
         world = w
@@ -775,7 +799,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
     position() {
       return { magnification, centerX, centerY }
     },
-    restore(position) {
+    restore(position: Position) {
       ;({ magnification, centerX, centerY } = position)
       view()
       draw(performance.now())
@@ -783,7 +807,7 @@ export function mount(canvas, terrain, onSelect, onHover) {
     reset() {
       zoom(1 / magnification)
     },
-    focus(i) {
+    focus(i: number) {
       if (!sites[i]) return
       magnification = Math.max(magnification, 2)
       centerX = sites[i].x * W

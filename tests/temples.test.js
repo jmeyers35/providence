@@ -1,8 +1,8 @@
+import '../load-kernel.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { awaken, create, step } from '../public/engine.js'
-import { record } from '../public/chronicle.js'
-import { templeYear, templeAct, answer, templeBids, templePrompt } from '../public/temples.js'
+import { record, templeYear, templeAct, answer, templeBids, templePrompt } from '../research/rules.js'
 
 function drought() {
   const w = awaken(create(714))

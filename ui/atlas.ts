@@ -1,27 +1,47 @@
+import type { World, Town, ChronicleEvent } from './engine.js'
+import './browser.js'
 import { directoryFor, matches } from './finder.js'
 import { menu } from './desktop.js'
-menu('atlas')
 import { heaven, divinity, sanctuary, church } from './heavens.js'
 import { court, biography, temple, directory, rite, plan, pacts, census } from './society.js'
-import { generate } from './terrain.js'
+import { generate } from './engine.js'
 import { mount } from './map.js'
 import { icon, seal, category, crest } from './art.js'
 
-const $ = (q) => document.querySelector(q)
-const escape = (s) =>
+menu('atlas')
+
+type Scene =
+  | { name: 'rite'; id: string }
+  | { name: 'home'; limit?: number }
+  | { name: 'realms' | 'gods' | 'faiths' }
+  | { name: 'god' | 'person' | 'realm' | 'town' | 'event'; id: number; uid?: number }
+type SearchState = { query: string; scope: string; scroll: number; limit: number }
+type SavedView = {
+  scene: Scene
+  year: number
+  at: number
+  reading: boolean
+  layer: string
+  group: string
+  position: ReturnType<typeof map.position>
+  scroll: number
+  search?: SearchState
+}
+const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)
+const escape = (s: unknown) =>
   String(s)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replace('had laid aside enough grain for 0 months.', 'had less than a month of grain in reserve.')
     .replace(/\b1 months\b/g, '1 month')
-const num = (n) => n.toLocaleString('en-US')
-const total = (towns) => towns.reduce((sum, t) => sum + t.pop, 0)
-const time = $('#time'),
+const num = (n: number) => n.toLocaleString('en-US')
+const total = (towns: Town[]) => towns.reduce((sum, t) => sum + t.pop, 0)
+const time = $<HTMLInputElement>('#time'),
   panel = $('#panel'),
-  dialog = $('dialog')
-const layers = { realms: 'Political', terrain: 'Terrain', faith: 'Faiths' }
-const groups = {
+  dialog = $<HTMLDialogElement>('dialog')
+const layers: Record<string, string> = { realms: 'Political', terrain: 'Terrain', faith: 'Faiths' }
+const groups: Record<string, string[]> = {
   'All events': [],
   Politics: ['crown', 'dynasty', 'reform', 'founding', 'alliance', 'war', 'revolt'],
   'Courts and families': ['crown', 'dynasty', 'reform', 'alliance', 'founding'],
@@ -47,42 +67,42 @@ const groups = {
 }
 let playId = 0,
   sessionHintSeen = false
-let head,
-  world,
-  map,
+let head: World,
+  world: World,
+  map: ReturnType<typeof mount>,
   layer = 'realms',
-  scene = { name: 'home' },
+  scene: Scene = { name: 'home' },
   group = 'All events',
-  awaySince,
+  awaySince: number,
   playing = false,
   requestId = 0,
-  preview,
-  awayYear
-const events = new Map(),
-  frames = new Map()
-let follow,
+  preview: number,
+  awayYear: number
+const events = new Map<number, ChronicleEvent>(),
+  frames = new Map<number, World>()
+let follow: number,
   seenRecap = false
 function floorYear() {
   let id = world.serial
   while (id > 0 && events.has(id)) id--
   return id === 0 ? -1 : (events.get(id + 1)?.year ?? world.year)
 }
-const put = (w) => {
+const put = (w: World) => {
   frames.set(w.year, w)
   if (frames.size > 65) frames.delete(frames.keys().next().value)
   for (const e of w.events) events.set(e.id, e)
   return w
 }
-async function get(path) {
+async function get(path: string) {
   const r = await fetch('/api/' + path)
   if (!r.ok) throw Error('Archive unavailable')
   return r.json()
 }
-async function frame(y) {
+async function frame(y: number) {
   return frames.get(y) ?? put(await get('world?year=' + y))
 }
-async function range(since, until) {
-  const list = await get(`events?since=${since}&until=${until}`)
+async function range(since: number, until: number) {
+  const list: ChronicleEvent[] = await get(`events?since=${since}&until=${until}`)
   list.forEach((e) => events.set(e.id, e))
   return list
 }
@@ -92,10 +112,10 @@ function notice(text = '') {
 }
 function remember() {
   try {
-    localStorage.setItem('providence-' + head.seed, head.year)
+    localStorage.setItem('providence-' + head.seed, String(head.year))
   } catch {}
 }
-function hover(id, x, y) {
+function hover(id: number | null, x: number, y: number) {
   const tip = $('#tip')
   tip.hidden = id == null
   if (id == null) return
@@ -105,15 +125,16 @@ function hover(id, x, y) {
   tip.style.left = Math.min(x + 16, innerWidth - tip.offsetWidth - 12) + 'px'
   tip.style.top = Math.min(y + 16, innerHeight - tip.offsetHeight - 12) + 'px'
 }
-const btn = (cmd, text, cls = '') => `<button class="${cls}" data-do="${cmd}">${text}</button>`
-const action = (cmd, text) => btn(cmd, text, 'bordered')
-const row = (cmd, mark, title, text) =>
+const btn = (cmd: string, text: string, cls = '') =>
+  `<button class="${cls}" data-do="${cmd}">${text}</button>`
+const action = (cmd: string, text: string) => btn(cmd, text, 'bordered')
+const row = (cmd: string, mark: string, title: string, text: string) =>
   btn(cmd, mark + `<span><h3>${title}</h3><p>${text}</p></span>` + icon('next'), 'row')
-const facts = (pairs) =>
+const facts = (pairs: [string, string | number][]) =>
   '<div class="facts">' +
   pairs.map(([title, text]) => `<div><small>${title}</small>${text}</div>`).join('') +
   '</div>'
-function eventButton(e) {
+function eventButton(e: ChronicleEvent) {
   return btn(
     'event:' + e.id,
     seal(e.type) +
@@ -121,12 +142,12 @@ function eventButton(e) {
     'event',
   )
 }
-function list(records) {
+function list(records: ChronicleEvent[]) {
   return records.length
     ? [...records].reverse().map(eventButton).join('')
     : '<p class="empty">No entries in these years.</p>'
 }
-function heading(title, mark, back, filter = false) {
+function heading(title: string, mark: string, back?: string, filter = false) {
   const previous = history.state?.fromAtlas ? 'back' : back === 'home' ? null : back
   const arrow =
     previous && !filter
@@ -143,6 +164,7 @@ function heading(title, mark, back, filter = false) {
 function chronicle() {
   heading('Chronicle', 'scroll', null, true)
   const first = floorYear()
+  const limit = (scene.name === 'home' && scene.limit) || 80
   const records = [...events.values()]
     .filter(
       (e) =>
@@ -156,13 +178,11 @@ function chronicle() {
     (group === 'All events'
       ? ''
       : btn('filter:All events', group + ' ' + icon('close'), 'more bordered')) +
-    list(records.slice(-(scene.limit || 80))) +
-    (records.length > (scene.limit || 80) || first >= 0
-      ? btn('older', 'Earlier years', 'more bordered')
-      : '')
+    list(records.slice(-limit)) +
+    (records.length > limit || first >= 0 ? btn('older', 'Earlier years', 'more bordered') : '')
   )
 }
-function townRow(t) {
+function townRow(t: Town) {
   return row(
     'town:' + t.id,
     crest(world.realms[t.realm]),
@@ -194,7 +214,7 @@ function kingdoms() {
     btn('faiths', 'Explore the faiths ' + icon('next'), 'more bordered')
   )
 }
-function kingdom(id) {
+function kingdom(id: number) {
   const r = world.realms[id],
     towns = world.towns.filter((t) => t.realm === id)
   heading(r.name, 'castle', 'realms')
@@ -230,7 +250,7 @@ function kingdom(id) {
     list(world.events.filter((e) => e.realm === id || e.to === id).slice(-10))
   )
 }
-function settlement(id) {
+function settlement(id: number) {
   const t = world.towns[id],
     r = world.realms[t.realm]
   heading('Town of ' + t.name, 'town', 'home')
@@ -272,10 +292,10 @@ function settlement(id) {
           ['Timber', num(t.market.timber)],
           ['Tools', num(t.market.tools)],
           ...(world.year > world.economy.since
-            ? [
+            ? ([
                 ['Grain price', t.market.price.toFixed(2) + ' silver'],
                 ['Harvest', num(t.market.harvest)],
-              ]
+              ] satisfies [string, string][])
             : []),
         ]) +
         (t.market.debt
@@ -298,7 +318,7 @@ function religions() {
   heading('Faiths', 'book')
   return directory(world)
 }
-function tradition(name) {
+function tradition(name: string) {
   heading('Faiths', 'book', 'faiths')
   return (
     rite(world, name) +
@@ -315,7 +335,7 @@ function tradition(name) {
     )
   )
 }
-function life(id) {
+function life(id: number) {
   const p = world.people?.[id]
   heading('Court record', 'castle', p ? 'realm:' + p.realm : 'realms')
   return biography(world, id)
@@ -342,7 +362,7 @@ function pantheon() {
       .join('')
   )
 }
-function deity(id) {
+function deity(id: number) {
   const g = world.gods[id]
   heading(g.name, 'sun', 'gods')
   return (
@@ -382,7 +402,7 @@ function deity(id) {
     list(world.events.filter((e) => (e.god === id || e.peer === id) && e.year >= (g.born ?? 0)))
   )
 }
-function detail(id) {
+function detail(id: number) {
   const e = events.get(id)
   heading('Event record', 'scroll', 'home')
   const before = events.get(e.cause)
@@ -434,13 +454,14 @@ function render(keep = false) {
     (scene.name === 'person' && !world.people?.[scene.id])
   )
     scene = { name: 'realms' }
-  if (
-    scene.name === 'rite' &&
-    !world.faiths?.[scene.id] &&
-    !world.towns.some((t) => t.faith === scene.id)
-  )
-    scene = { name: 'faiths' }
-  panel.innerHTML = screens[scene.name](scene.id)
+  if (scene.name === 'rite') {
+    const faith = scene.id
+    if (!world.faiths?.[faith] && !world.towns.some((t) => t.faith === faith)) scene = { name: 'faiths' }
+  }
+  panel.innerHTML =
+    scene.name === 'rite'
+      ? tradition(scene.id)
+      : screens[scene.name]('id' in scene ? scene.id : undefined)
   panel.scrollTop = keep ? pos : 0
   const tab = ['faiths', 'rite'].includes(scene.name)
     ? 'faiths'
@@ -449,7 +470,7 @@ function render(keep = false) {
       : ['god', 'gods'].includes(scene.name)
         ? 'gods'
         : 'home'
-  document.querySelectorAll('nav button').forEach((b) => {
+  document.querySelectorAll<HTMLButtonElement>('nav button').forEach((b) => {
     const active = b.dataset.do === tab
     b.classList.toggle('active', active)
     if (active) b.setAttribute('aria-current', 'page')
@@ -462,13 +483,13 @@ function render(keep = false) {
     scene.name === 'event' ? events.get(scene.id).site : scene.name === 'town' ? scene.id : null,
   )
   $('#date').textContent = 'Year ' + world.year
-  time.value = world.year
+  time.value = String(world.year)
   const now = world.year === head.year
   $('#live').classList.toggle('now', now)
   $('#live').innerHTML = now ? '<b></b>Live' : 'Go live'
 }
 function ticks() {
-  time.max = head.year
+  time.max = String(head.year)
   const count = time.offsetWidth < 350 ? 3 : time.offsetWidth < 600 ? 5 : 8
   const unit = Math.pow(10, Math.floor(Math.log10(head.year / count)))
   const spacing = Math.ceil(head.year / count / unit) * unit
@@ -485,7 +506,7 @@ function stop() {
   $('#play').innerHTML = icon('play')
   $('#play').setAttribute('aria-label', 'Play history')
 }
-async function seek(year) {
+async function seek(year: number) {
   clearTimeout(preview)
   const ticket = ++requestId
   const next = year === head.year ? head : await frame(year)
@@ -508,21 +529,21 @@ async function play(end = head.year) {
   }
   if (run === playId) stop()
 }
-function show(html) {
+function show(html: string) {
   $('article').innerHTML = html
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
 }
 let lastQuery = ''
-async function find(saved) {
+async function find(saved?: SearchState) {
   const selected = world
   const since = Math.max(-1, selected.year - 500)
   show(`<div class="kicker">Find in the atlas · Year ${selected.year}</div>
   <div class="lookup"><input id="query" type="search" aria-label="Search the atlas" placeholder="Name, place, event or year" autocomplete="off">
   <select id="scope" aria-label="Search category"><option value="">All records</option>${['Towns', 'Realms', 'Gods', 'Faiths', 'People', 'Events'].map((k) => '<option>' + k + '</option>').join('')}</select></div>
   <div id="found" role="status"></div><div id="results"></div>`)
-  const input = $('#query'),
-    scope = $('#scope'),
+  const input = $<HTMLInputElement>('#query'),
+    scope = $<HTMLSelectElement>('#scope'),
     results = $('#results'),
     status = $('#found')
   input.value = saved?.query ?? lastQuery
@@ -552,7 +573,7 @@ async function find(saved) {
         const top = results.scrollTop
         refresh(limit + 50)
         results.scrollTop = top
-        results.children[limit + Number(jump)]?.focus({ preventScroll: true })
+        results.querySelectorAll('button')[limit + Number(jump)]?.focus({ preventScroll: true })
       }
       results.append(more)
     }
@@ -577,11 +598,14 @@ async function find(saved) {
   }
   if (input.isConnected && dialog.open) {
     const scroll = saved?.scroll ?? results.scrollTop
-    const focus = results.contains(document.activeElement) ? document.activeElement.dataset.do : null
+    const focus =
+      document.activeElement instanceof HTMLElement && results.contains(document.activeElement)
+        ? document.activeElement.dataset.do
+        : null
     refresh(Math.max(50, saved?.limit ?? 0, results.children.length))
     results.scrollTop = scroll
     if (focus)
-      Array.from(results.children)
+      Array.from(results.querySelectorAll('button'))
         .find((b) => b.dataset.do === focus)
         ?.focus({ preventScroll: true })
   }
@@ -661,7 +685,7 @@ async function away() {
       priority.indexOf(a.type) - priority.indexOf(b.type) ||
       b.year - a.year,
   )[0]
-  let chain = []
+  let chain: ChronicleEvent[] = []
   if (lead) {
     let cursor = lead
     while (cursor && chain.length < 5) {
@@ -695,9 +719,9 @@ async function away() {
   seenRecap = true
   $('#recap').classList.remove('new')
 }
-async function go(command) {
+async function go(command: string) {
   const [name, arg] = command.split(':')
-  const id = name === 'rite' ? decodeURIComponent(arg) : Number(arg)
+  const id = Number(arg)
   if (name !== 'layers') {
     $('#layers').hidden = true
     $('.map-menu>button').setAttribute('aria-expanded', 'false')
@@ -739,8 +763,8 @@ async function go(command) {
   }
   if (name === 'ledger') {
     const p = new URLSearchParams()
-    if (world.year !== head.year) p.set('until', world.year)
-    if (arg === undefined && scene.name === 'town') p.set('town', scene.id)
+    if (world.year !== head.year) p.set('until', String(world.year))
+    if (arg === undefined && scene.name === 'town') p.set('town', String(scene.id))
     if (arg !== undefined) {
       const [town, at] = arg.split(',')
       p.set('town', town)
@@ -777,10 +801,10 @@ async function go(command) {
     show(
       `<div class="kicker">Archive · 0 to ${head.year}</div><h1>Go to a year</h1><form class="bar"><input id="year" aria-label="Historical year" type="number" min="0" max="${head.year}" required value="${world.year}"><button class="bordered">View year</button></form>`,
     )
-    $('#year').select()
+    $<HTMLInputElement>('#year').select()
     $('article form').onsubmit = (e) => {
       e.preventDefault()
-      navigate('year:' + Number($('#year').value)).catch(failed)
+      navigate('year:' + Number($<HTMLInputElement>('#year').value)).catch(failed)
     }
   } else if (name === 'info') about()
   else if (name === 'away') await away()
@@ -799,7 +823,7 @@ async function go(command) {
     const until = floorYear()
     if (until >= 0) await range(Math.max(-1, until - 500), until)
     if (ticket !== requestId) return
-    scene.limit = (scene.limit || 80) + 80
+    if (scene.name === 'home') scene.limit = (scene.limit || 80) + 80
 
     render(true)
   } else if (name === 'watch') {
@@ -834,7 +858,9 @@ async function go(command) {
       $('#layerName').textContent = layers[layer]
     }
     if (name === 'rite') {
-      const seat = world.faiths?.[id]?.seat
+      const faith = decodeURIComponent(arg)
+      scene = { name, id: faith }
+      const seat = world.faiths?.[faith]?.seat
       if (seat != null) map.focus(seat)
     }
     if (name === 'town') {
@@ -842,8 +868,17 @@ async function go(command) {
       map.focus(id)
     }
     if (name === 'realm' && world.realms[id].capital !== null) map.focus(world.realms[id].capital)
-    if (['home', 'realms', 'gods', 'faiths'].includes(name)) map.reset()
-    scene = { name, id, uid: name === 'god' ? world.gods[id]?.uid : undefined }
+    if (name === 'home' || name === 'realms' || name === 'gods' || name === 'faiths') {
+      map.reset()
+      scene = { name }
+    } else if (
+      name === 'god' ||
+      name === 'town' ||
+      name === 'person' ||
+      name === 'event' ||
+      name === 'realm'
+    )
+      scene = { name, id, uid: name === 'god' ? world.gods[id]?.uid : undefined }
     render()
   }
 }
@@ -861,10 +896,10 @@ function saveView() {
       position: map.position(),
       reading: $('main').classList.contains('reading'),
       search:
-        dialog.open && $('#query')
+        dialog.open && $<HTMLInputElement>('#query')
           ? {
-              query: $('#query').value,
-              scope: $('#scope').value,
+              query: $<HTMLInputElement>('#query').value,
+              scope: $<HTMLSelectElement>('#scope').value,
               scroll: $('#results').scrollTop,
               limit: $('#results').children.length,
             }
@@ -876,16 +911,16 @@ function saveView() {
 }
 function viewUrl() {
   const params = new URLSearchParams()
-  if (world !== head) params.set('year', world.year)
+  if (world !== head) params.set('year', String(world.year))
   if (['realms', 'gods', 'faiths'].includes(scene.name)) params.set('view', scene.name)
-  else if (scene.name !== 'home') {
-    params.set(scene.name, scene.id)
-    if (scene.name === 'event') params.set('at', events.get(scene.id).year)
-    if (scene.name === 'god') params.set('year', world.year)
+  else if ('id' in scene) {
+    params.set(scene.name, String(scene.id))
+    if (scene.name === 'event') params.set('at', String(events.get(scene.id).year))
+    if (scene.name === 'god') params.set('year', String(world.year))
   }
   return './' + (params.size ? '?' + params : '')
 }
-async function navigate(command) {
+async function navigate(command: string) {
   if (!map) return
   const name = command.split(':')[0]
 
@@ -899,14 +934,15 @@ async function navigate(command) {
   saveView()
   render(true)
 }
-async function restoreView(saved) {
+async function restoreView(saved: SavedView) {
   if (!map || !saved?.scene) return
   if (dialog.open) dialog.close()
   stop()
   clearTimeout(preview)
   const ticket = ++requestId
   const next = saved.year == null ? head : await frame(saved.year)
-  if (saved.at != null && !events.has(saved.scene.id)) await range(saved.at - 1, saved.at)
+  if (saved.at != null && saved.scene.name === 'event' && !events.has(saved.scene.id))
+    await range(saved.at - 1, saved.at)
   if (ticket !== requestId) return
   world = next
   scene = saved.scene
@@ -920,7 +956,7 @@ async function restoreView(saved) {
   if (saved.search) await find(saved.search)
 }
 addEventListener('popstate', (e) => restoreView(e.state).catch(failed))
-function failed(e) {
+function failed(e: unknown) {
   console.error(e)
   stop()
   notice('The archive is unavailable. Retrying…')
@@ -967,7 +1003,12 @@ async function poll() {
       }
     }
     await document.fonts.ready
-    map = mount($('#map'), generate(head.seed), (id) => navigate('town:' + id).catch(failed), hover)
+    map = mount(
+      $<HTMLCanvasElement>('#map'),
+      generate(head.seed),
+      (id) => navigate('town:' + id).catch(failed),
+      hover,
+    )
     ticks()
     render()
     if (params.get('view') === 'find') {
@@ -1024,9 +1065,10 @@ async function poll() {
   awaySince = null
   remember()
 }
-document.querySelectorAll('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)))
+document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)))
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-do]')
+  if (!(e.target instanceof Element)) return
+  const b = e.target.closest<HTMLButtonElement>('button[data-do]')
   if (b) navigate(b.dataset.do).catch(failed)
   else if (!e.target.closest('.map-menu')) $('#layers').hidden = true
 })

@@ -1,23 +1,25 @@
+import type { World, Realm, Person, God, Town, Reference } from './engine.js'
 import { faithColor } from './map.js'
 import { icon, crest } from './art.js'
 
-const number = (n) => Math.round(n).toLocaleString('en-US')
-const pct = (v) => Number((v * 100).toFixed(1)) + '%'
-const signed = (n) => (n > 0 ? '+' + n : n)
-const link = (cmd, label, cls = 'inline') => `<button class="${cls}" data-do="${cmd}">${label}</button>`
-const entry = (ref, label) =>
+const number = (n: number) => Math.round(n).toLocaleString('en-US')
+const pct = (v: number) => Number((v * 100).toFixed(1)) + '%'
+const signed = (n: number) => (n > 0 ? '+' + n : n)
+const link = (cmd: string, label: string, cls = 'inline') =>
+  `<button class="${cls}" data-do="${cmd}">${label}</button>`
+const entry = (ref: Reference, label: string) =>
   link(
     'entry:' + ref.year + ',' + ref.id,
     `<small>Year ${ref.year}</small><span>${label}</span>${icon('next')}`,
     'memory',
   )
-const town = (t) => link('town:' + t.id, t.name)
-const realm = (r) => link('realm:' + r.id, r.name)
-const faith = (name) => link('rite:' + encodeURIComponent(name), name)
-const signedColor = (n) => (n < 0 ? '#e79982' : n > 0 ? '#94d5b3' : '#b0bfca')
-const meter = (n, max = 100) =>
+const town = (t: Town) => link('town:' + t.id, t.name)
+const realm = (r: Realm) => link('realm:' + r.id, r.name)
+const faith = (name: string) => link('rite:' + encodeURIComponent(name), name)
+const signedColor = (n: number) => (n < 0 ? '#e79982' : n > 0 ? '#94d5b3' : '#b0bfca')
+const meter = (n: number, max = 100) =>
   `<span class="measure"><span style="width:${Math.max(0, Math.min(100, (n / max) * 100))}%"></span></span>`
-function portrait(w, p) {
+function portrait(w: World, p: Person) {
   const r = w.realms[p.realm],
     age = (p.died ?? w.year) - p.born
   const hair = age > 59 ? '#d7ceaf' : ['#362735', '#834932', '#3e3030', '#b87c46', '#403034'][p.id % 5]
@@ -29,8 +31,8 @@ function portrait(w, p) {
   ][(p.id * 17 + p.born) & 3]
   const gold = '#f7cd77',
     dark = '#211c28'
-  const blocks = []
-  function paint(c, x, y, width, height) {
+  const blocks: string[] = []
+  function paint(c: string, x: number, y: number, width: number, height: number) {
     blocks.push(`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${c}"/>`)
   }
   paint('#293847', 0, 0, 24, 24)
@@ -77,7 +79,7 @@ function portrait(w, p) {
   return `<svg aria-hidden="true" class="portrait" viewBox="0 0 24 24" shape-rendering="crispEdges">${blocks.join('')}</svg>`
 }
 
-function relative(w, id, title) {
+function relative(w: World, id: number, title: string) {
   const p = w.people[id]
   if (!p) return ''
   const age = (p.died ?? w.year) - p.born
@@ -89,7 +91,7 @@ function relative(w, id, title) {
   )
 }
 
-export function court(w, r) {
+export function court(w: World, r: Realm) {
   if (!w.people) return ''
   if (r.capital === null) return '<p class="empty">This court holds no territory.</p>'
   const origin =
@@ -103,7 +105,7 @@ export function court(w, r) {
  ${r.allies.length ? '<p>Defense pact with ' + r.allies.map((i) => realm(w.realms[i])).join(', ') + '.</p>' : ''}
  </section>`
 }
-export function biography(w, id) {
+export function biography(w: World, id: number) {
   const p = w.people?.[id]
   if (!p) return '<p class="empty">This person has no surviving record in this year.</p>'
   const r = w.realms[p.realm]
@@ -141,7 +143,7 @@ export function biography(w, id) {
  }`
 }
 
-function glyph(name) {
+function glyph(name: string) {
   const color = faithColor(name)
   const shapes = [
     'M5 11L12 4L19 11L12 20Z',
@@ -155,17 +157,17 @@ function glyph(name) {
   return `<svg class="sigil" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="${color}" stroke="#dfc290"/><g transform="translate(4,4)" stroke="#f9ebc9" fill="none" stroke-linejoin="round" stroke-width="1.3"><path d="${shapes[i]}"/><circle cx="12" cy="12" r="2" fill="#fff4d7"/></g></svg>`
 }
 
-export function census(w) {
-  const counts = {}
+export function census(w: World) {
+  const counts: Record<string, number> = {}
   for (const t of w.towns)
     for (const [name, share] of Object.entries(t.beliefs ?? { [t.faith]: 1 }))
       counts[name] = (counts[name] ?? 0) + t.pop * share
   return Object.entries(counts).sort((a, b) => b[1] - a[1])
 }
-function stripe(parts, total) {
+function stripe(parts: [string, number][], total: number) {
   return `<div class="stripe" aria-hidden="true">${parts.map(([name, share]) => `<span style="background:${faithColor(name)};width:${(100 * share) / total}%"></span>`).join('')}</div>`
 }
-export function directory(w) {
+export function directory(w: World) {
   const parts = census(w),
     total = w.towns.reduce((n, t) => n + t.pop, 0)
   const divided = w.towns.filter((t) => Object.keys(t.beliefs ?? {}).length > 1)
@@ -188,7 +190,7 @@ export function directory(w) {
       : '')
   )
 }
-export function temple(w, t) {
+export function temple(w: World, t: Town) {
   const p = t.priest,
     c = t.claim,
     q = t.prophecy
@@ -200,10 +202,10 @@ export function temple(w, t) {
  ${c ? '<h4>Who sent the sign?</h4>' + entry(c, (w.gods[c.god]?.name ?? c.godName) + ' acted. ' + (c.disputed ? (c.forgery ? 'The false attribution was challenged against ' : 'The god disputed the attribution to ') + (c.original ?? c.rival) + '.' : c.priest + ' credited ' + c.credit + '.')) : ''}
  ${q ? '<h4>Prediction · ' + q.name + '</h4>' + entry(q, q.prediction) : ''}</section>`
 }
-export function rite(w, name) {
+export function rite(w: World, name: string) {
   const f = w.faiths?.[name]
   const towns = w.towns
-    .map((t) => [t, t.beliefs?.[name] ?? Number(t.faith === name)])
+    .map<[Town, number]>((t) => [t, t.beliefs?.[name] ?? Number(t.faith === name)])
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] * b[0].pop - a[1] * a[0].pop)
   const branches = Object.values(w.faiths ?? {}).filter((k) => k.parent === name)
@@ -220,7 +222,7 @@ export function rite(w, name) {
  <h4>Congregations</h4>${towns.map(([t, n]) => link('town:' + t.id, crest(w.realms[t.realm]) + `<span>${t.name} · ${number(t.pop * n)}</span><strong>${pct(n)}</strong>`, 'faith-row compact')).join('') || '<p>No recorded worshippers this year.</p>'}`
 }
 
-export function plan(w, g, full = false) {
+export function plan(w: World, g: God, full = false) {
   const p = g.plan
   if (!p) return ''
   const sentiments = Object.entries(g.attitudes)
@@ -242,7 +244,7 @@ export function plan(w, g, full = false) {
       : '')
   )
 }
-export function pacts(w) {
+export function pacts(w: World) {
   if (!w.pacts?.length) return ''
   return (
     '<h4>Negotiations and pacts</h4>' +

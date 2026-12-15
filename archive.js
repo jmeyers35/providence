@@ -1,5 +1,4 @@
-import { cleanBirth } from './public/oracle.js'
-import { create, choices, step, validDecision, awaken } from './public/engine.js'
+import { create, choices, batch, replay, cleanDecision, awaken } from './public/engine.js'
 
 const snapshotSpacing = 32
 const callsPerDay = 52
@@ -41,10 +40,7 @@ export class Archive {
       } else if (!current) {
         const world = create(seed)
         this.record(world, [])
-        while (world.year < 128) {
-          step(world, [])
-          this.record(world, [])
-        }
+        this.append(world, 128, [])
         sql('INSERT INTO head VALUES(1,?,?,?)', world.year, now + interval, JSON.stringify(world))
       }
       if (!current) sql('INSERT INTO budget VALUES(1,-1,-1,0)')
@@ -62,15 +58,30 @@ export class Archive {
 
   record(world, decisions) {
     const { year, events } = world
-    this.sql(
-      'INSERT INTO history VALUES(?,?,?)',
+    this.write(
       year,
-      JSON.stringify(events.filter((e) => e.year === year)),
-      JSON.stringify(decisions),
+      events.filter((e) => e.year === year),
+      decisions,
+      year % snapshotSpacing === 0 ? world : null,
     )
-    if (year % snapshotSpacing === 0) {
-      this.sql('INSERT INTO snapshots VALUES(?,?)', year, JSON.stringify(world))
-    }
+  }
+
+  append(world, count, decisions) {
+    for (const { year, events, snapshot } of batch(world, count, decisions, snapshotSpacing))
+      this.write(year, events, decisions, snapshot)
+  }
+
+  write(year, events, decisions, snapshot) {
+    this.sql('INSERT INTO history VALUES(?,?,?)', year, JSON.stringify(events), JSON.stringify(decisions))
+    if (snapshot) this.sql('INSERT INTO snapshots VALUES(?,?)', year, JSON.stringify(snapshot))
+  }
+
+  tape(start, until) {
+    return this.sql(
+      'SELECT decisions FROM history WHERE year>? AND year<=? ORDER BY year',
+      start,
+      until,
+    ).map((row) => JSON.parse(row.decisions))
   }
 
   replay(year) {
@@ -78,15 +89,8 @@ export class Archive {
       'SELECT year,state FROM snapshots WHERE year<=? ORDER BY year DESC LIMIT 1',
       year,
     )[0]
-    const start = snapshot.year
-    const world = JSON.parse(snapshot.state)
-    for (const row of this.sql(
-      'SELECT decisions FROM history WHERE year>? AND year<=? ORDER BY year',
-      start,
-      year,
-    )) {
-      step(world, JSON.parse(row.decisions))
-    }
+    const initial = JSON.parse(snapshot.state)
+    const world = snapshot.year === year ? initial : replay(initial, this.tape(snapshot.year, year))
     if (world.year !== year) throw new Error('Incomplete archive')
     return JSON.stringify(world)
   }
@@ -106,23 +110,19 @@ export class Archive {
     })
   }
 
-  async advance(now = Date.now(), batch = 128) {
+  async advance(now = Date.now(), limit = 128) {
     const [row] = this.sql('SELECT * FROM head')
     if (row.due > now) return row.due
-    const count = Math.min(batch, 1 + Math.floor((now - row.due) / this.interval))
+    const count = Math.min(limit, 1 + Math.floor((now - row.due) / this.interval))
     const world = JSON.parse(row.state)
-    let decisions = []
+    const decisions = []
     // Only the current year may call the model. Never send a backlog after downtime.
     if (this.decide && count === 1) {
       const [choice] = choices(world)
       if (choice && this.reserve(world.year + 1, now)) {
         try {
-          const proposal = await this.decide(choice)
-          if (choice.oracle && validDecision(choice, proposal)) decisions.push(cleanBirth(proposal))
-          else if (validDecision(choice, proposal) && !/[\p{Cc}\p{Cf}]/u.test(proposal.speech)) {
-            const { god, kind, target, speech } = proposal
-            decisions.push({ god, kind, target, speech: speech.trim() })
-          }
+          const decision = cleanDecision(choice, await this.decide(choice))
+          if (decision) decisions.push(decision)
         } catch {
           console.warn('Oracle unavailable. Using local policy.')
         }
@@ -131,10 +131,7 @@ export class Archive {
     return this.atomic(() => {
       const [latest] = this.sql('SELECT year, due FROM head')
       if (latest.year !== world.year) return latest.due
-      for (let i = 0; i < count; i++) {
-        step(world, decisions)
-        this.record(world, decisions)
-      }
+      this.append(world, count, decisions)
       const due = row.due + count * this.interval
       this.sql('UPDATE head SET year=?,due=?,state=?', world.year, due, JSON.stringify(world))
       return due
@@ -170,17 +167,12 @@ export class Archive {
       const until = number('until', head.year)
       const start = number('start', Math.max(0, until - 160))
       if (!(start >= 0 && start <= until && until <= head.year && until - start <= 160)) return bad()
-      const rows = this.sql(
-        'SELECT decisions FROM history WHERE year>? AND year<=? ORDER BY year',
-        start,
-        until,
-      )
       return Response.json({
         initial: JSON.parse(this.replay(start)),
         epoch: this.epoch,
         markets: this.markets,
         divine: this.divine,
-        tape: rows.map((r) => JSON.parse(r.decisions)),
+        tape: this.tape(start, until),
       })
     }
     if (pathname === '/api/events') {

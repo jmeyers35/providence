@@ -1,6 +1,7 @@
+import './load-kernel.js'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { create, step, choices, validDecision } from './public/engine.js'
+import { create, step, advance, replay, choices, validDecision } from './public/engine.js'
 import { inkling } from './inference.js'
 
 const seed = 714,
@@ -32,8 +33,7 @@ const decide =
     },
   )
 const w = create(seed),
-  base = create(seed),
-  replay = create(seed)
+  base = advance(create(seed), 100)
 while (w.year < 100) {
   const [choice] = choices(w)
   const year = w.year + 1
@@ -59,13 +59,13 @@ while (w.year < 100) {
     d = row.decision
   }
   step(w, d ? [d] : [])
-  step(base)
 }
-for (let year = 1; year <= 100; year++) {
-  const d = JSON.parse(readFileSync(tape)).find((t) => t.year === year)?.decision
-  step(replay, d ? [d] : [])
-}
-assert.deepEqual(w, replay)
+const recorded = JSON.parse(readFileSync(tape))
+const decisions = Array.from({ length: 100 }, (_, i) => {
+  const d = recorded.find((t) => t.year === i + 1)?.decision
+  return d ? [d] : []
+})
+assert.deepEqual(w, replay(create(seed), decisions))
 const stats = (w) => ({
   people: w.towns.reduce((n, t) => n + t.pop, 0),
   realms: w.realms.filter((r) => r.capital != null).length,

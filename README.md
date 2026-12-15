@@ -22,21 +22,21 @@ The site shows a single world. Bookmarks for retired studies open the live view.
 
 ## Architecture
 
-[![The browser reads the world through a Worker. A Durable Object runs the clock, saves history in SQLite and asks Inkling for optional proposals. JavaScript runs the annual step and browser replay, with Rust handling numeric phases.](docs/architecture.svg)](docs/architecture.svg)
+[![The Worker routes requests to a Durable Object. The object, browser and local experiments use the same Rust simulation.](docs/architecture.svg)](docs/architecture.svg)
 
-The [Durable Object](worker.js) advances the world on an alarm. The [archive](archive.js) validates model proposals and records decisions so replay never needs another model call. The [annual step](public/engine.js) delegates harvest, market clearing and winter demographics to the [Rust kernel](rust/world.rs). The [browser](public/accounts.js) replays recorded decisions locally for town and market charts.
+The [Rust engine](rust/src/annual.rs) runs every year, checks proposed decisions and determines their consequences. The [Durable Object](worker.js) runs the clock. Its [archive](archive.js) stores snapshots, events and accepted decisions in SQLite. Replay uses those decisions without consulting a model.
 
-[Issue #25](https://github.com/jmeyers35/providence/issues/25) proposes sharing one Rust core across those paths and keeping TypeScript for the spectator interface. The interface currently uses plain JavaScript. See [kernel measurements](docs/wasm.md) and [runtime and recovery](docs/runtime.md).
+The [TypeScript spectator interface](ui) loads the same [Wasm module](public/world.wasm) to draw terrain and reconstruct [ledger observations](rust/src/ledger.rs) from the archive. See [the interface, replay checks and CPU measurements](docs/wasm.md) and [runtime and recovery](docs/runtime.md).
 
 ## Run
 
-Install Node 24 or 25. From this folder, run `npm start` to use the engine's ranked choices. This path requires no package installation. Stop with Control-C. To use a language model locally, see [the model guide](docs/models.md). A server already running on port 8791 must be stopped before starting another on that port.
+Install Node 24 or 25. Run `npm ci` to install the tools and compile the interface, then `npm start` to use the engine's ranked choices. The repository includes the compiled Rust module. Stop with Control-C. To use a language model locally, see [the model guide](docs/models.md). A server already running on port 8791 must be stopped before starting another on that port.
 
 One year elapses every five minutes. The clock persists in SQLite. The first 128 years come from a reproducible simulation. An existing database resumes its own history. Close the tab and return after several years. Large, uninterrupted visits can accumulate many records. The recap compares both endpoints and lists up to the latest 500 years. Use the chronicle for earlier dates.
 
 ## Verify
 
-Run `npm ci` for the optional tools. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-navigation.mjs`, `node inspect-society.mjs`, `node inspect-ledger.mjs` and `node inspect-heavens.mjs` for the desktop and mobile checks. Set `LIVE_HISTORY=1` when testing the mirror to include checks for specific recorded events. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
+After editing Rust, run `npm run wasm` to rebuild the tracked module. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-navigation.mjs`, `node inspect-society.mjs`, `node inspect-ledger.mjs` `node inspect-heavens.mjs` and `node inspect-classic.mjs` for the desktop and mobile checks. Set `LIVE_HISTORY=1` when testing the mirror to include checks for specific recorded events. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
 
 * [Runtime, recovery and deployment](docs/runtime.md)
 * [Cloudflare capacity and Tinker pricing](docs/capacity.md)
@@ -49,6 +49,6 @@ Run `npm ci` for the optional tools. Run `npm test`, `node verify-morning.js` an
 
 The 24 towns can change hands, learn, convert and lose people. They cannot yet found new towns. Each of the 17 smaller settlements can establish a new realm. Five agricultural discoveries eventually run out. Faiths keep branching and dynasties rise and fall. See [congregations and schisms](docs/religion.md), [families and politics](docs/courts.md) and [divine strategy](docs/strategy.md).
 
-The town survey, atlas and ledger share the same desktop interface. Select **Catch up** on the opening screen for your recap. Annual state transitions live in `public/engine.js`, with seeded geography in `public/terrain.js`. The archive owns time, snapshots and recorded decisions. `server.js` and `worker.js` host it. The client draws the terrain and reads history. The server never renders maps.
+The town survey, atlas and ledger share the same desktop interface. Select **Catch up** on the opening screen for your recap. Annual state transitions live in `rust/src/annual.rs`, with seeded geography in `rust/src/terrain.rs`. The archive owns time, snapshots and recorded decisions. `server.js` and `worker.js` host it. The client draws the terrain and reads history. The server never renders maps.
 
 Keep the private `data/` folder on your machine. It can contain an API key, the live database and local model weights. Distribute the source archive instead of sharing the working folder.

@@ -1,0 +1,57 @@
+import type { ChronicleEvent, Realm, Town, World } from './engine.js'
+
+type Balances = Pick<Town, 'id' | 'name' | 'pop' | 'food'> & {
+  reserve: number
+  cash?: number
+  debt?: number
+  timber?: number
+  tools?: number
+  price?: number
+  woodPrice?: number
+  toolPrice?: number
+  harvest?: number
+  exports?: number
+  imports?: number
+  trade?: number
+  logged?: number
+  forged?: number
+  alms?: number
+}
+export interface LedgerRow {
+  year: number
+  towns: (Balances & {
+    realm: number
+    creditor?: number | null
+    due?: number | null
+    specialty?: string
+  })[]
+  all: Balances
+  realms: Pick<Realm, 'id' | 'name' | 'color'>[]
+  shipments: {
+    from: number
+    to: number
+    good: 'timber' | 'grain' | 'tools'
+    units: number
+    value: number
+    credit: number
+    faith?: never
+  }[]
+  gifts: {
+    from: number
+    to: number
+    value: number
+    faith: string
+    good?: never
+    units?: never
+    credit?: never
+  }[]
+  events: ChronicleEvent[]
+}
+export type LedgerPacket = {
+  initial: World
+  epoch: number
+  markets: number
+  divine: number
+  tape: unknown[][]
+}
+export function readLedger(payload: LedgerPacket, withoutCreditYear?: number): LedgerRow[]
