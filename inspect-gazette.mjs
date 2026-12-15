@@ -67,6 +67,7 @@ try {
     await p.selectOption('#issue', '150')
     await p.waitForSelector('.lead .article-copy')
     assert.match(await p.textContent('.lead .article-copy small'), /By Sable Rook/)
+    assert.equal(await p.locator('.lead .article-copy small [title*="Inkling"]').count(), 0)
     assert.doesNotMatch(await p.textContent('.briefs .brief:first-child'), /By Sable Rook/)
     await shot('inkling')
     for (const [year, id] of [
