@@ -469,3 +469,186 @@
 .index aside .kicker {
   color: #19356d;
 }
+
+#mapHint {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #fffbd9;
+  padding: 5px 8px;
+  border: 1px solid #131722;
+  box-shadow: 2px 2px #12182288;
+  font: bold 13px var(--sans);
+  color: #131722;
+  pointer-events: none;
+}
+#mapHint svg {
+  width: 16px;
+  height: 16px;
+}
+.index #panelHead {
+  height: auto;
+  min-height: 34px;
+  flex: none;
+  padding: 3px 6px;
+}
+.index #panelHead button {
+  padding: 3px 5px;
+  font: bold 13px var(--sans);
+  gap: 4px;
+  background: #ffffff14;
+  border: 1px solid #879bc4;
+}
+.index #panelHead button:hover {
+  background: #3756a1;
+}
+.index #panelHead h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.index #panelHead button[data-do='home']:last-child {
+  padding: 3px;
+}
+.index #panelHead h2:first-of-type {
+  margin-left: 2px;
+}
+.index .town-links {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.index .town-links button {
+  flex: auto;
+  padding: 7px 4px;
+  gap: 5px;
+}
+.index #date:after {
+  content: '▾';
+  font: 11px var(--sans);
+}
+.index dialog:has(#results) {
+  overflow: hidden;
+}
+.lookup {
+  display: flex;
+  gap: 6px;
+}
+.lookup input,
+.lookup select {
+  box-shadow: var(--sunken);
+  background: #fffef3;
+  border: 1px solid #454545;
+  color: #161818;
+  font: 16px var(--sans);
+  min-width: 0;
+  padding: 8px;
+}
+.lookup input {
+  flex: 1;
+}
+.lookup input:focus {
+  outline: 2px solid var(--navy);
+  outline-offset: -2px;
+}
+#found {
+  margin: 9px 0;
+  font: 13px var(--sans);
+  color: #344461;
+}
+#results {
+  background: #fffef3;
+  border: 2px inset var(--paper);
+  overflow: auto;
+  height: min(390px, 50dvh);
+  overscroll-behavior: contain;
+}
+.index #results .row {
+  padding: 8px 10px;
+  align-items: center;
+}
+#results .row > svg {
+  color: var(--navy);
+  width: 19px;
+}
+#results .row span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#results p,
+#results h3 {
+  margin: 1px 0;
+}
+#results .row svg:last-child {
+  margin-left: auto;
+}
+#results .empty {
+  padding: 12px;
+}
+@media (max-width: 760px) {
+  #mapHint {
+    bottom: 7px;
+    left: 7px;
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+  .lookup select {
+    width: 94px;
+    padding: 3px;
+  }
+  .lookup input {
+    padding: 7px;
+  }
+  .index .town-links button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 420px) {
+  #mapHint {
+    display: none;
+  }
+  #results {
+    height: 38dvh;
+  }
+}
+
+.index .expand {
+  display: none;
+}
+@media (max-width: 760px) {
+  .index #panelHead .expand {
+    display: inline-flex;
+  }
+  .index #panelHead .expand:after {
+    content: 'Expand';
+  }
+  .index .reading #panelHead .expand:after {
+    content: 'Map';
+  }
+  .index main.reading {
+    grid-template-rows: 45px minmax(0, 1fr);
+  }
+  .index main.reading #atlas {
+    grid-template-rows: 45px;
+  }
+  .index main.reading #chart {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  .index #panelHead .expand svg {
+    display: none;
+  }
+  .index #panelHead {
+    gap: 4px;
+  }
+  .index #panelHead button {
+    min-height: 26px;
+  }
+  .index #panelHead h2 {
+    font-size: 14px;
+  }
+}

@@ -37,12 +37,16 @@ try {
   await click('.faith-row')
   await page.waitForSelector('#panel blockquote')
   await shot('scripture')
+  if (process.env.LIVE_HISTORY) {
+    await open('/?year=165')
+    await page.waitForSelector('#date:text("Year 165")')
+  }
   await cmd('realms')
   await click('#panel .row')
   await click('.relative')
   await page.waitForSelector('.profile')
   await shot('ruler')
-  await click('.relative')
+  if (process.env.LIVE_HISTORY || (await page.locator('.relative').count())) await click('.relative')
   await cmd('gods')
   await page.waitForSelector('.celestial')
   await click('.celestial')

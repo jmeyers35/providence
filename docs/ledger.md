@@ -1,6 +1,6 @@
 # The Market Ledger
 
-[Read the live accounts](http://127.0.0.1:8791/ledger.html) or open **Ledger** in the atlas. Choose a town and a measure, then point at a year or use the arrow keys. Click or tap to pin a year. **Latest year** releases the pin. The smaller charts switch measures. The trade register lists invoices, deferred payments, shrine gifts and the towns involved. Choose either trading partner to see its accounts. The winter chart below compares the grain left in all 24 towns.
+[Read the live accounts](http://127.0.0.1:8791/ledger.html) or open **Economy** in the atlas. Choose a town and a measure, then point at a year or use the arrow keys. Click or tap to pin a year. **Latest year** releases the pin. The smaller charts switch measures. The trade register lists invoices, deferred payments, shrine gifts and the towns involved. Choose either trading partner to see its accounts. The winter chart below compares the grain left in all 24 towns.
 
 Open [the grain loan to Mero](http://127.0.0.1:8791/?year=164&event=247) and follow the cause back to the drought. Open the town’s ledger from the historical view. **Go live** returns to the latest accounts. See [market experiments](markets-measured.md) for comparisons with other simulations.
 

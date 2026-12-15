@@ -735,6 +735,14 @@ export function mount(canvas, terrain, onSelect, onHover) {
       draw(performance.now())
     },
     zoom,
+    position() {
+      return { magnification, centerX, centerY }
+    },
+    restore(position) {
+      ;({ magnification, centerX, centerY } = position)
+      view()
+      draw(performance.now())
+    },
     reset() {
       zoom(1 / magnification)
     },

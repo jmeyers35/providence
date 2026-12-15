@@ -11,7 +11,33 @@ export function sprite(canvas) {
     white = '#ffffed',
     red = '#be2e1f'
   const art = canvas.dataset.art
-  if (art === 'graph') {
+  if (art === 'flag') {
+    box(2, 0, 2, 16, black)
+    box(4, 1, 11, 8, black)
+    box(4, 2, 10, 6, red)
+    box(7, 3, 3, 4, gold)
+    box(6, 4, 5, 2, gold)
+    box(0, 14, 7, 2, black)
+  } else if (art === 'atlas') {
+    box(0, 1, 16, 14, black)
+    box(1, 2, 14, 12, '#6ab7e8')
+    box(1, 3, 6, 5, '#479630')
+    box(4, 7, 3, 5, '#479630')
+    box(9, 6, 6, 5, '#479630')
+    box(11, 4, 4, 4, '#479630')
+    for (const x of [5, 10]) box(x, 2, 1, 12, '#ffffff85')
+    box(8, 4, 4, 4, black)
+    box(9, 4, 2, 6, red)
+    box(8, 5, 4, 2, red)
+  } else if (art === 'find') {
+    for (let x = 0; x < 12; x++)
+      for (let y = 0; y < 12; y++) {
+        const d = Math.hypot(x - 5.5, y - 5.5)
+        if (d < 6) box(x, y, 1, 1, d > 4.3 ? black : '#a3dafe')
+      }
+    box(3, 3, 3, 2, white)
+    for (let i = 0; i < 5; i++) box(i + 8, i + 9, 4, 3, black)
+  } else if (art === 'graph') {
     box(0, 1, 16, 14, black)
     box(1, 2, 14, 12, white)
     for (let k = 0; k < 3; k++) {
@@ -87,28 +113,51 @@ export function menu(page) {
   const atlas = page === 'atlas',
     classic = page === 'classic',
     ledger = page === 'ledger'
+
   const links = [
-    ['classic', 'Towns', './classic.html'],
-    ['home', 'Atlas', './?view=atlas'],
-    ['realms', 'Realms', './?view=realms'],
-    ['faiths', 'Faiths', './?view=faiths'],
-    ['gods', 'Pantheon', './?view=gods'],
-    ['ledger', 'Ledger', './ledger.html'],
+    ['home', 'Atlas', './', 'atlas', 'World map and chronicle'],
+    ['classic', 'Towns', './classic.html', 'keep', 'Explore a live town and its census'],
+    ['realms', 'Realms', './?view=realms', 'flag', 'Rulers, dynasties and territories'],
+    ['faiths', 'Faiths', './?view=faiths', 'books', 'Religions, temples and teachings'],
+    ['gods', 'Gods', './?view=gods', 'sun', 'Pantheon, prayers and divine acts'],
+    ['ledger', 'Economy', './ledger.html', 'graph', 'Market ledger, trade and prices'],
   ]
+  const art = (name) => `<canvas aria-hidden="true" data-art="${name}"></canvas>`
   const items = links
-    .map(([key, title, url]) => {
-      if (atlas) return `<button data-do="${key}">${title}</button>`
+    .map(([key, title, url, image, hint]) => {
+      const attrs = `title="${hint}"${key === page ? ' class="active" aria-current="page"' : ''}`
+      const label = art(image) + title
+      if (atlas) return `<button data-do="${key}" ${attrs}>${label}</button>`
       if (ledger && key !== 'classic')
-        return `<button data-page="${key === 'home' ? '' : key}" class="${key === 'ledger' ? 'active' : ''}">${title}</button>`
-      return `<a href="${url}" class="${key === page ? 'active' : ''}" ${key === 'ledger' ? 'id="ledger"' : ''}>${title}</a>`
+        return `<button data-page="${key === 'home' ? '' : key}" ${attrs}>${label}</button>`
+      return `<a href="${url}" ${attrs} ${key === 'ledger' ? 'id="ledger"' : ''}>${label}</a>`
     })
     .join('')
+  const find =
+    art('find') + '<span>Find</span><span class="hint">people, places, events…</span><kbd>/</kbd>'
   const right = atlas
-    ? '<button data-do="away" id="recap" aria-label="While away"><span>While away</span></button><button data-do="info" aria-label="About Providence">?</button>'
-    : '<a href="./?view=away" id="recap">While away</a>' +
-      (classic ? '<span id="date">Loading…</span>' : '')
+    ? `<button data-do="find" id="find" title="Search the atlas (/)">${find}</button>
+       <button data-do="away" id="recap" title="What changed since your last visit?">Catch up</button>
+       <button data-do="info" aria-label="Atlas guide" title="Atlas guide">?</button>`
+    : `<a id="find" href="./?view=find" title="Search the atlas">${find}</a>
+       <a href="./?view=away" id="recap">Catch up</a>` +
+      (classic
+        ? '<span id="date">Loading…</span><button id="about" aria-label="Town guide" title="Town guide">?</button>'
+        : '')
   document.querySelector('header').innerHTML =
-    `<button class="brand" ${classic ? 'id="about"' : atlas ? 'data-do="info"' : ''}><canvas data-art="world"></canvas>Providence</button><nav aria-label="World views">${items}</nav><div class="actions">${right}</div>`
-  if (ledger) document.querySelector('.brand').onclick = () => (location.href = './')
+    `<a class="brand" href="./" title="Live atlas">${art('world')}Providence</a><nav aria-label="World views">${items}</nav><div class="actions">${right}</div>`
   document.querySelectorAll('[data-art]').forEach(sprite)
+  document.addEventListener('keydown', (e) => {
+    if (
+      e.key !== '/' ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      document.querySelector('dialog[open]') ||
+      e.target.matches('input,select,textarea')
+    )
+      return
+    e.preventDefault()
+    document.querySelector('#find').click()
+  })
 }

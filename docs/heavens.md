@@ -22,4 +22,4 @@ Choose a petition under **Unanswered prayers**. Open its town and look for the t
 
 ## Find a departed god
 
-Expand **Departed gods** when the Pantheon has recorded a death. Choose an entry to see that year. Move the timeline back to the last living year, then reopen **Pantheon**. Return to the present and open **Faiths** to check whether any of the old rites survive.
+Expand **Departed gods** when the Pantheon has recorded a death. Choose an entry to see that year. Move the timeline back to the last living year, then reopen **Gods**. Return to the present and open **Faiths** to check whether any of the old rites survive.

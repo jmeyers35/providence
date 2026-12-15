@@ -11,7 +11,7 @@ These are observations from the running local world. The source distribution sta
 * [Faiths](http://127.0.0.1:8791/?view=faiths) shows a population-weighted census. Open a faith to see its doctrine, book, clergy and congregations. Open a town to see who received credit for a sign. [How a schism starts](religion.md)
 * [Realms](http://127.0.0.1:8791/?view=realms) lets you follow a court, inspect its government and open portraits of rulers and heirs. A defeated ruler's child can inherit a grievance. Trade can create a defensive alliance. [What survives succession](courts.md)
 * [Pantheon](http://127.0.0.1:8791/?view=gods) tracks vows and negotiations. Gods can challenge a priest's interpretation and sacrifice a turn to negotiate grain relief. [What a promise costs](strategy.md)
-* **While away** compares the towns and largest faith when you left with those you find on return. It gives a followed court priority and traces a chain of causes. Filter the chronicle by **Belief**, **Courts and families** or **Divine affairs** to follow one strand.
+* **Catch up** compares the towns and largest faith when you left with those you find on return. It gives a followed court priority and traces a chain of causes. Filter the chronicle by **Belief**, **Courts and families** or **Divine affairs** to follow one strand.
 
 ## Three centuries on demand
 

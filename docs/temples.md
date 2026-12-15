@@ -1,6 +1,6 @@
 # Petitioners and priests
 
-Open **Pantheon** to see petitions, then select a town to see the temple's wealth, influence, current commandment and most recent decision. A single temple represents the organized clergy in each town. It can belong to a minority faith.
+Open **Gods** to see petitions, then select a town to see the temple's wealth, influence, current commandment and most recent decision. A single temple represents the organized clergy in each town. It can belong to a minority faith.
 
 ## How a prayer reaches a god
 

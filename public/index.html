@@ -3,9 +3,6 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <script>
-      if (!location.search) location.replace('./classic.html')
-    </script>
     <title>Providence · The living atlas</title>
     <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="atlas.css" />
@@ -24,26 +21,41 @@
             aria-label="World map. Select a town to inspect it, or open Realms for a list."
           ></canvas>
           <div class="map-menu">
-            <button data-do="layers" aria-expanded="false">
+            <button data-do="layers" title="Change map layer" aria-expanded="false">
               <i data-icon="layers"></i><span id="layerName">Political</span><i data-icon="down"></i>
             </button>
             <div id="layers" hidden></div>
           </div>
+          <div id="mapHint"><i data-icon="pin"></i>Select a town to inspect it</div>
           <div id="zoom">
-            <button data-do="plus" aria-label="Zoom in"><i data-icon="plus"></i></button>
-            <button data-do="minus" aria-label="Zoom out"><i data-icon="minus"></i></button>
-            <button data-do="fit" aria-label="Fit world"><i data-icon="fit"></i></button>
+            <button data-do="plus" aria-label="Zoom in" title="Zoom in"><i data-icon="plus"></i></button>
+            <button data-do="minus" aria-label="Zoom out" title="Zoom out">
+              <i data-icon="minus"></i>
+            </button>
+            <button data-do="fit" aria-label="Fit world" title="Fit world">
+              <i data-icon="fit"></i>
+            </button>
           </div>
           <img id="compass" src="compass.svg" alt="North is up" />
           <div id="tip" hidden></div>
           <div id="notice" role="status">Drawing the atlas…</div>
         </div>
         <footer>
-          <button id="play" data-do="play" aria-label="Play history"><i data-icon="play"></i></button>
+          <button id="play" data-do="play" aria-label="Play history" title="Play or pause history">
+            <i data-icon="play"></i>
+          </button>
           <button class="date" data-do="jump" id="date" title="Go to a year"></button>
           <div class="track">
             <div id="ticks"></div>
-            <input aria-label="Year" type="range" min="0" max="128" value="128" id="time" />
+            <input
+              aria-label="Year"
+              title="Drag to explore history"
+              type="range"
+              min="0"
+              max="128"
+              value="128"
+              id="time"
+            />
           </div>
           <button id="live" data-do="live"><b></b>Live</button>
         </footer>

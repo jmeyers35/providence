@@ -1,3 +1,4 @@
+import { directoryFor, matches } from './finder.js'
 import { menu } from './desktop.js'
 menu('atlas')
 import { heaven, divinity, sanctuary, church } from './heavens.js'
@@ -44,7 +45,8 @@ const groups = {
   Calamities: ['plague', 'drought', 'famine'],
   Belief: ['divine', 'faith', 'prophecy', 'dispute', 'schism'],
 }
-let playId = 0
+let playId = 0,
+  sessionHintSeen = false
 let head,
   world,
   map,
@@ -124,10 +126,18 @@ function list(records) {
     : '<p class="empty">No entries in these years.</p>'
 }
 function heading(title, mark, back, filter = false) {
+  const previous = history.state?.fromAtlas ? 'back' : back === 'home' ? null : back
+  const arrow =
+    previous && !filter
+      ? `<button data-do="${previous}" aria-label="Back" title="Back">${icon('back')}Back</button>`
+      : icon(mark)
   $('#panelHead').innerHTML =
-    (back ? `<button data-do="${back}" aria-label="Back">${icon('back')}</button>` : icon(mark)) +
+    arrow +
     `<h2>${title}</h2>` +
-    (filter ? `<button data-do="filter" aria-label="Filter chronicle">${icon('filter')}</button>` : '')
+    `<button class="expand" data-do="expand" aria-label="${$('main').classList.contains('reading') ? 'Show map' : 'Expand panel'}">${icon('fit')}</button>` +
+    (filter
+      ? `<button data-do="filter" aria-label="Filter chronicle">${icon('filter')}Filter</button>`
+      : `<button data-do="home" title="Return to chronicle" aria-label="Return to chronicle">${icon('close')}</button>`)
 }
 function chronicle() {
   heading('Chronicle', 'scroll', null, true)
@@ -222,7 +232,7 @@ function kingdom(id) {
 function settlement(id) {
   const t = world.towns[id],
     r = world.realms[t.realm]
-  heading(t.name, 'castle', 'home')
+  heading('Town of ' + t.name, 'town', 'home')
   const roads = world.routes
     .filter((a) => a.includes(id))
     .map(([a, b]) => (a === id ? 'To ' + world.towns[b].name : 'From ' + world.towns[a].name))
@@ -233,6 +243,7 @@ function settlement(id) {
       r.name,
       (t.capital ? 'Capital of ' : 'Ruled by ') + r.ruler + ' of House ' + r.dynasty,
     ) +
+    `<div class="town-links">${action('classic:' + id, icon('town') + 'View live town')}${action('ledger:' + id, icon('ledger') + 'Economy')}</div>` +
     facts([
       ['Population', num(t.pop)],
       ['Grain reserve', ((12 * t.food) / t.pop).toFixed(1) + ' months'],
@@ -272,9 +283,7 @@ function settlement(id) {
             ' in year ' +
             t.market.due +
             '.</p>'
-          : '') +
-        btn('ledger:' + t.id, icon('ledger') + 'Open market ledger', 'more bordered') +
-        btn('classic:' + t.id, icon('town') + 'See live town', 'more bordered')
+          : '')
       : '') +
     (t.priest
       ? `<h4>Pressure for independence · ${Math.round(t.identity)}/100</h4>` + temple(world, t)
@@ -311,7 +320,7 @@ function life(id) {
   return biography(world, id)
 }
 function pantheon() {
-  heading('Pantheon', 'sun')
+  heading('Gods of the Pantheon', 'sun')
   if (world.oracle) return heaven(world) + pacts(world)
   return (
     pacts(world) +
@@ -374,7 +383,7 @@ function deity(id) {
 }
 function detail(id) {
   const e = events.get(id)
-  heading('Chronicle', 'scroll', 'home')
+  heading('Event record', 'scroll', 'home')
   const before = events.get(e.cause)
   const effects = [...events.values()]
     .filter((a) => a.cause === e.id && a.year <= world.year)
@@ -439,9 +448,13 @@ function render(keep = false) {
       : ['god', 'gods'].includes(scene.name)
         ? 'gods'
         : 'home'
-  document
-    .querySelectorAll('nav button')
-    .forEach((b) => b.classList.toggle('active', b.dataset.do === tab))
+  document.querySelectorAll('nav button').forEach((b) => {
+    const active = b.dataset.do === tab
+    b.classList.toggle('active', active)
+    if (active) b.setAttribute('aria-current', 'page')
+    else b.removeAttribute('aria-current')
+  })
+  $('#mapHint').hidden = scene.name !== 'home' || !!sessionHintSeen
   map.update(
     world,
     layer,
@@ -499,8 +512,81 @@ function show(html) {
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
 }
+let lastQuery = ''
+async function find(saved) {
+  const selected = world
+  const since = Math.max(-1, selected.year - 500)
+  show(`<div class="kicker">Find in the atlas · Year ${selected.year}</div>
+  <div class="lookup"><input id="query" type="search" aria-label="Search the atlas" placeholder="Name, place, event or year" autocomplete="off">
+  <select id="scope" aria-label="Search category"><option value="">All records</option>${['Towns', 'Realms', 'Gods', 'Faiths', 'People', 'Events'].map((k) => '<option>' + k + '</option>').join('')}</select></div>
+  <div id="found" role="status"></div><div id="results"></div>`)
+  const input = $('#query'),
+    scope = $('#scope'),
+    results = $('#results'),
+    status = $('#found')
+  input.value = saved?.query ?? lastQuery
+  scope.value = saved?.scope ?? ''
+  input.focus()
+  input.select()
+  let rows = directoryFor(selected, selected.events)
+  let note = 'Loading earlier events…'
+  const refresh = (limit = 50) => {
+    lastQuery = input.value
+    const found = matches(rows, scope.value, input.value)
+    const year = /^\d+$/.test(input.value.trim()) ? Number(input.value) : null
+    const jump = year != null && year <= head.year && !scope.value
+    status.textContent = (found.length === 1 ? '1 match' : found.length + ' matches') + ' · ' + note
+    results.innerHTML =
+      (jump ? row('year:' + year, icon('play'), 'Go to year ' + year, 'Atlas and chronicle') : '') +
+      found
+        .slice(0, limit)
+        .map((r) => row(r.command, icon(r.mark), escape(r.title), r.group + ' · ' + escape(r.detail)))
+        .join('') +
+      (!jump && !found.length ? '<p class="empty">Try a shorter name or choose All records.</p>' : '')
+    if (found.length > limit) {
+      const more = document.createElement('button')
+      more.className = 'more bordered'
+      more.textContent = 'Show more results'
+      more.onclick = () => {
+        const top = results.scrollTop
+        refresh(limit + 50)
+        results.scrollTop = top
+        results.children[limit + Number(jump)]?.focus({ preventScroll: true })
+      }
+      results.append(more)
+    }
+    results.scrollTop = 0
+  }
+  input.oninput = scope.onchange = () => refresh()
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') results.querySelector('button')?.click()
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      results.querySelector('button')?.focus()
+    }
+  }
+  refresh()
+  try {
+    const records = await range(since, selected.year)
+    if (!dialog.open || !input.isConnected) return
+    rows = directoryFor(selected, records)
+    note = 'Events from year ' + (since + 1) + ' to ' + selected.year
+  } catch {
+    note = 'Only recently loaded events available'
+  }
+  if (input.isConnected && dialog.open) {
+    const scroll = saved?.scroll ?? results.scrollTop
+    const focus = results.contains(document.activeElement) ? document.activeElement.dataset.do : null
+    refresh(Math.max(50, saved?.limit ?? 0, results.children.length))
+    results.scrollTop = scroll
+    if (focus)
+      Array.from(results.children)
+        .find((b) => b.dataset.do === focus)
+        ?.focus({ preventScroll: true })
+  }
+}
 function about() {
-  show(`<div class="kicker">About the world</div><h1>Providence</h1>
+  show(`<div class="kicker">Atlas guide</div><h1>Providence</h1>
   <p>One year passes every five minutes, even when nobody is watching. Every six years a god can intervene. The Oracle calls new gods into the world as seats open.</p>
   ${facts([
     ['Year', head.year],
@@ -508,8 +594,9 @@ function about() {
     ['Realms', new Set(head.towns.map((t) => t.realm)).size],
     ['Living gods', head.gods.filter((g) => !g.died).length],
   ])}
-  <p>Open a story in the chronicle to see what led to it. Drag the timeline to visit another year. Choose Live to return to the present.</p>
-  <p>Follow a realm to put its stories first in While away. This browser remembers your choice and last visit.</p>
+  <p>Select a town on the map for its people and trade. Choose Towns to see its streets. Use Find or press / to look up names, events or years.</p>
+  <p>Open a chronicle entry to trace its causes. Drag the timeline or choose the year to travel back. Go live returns to the present.</p>
+  <p>Follow a realm to put its stories first in Catch up. This browser remembers your choice and last visit.</p>
   <p>Divine records mark decisions made by a model or by instinct. Both follow the same rules.</p>`)
 }
 async function away() {
@@ -616,6 +703,13 @@ async function go(command) {
   }
   if (!map) return
   if (dialog.open) dialog.close()
+  if (name === 'expand') {
+    const reading = $('main').classList.toggle('reading')
+    $('#panelHead .expand').setAttribute('aria-label', reading ? 'Show map' : 'Expand panel')
+    return
+  }
+  if (['home', 'live', 'watch', 'year'].includes(name)) $('main').classList.remove('reading')
+  if (name === 'back') return history.back()
   if (name === 'play') return play()
   if (name === 'plus') return map.zoom(1.32)
   if (name === 'minus') return map.zoom(1 / 1.32)
@@ -631,6 +725,12 @@ async function go(command) {
   stop()
   clearTimeout(preview)
   const ticket = ++requestId
+  if (name === 'find') return find()
+  if (name === 'year') {
+    scene = { name: 'home' }
+    map.reset()
+    return seek(id)
+  }
   if (name === 'classic') {
     const town = arg ?? (scene.name === 'town' ? scene.id : null)
     location.href = 'classic.html' + (town == null ? '' : '?town=' + town)
@@ -639,6 +739,7 @@ async function go(command) {
   if (name === 'ledger') {
     const p = new URLSearchParams()
     if (world.year !== head.year) p.set('until', world.year)
+    if (arg === undefined && scene.name === 'town') p.set('town', scene.id)
     if (arg !== undefined) {
       const [town, at] = arg.split(',')
       p.set('town', town)
@@ -678,10 +779,7 @@ async function go(command) {
     $('#year').select()
     $('article form').onsubmit = (e) => {
       e.preventDefault()
-      const year = Number($('#year').value)
-      dialog.close()
-      scene = { name: 'home' }
-      seek(year).catch(failed)
+      navigate('year:' + Number($('#year').value)).catch(failed)
     }
   } else if (name === 'info') about()
   else if (name === 'away') await away()
@@ -738,13 +836,89 @@ async function go(command) {
       const seat = world.faiths?.[id]?.seat
       if (seat != null) map.focus(seat)
     }
-    if (name === 'town') map.focus(id)
+    if (name === 'town') {
+      sessionHintSeen = true
+      map.focus(id)
+    }
     if (name === 'realm' && world.realms[id].capital !== null) map.focus(world.realms[id].capital)
     if (['home', 'realms', 'gods', 'faiths'].includes(name)) map.reset()
     scene = { name, id, uid: name === 'god' ? world.gods[id]?.uid : undefined }
     render()
   }
 }
+// Remember the view before drilling into a record, including the camera and reading position.
+function saveView() {
+  const at = scene.name === 'event' ? events.get(scene.id).year : null
+  history.replaceState(
+    {
+      fromAtlas: !!history.state?.fromAtlas,
+      scene,
+      group,
+      layer,
+      year: world === head ? null : world.year,
+      at,
+      position: map.position(),
+      reading: $('main').classList.contains('reading'),
+      search:
+        dialog.open && $('#query')
+          ? {
+              query: $('#query').value,
+              scope: $('#scope').value,
+              scroll: $('#results').scrollTop,
+              limit: $('#results').children.length,
+            }
+          : null,
+      scroll: panel.scrollTop,
+    },
+    '',
+  )
+}
+function viewUrl() {
+  const params = new URLSearchParams()
+  if (world !== head) params.set('year', world.year)
+  if (['realms', 'gods', 'faiths'].includes(scene.name)) params.set('view', scene.name)
+  else if (scene.name !== 'home') {
+    params.set(scene.name, scene.id)
+    if (scene.name === 'event') params.set('at', events.get(scene.id).year)
+    if (scene.name === 'god') params.set('year', world.year)
+  }
+  return './' + (params.size ? '?' + params : '')
+}
+async function navigate(command) {
+  if (!map) return
+  const name = command.split(':')[0]
+
+  if (!Object.hasOwn(screens, name) && !['entry', 'visit', 'live', 'year'].includes(name))
+    return go(command)
+  const prior = scene
+  saveView()
+  await go(command)
+  if (prior === scene) return
+  history.pushState({ fromAtlas: true }, '', viewUrl())
+  saveView()
+  render(true)
+}
+async function restoreView(saved) {
+  if (!map || !saved?.scene) return
+  if (dialog.open) dialog.close()
+  stop()
+  clearTimeout(preview)
+  const ticket = ++requestId
+  const next = saved.year == null ? head : await frame(saved.year)
+  if (saved.at != null && !events.has(saved.scene.id)) await range(saved.at - 1, saved.at)
+  if (ticket !== requestId) return
+  world = next
+  scene = saved.scene
+  $('main').classList.toggle('reading', !!saved.reading)
+  layer = saved.layer
+  group = saved.group
+  $('#layerName').textContent = layers[layer]
+  render()
+  map.restore(saved.position)
+  panel.scrollTop = saved.scroll
+  if (saved.search) await find(saved.search)
+}
+addEventListener('popstate', (e) => restoreView(e.state).catch(failed))
 function failed(e) {
   console.error(e)
   stop()
@@ -781,22 +955,54 @@ async function poll() {
       const value = localStorage.getItem('providence-' + head.seed)
       if (value !== null && Number(value) < head.year) awayYear = Number(value)
     } catch {}
-    await document.fonts.ready
-    map = mount($('#map'), generate(head.seed), (id) => go('town:' + id).catch(failed), hover)
-    ticks()
-    render()
     const params = new URLSearchParams(location.search)
     const year = Number(params.get('year'))
-    if (params.has('year') && Number.isInteger(year) && year >= 0 && year <= head.year) await seek(year)
+    if (params.has('year') && Number.isInteger(year) && year >= 0 && year <= head.year) {
+      try {
+        world = await frame(year)
+      } catch (error) {
+        head = world = null
+        throw error
+      }
+    }
+    await document.fonts.ready
+    map = mount($('#map'), generate(head.seed), (id) => navigate('town:' + id).catch(failed), hover)
+    ticks()
+    render()
+    if (params.get('view') === 'find') {
+      history.replaceState(null, '', viewUrl())
+      await go('find')
+    }
     if (params.get('view') === 'away') await go('away')
     if (params.get('view') === 'faiths') await go('faiths')
     if (params.get('view') === 'gods') await go('gods')
     if (params.get('view') === 'realms') await go('realms')
-    if (params.has('year') && Number.isInteger(year) && year >= 0 && year <= head.year) {
+    if (!params.has('year') || (Number.isInteger(year) && year >= 0 && year <= head.year)) {
+      for (const key of ['realm', 'person']) {
+        const id = Number(params.get(key))
+        if (
+          params.has(key) &&
+          Number.isInteger(id) &&
+          (key === 'realm' ? world.realms[id] : world.people?.[id])
+        )
+          await go(key + ':' + id)
+      }
+      if (params.get('rite') && Object.hasOwn(world.faiths ?? {}, params.get('rite')))
+        await go('rite:' + encodeURIComponent(params.get('rite')))
       if (params.has('god') && world.gods[Number(params.get('god'))])
         await go('god:' + Number(params.get('god')))
       const event = Number(params.get('event'))
-      if (world.events.some((e) => e.id === event)) await go('event:' + event)
+      const at = Number(params.get('at'))
+      if (
+        event > 0 &&
+        params.has('at') &&
+        Number.isInteger(at) &&
+        at >= 0 &&
+        at <= world.year &&
+        !events.has(event)
+      )
+        await range(at - 1, at)
+      if (events.has(event) && events.get(event).year <= world.year) await go('event:' + event)
       else if (params.has('town') && world.towns[Number(params.get('town'))])
         await go('town:' + Number(params.get('town')))
     }
@@ -820,7 +1026,7 @@ async function poll() {
 document.querySelectorAll('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)))
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-do]')
-  if (b) go(b.dataset.do).catch(failed)
+  if (b) navigate(b.dataset.do).catch(failed)
   else if (!e.target.closest('.map-menu')) $('#layers').hidden = true
 })
 time.oninput = () => {
@@ -828,7 +1034,16 @@ time.oninput = () => {
   ++requestId
   clearTimeout(preview)
   $('#date').textContent = 'Year ' + time.value
-  preview = setTimeout(() => seek(+time.value).catch(failed), 95)
+  preview = setTimeout(
+    () =>
+      seek(+time.value)
+        .then(() => {
+          saveView()
+          history.replaceState(history.state, '', viewUrl())
+        })
+        .catch(failed),
+    95,
+  )
 }
 addEventListener('resize', () => {
   if (head) ticks()
@@ -840,7 +1055,13 @@ document.addEventListener('visibilitychange', () => {
   } else poll().catch(failed)
 })
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !dialog.open) go('home').catch(failed)
+  if (e.key !== 'Escape') return
+  if (dialog.open) {
+    e.preventDefault()
+    dialog.close()
+    return
+  }
+  navigate(history.state?.fromAtlas && scene.name !== 'home' ? 'back' : 'home').catch(failed)
 })
 poll().catch(failed)
 setInterval(() => poll().catch(failed), 60000)

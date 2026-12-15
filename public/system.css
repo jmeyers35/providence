@@ -206,3 +206,139 @@ select:focus-visible {
     padding: 0 2px;
   }
 }
+
+body header .brand {
+  text-decoration: none;
+  flex-shrink: 0;
+}
+body header nav > :is(a, button) canvas {
+  width: 17px;
+  height: 17px;
+}
+body header nav {
+  border-left: 1px solid #a6a69b;
+  padding-left: 4px;
+}
+body header nav > :is(a, button) {
+  gap: 6px;
+  white-space: nowrap;
+}
+body header .actions {
+  gap: 6px;
+}
+body header .actions #find {
+  background: #fffff6;
+  color: #323538;
+  font: 14px var(--sans);
+  box-shadow: var(--sunken);
+  padding: 0 8px;
+  height: 26px;
+}
+#find canvas {
+  width: 16px;
+  height: 16px;
+}
+#find kbd {
+  margin-left: 10px;
+  color: #55574d;
+  font: 13px monospace;
+}
+body header .actions #find:hover {
+  background: #e1f2ff;
+}
+body header #recap {
+  background: var(--navy);
+  color: #fff;
+  box-shadow:
+    inset 1px 1px #667eae,
+    inset -1px -1px #070f23;
+  height: 26px;
+}
+body header #recap:hover {
+  background: #294c99;
+}
+body header .actions #about,
+body header .actions [data-do='info'] {
+  font: bold 15px var(--sans);
+  padding: 0 8px;
+  height: 26px;
+  box-shadow: var(--edge);
+  background: var(--paper);
+}
+body header .actions #about:hover,
+body header .actions [data-do='info']:hover {
+  background: var(--navy);
+}
+@media (max-width: 1250px) {
+  #find .hint,
+  #find kbd {
+    display: none;
+  }
+}
+@media (max-width: 1080px) {
+  body header nav > :is(a, button) canvas {
+    display: none;
+  }
+  body header nav > :is(a, button) {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 920px) {
+  body header .actions {
+    gap: 3px;
+  }
+  body header nav > :is(a, button),
+  body header .actions #find,
+  body header #recap {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+  body header .brand {
+    font-size: 15px;
+    padding: 0 4px;
+  }
+  .classic header .actions #date {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  body header nav {
+    padding: 0;
+    border-left: 0;
+    justify-content: space-between;
+  }
+  body header nav > :is(button, a) {
+    flex: 1 1 auto;
+    font-size: clamp(11px, 3.45vw, 14px);
+    padding: 0 3px;
+    height: 28px;
+  }
+  body header .actions #find {
+    box-shadow: var(--edge);
+    background: var(--paper);
+    font-weight: bold;
+  }
+  body header .actions #find,
+  body header #recap {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+}
+@media (min-width: 430px) and (max-width: 760px) {
+  .classic header .actions #date {
+    display: block;
+  }
+}
+@media (max-width: 355px) {
+  body header .brand {
+    font-size: 14px;
+    gap: 4px;
+  }
+  body header .actions #find,
+  body header #recap {
+    padding: 0 4px;
+  }
+  #find canvas {
+    display: none;
+  }
+}

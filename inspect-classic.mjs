@@ -16,6 +16,9 @@ try {
   p.setDefaultTimeout(4500)
   const base = process.env.ATLAS_URL ?? 'http://127.0.0.1:8791'
   await p.goto(base)
+  await p.waitForSelector('#panel .event')
+  assert.equal(new URL(p.url()).pathname, '/')
+  await p.click('nav [data-do="classic"]')
   await p.waitForFunction(() => document.querySelector('#place').innerText === 'Mirea')
   const shot = async (name) => {
     await p.screenshot({ path: 'artifacts/' + name + '.png' })
@@ -37,7 +40,7 @@ try {
   await p.setViewportSize({ width: 390, height: 844 })
   await p.goto(base + '/classic.html')
   await p.waitForFunction(() => document.querySelector('#place').innerText === 'Mirea')
-  assert.equal(await p.locator('header nav :visible').count(), 6)
+  assert.equal(await p.locator('header nav > :visible').count(), 6)
   await shot('classic-phone')
   await p.click('[data-open=world]')
   await p.click('#forward')
