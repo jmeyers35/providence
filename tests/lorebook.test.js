@@ -20,11 +20,11 @@ test('The opening follows the actual save and each citation opens a dated record
       [129, 192],
     ],
   )
-  assert.equal(chapter.title, 'The road out of Tern')
+  assert.equal(chapter.title, 'Two Marches and a Leaving')
   const events = await archive.read(new Request('http://test/api/events')).json()
   for (const entry of contents) {
     const page = await read(archive, '?chapter=' + entry.until)
-    assert.equal(page.chapter.author, 'Codex')
+    assert.equal(page.chapter.author, 'Inkling')
     for (const id of page.chapter.paragraphs.flatMap((p) => p.events)) {
       const { year, title } = events.find((e) => e.id === id)
       assert(year <= entry.until)
@@ -61,7 +61,7 @@ test('A later live turn retries rejected lore without charging reads or replay',
   assert.equal(calls.length, 0)
   await b.advance(65000)
   assert.equal(calls.length, 2)
-  assert.equal(calls[0].previous.title, 'Who sent the rain?')
+  assert.equal(calls[0].previous.title, 'The Covenant in Good Weather')
   assert(calls[0].records.every((e) => e.year >= 129 && e.year <= 192))
   assert.equal(b.read(request('?chapter=192')).status, 404)
   approve = true
@@ -82,7 +82,7 @@ test('A changed source stops the opening before the first mismatched chapter', a
   t.after(() => db.close())
   const genesis = recordedOpening()
   const history = JSON.parse(genesis.history)
-  history.find((row) => row.year === 66).events.find((e) => e.id === 85).text = 'The banner fell.'
+  history.find((row) => row.year === 90).events.find((e) => e.id === 109).text = 'The crop failed.'
   const a = new Archive(
     { ...db, genesis: { ...genesis, history: JSON.stringify(history) } },
     1000,
@@ -94,4 +94,49 @@ test('A changed source stops the opening before the first mismatched chapter', a
     [64],
   )
   assert.equal(a.read(request('?chapter=192')).status, 404)
+})
+
+test('Upgrading replaces the old prose, preserves existing Inkling chapters and leaves history intact', async (t) => {
+  const db = database(':memory:')
+  t.after(() => db.close())
+  const archive = new Archive({ ...db, genesis: recordedOpening() }, 1000, null, 0)
+  const first = await read(archive)
+  const events = db.sql('SELECT * FROM history ORDER BY year')
+  db.sql(
+    "UPDATE lore SET chapter=json_set(chapter, '$.author', 'Codex', '$.title', 'Old text') WHERE until<=128",
+  )
+  db.sql("UPDATE lore SET chapter=json_set(chapter, '$.title', 'Already published') WHERE until=192")
+  for (let i = 0; i < 2; i++) {
+    const resumed = new Archive(db, 1000, null, 0)
+    const { chapter, contents } = await read(resumed)
+    assert.deepEqual(chapter, first.chapter)
+    assert.deepEqual(
+      contents.map((c) => c.title),
+      [first.contents[0].title, first.contents[1].title, 'Already published'],
+    )
+    assert.equal((await read(resumed, '?chapter=128')).chapter.author, 'Inkling')
+    assert.deepEqual(db.sql('SELECT * FROM history ORDER BY year'), events)
+  }
+})
+
+test('A later Inkling chapter leaves a mismatched opening eligible for a new draft', async (t) => {
+  const db = database(':memory:')
+  t.after(() => db.close())
+  const archive = new Archive({ ...db, genesis: recordedOpening() }, 1000, null, 0)
+  const later = (await read(archive, '?chapter=192')).chapter
+  db.sql("UPDATE lore SET chapter=json_set(chapter, '$.author', 'Codex') WHERE until=128")
+  db.sql("UPDATE history SET events=replace(events, 'Ione', 'Another god') WHERE year=90")
+  const resumed = new Archive(db, 1000, null, 0)
+  assert.equal(resumed.read(request('?chapter=128')).status, 404)
+  await resumed.lorebook.extend(228, ({ lore, review }) => {
+    assert.equal(lore.until, 128)
+    assert.equal(lore.previous.title, 'Two Marches and a Leaving')
+    if (review) return { approved: true }
+    return {
+      title: 'A different harvest',
+      paragraphs: lore.records.slice(0, 3).map((e) => ({ text: e.title + '.', events: [e.id] })),
+    }
+  })
+  assert.equal((await read(resumed, '?chapter=128')).chapter.title, 'A different harvest')
+  assert.deepEqual((await read(resumed, '?chapter=192')).chapter, later)
 })

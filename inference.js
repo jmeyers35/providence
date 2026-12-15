@@ -36,7 +36,7 @@ export function inkling(env, send = fetch, report) {
       body: JSON.stringify({
         model,
         messages,
-        max_tokens: edition || lore ? 3072 : 1536,
+        max_tokens: lore ? 6144 : edition ? 3072 : 1536,
         reasoning_effort: 'none',
       }),
     })

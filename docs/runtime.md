@@ -77,11 +77,11 @@ Before the new endpoint is deployed, `npm run mirror` builds a temporary in-memo
 
 ## Lorebook
 
-The archive stores each finished chapter once in the `lore` table under its final year. On startup it checks the [Codex opening chapters](../opening-lore.js) in order. Each checksum covers the cited event IDs, years, titles and text. A missing or changed source stops the import. A new local world shares years 1 through 128 with the public history and can take its own course after that.
+The archive stores each finished chapter once in the `lore` table under its final year. Inkling wrote the [opening chapters](../opening-lore.js) from the public record. An editor selected passages from multiple drafts and attached the citations. Inkling reviewed each assembled chapter against those events. On startup the archive checks the chapters in order. Each checksum covers the cited event IDs, years, titles and text. A missing or changed source stops the import. The upgrade replaces earlier Codex chapters only where the sources match. The reader shows only Inkling chapters and the upgrade preserves previously published Inkling prose. A new local world shares years 1 through 128 with the public history and can take its own course after that.
 
 With the same Inkling settings as the Gazette, the clock checks for a completed 64-year period one year after each six-year council date. It attempts the oldest missing chapter on a single live tick. Catch-up batches, reads and replay never call the writer. The Worker includes these requests in its token totals.
 
-Inkling receives dated events and the previous chapter’s ending. Each paragraph must cite records from the assignment. The writer checks the citations and numerals, then a separate Inkling request reviews the chapter against those records. A failure leaves the book unchanged until the next attempt. Review can miss factual errors. Follow a footnote to check the original event.
+The Historian favors stories about one recurring town across four sixteen-year intervals. Inkling receives dated events and the previous chapter’s ending. Each paragraph must cite records from the assignment. The writer checks the citations and numerals, then a separate Inkling request reviews the chapter against those records. A failure leaves the book unchanged until the next attempt. Review can miss factual errors. Follow a footnote to check the original event.
 
 ## Read the archive
 

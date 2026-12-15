@@ -3,8 +3,7 @@ import { menu } from './desktop.js'
 type Entry = { since: number; until: number; title: string }
 type Book = {
   contents: Entry[]
-  chapter:
-    (Entry & { author: 'Inkling' | 'Codex'; paragraphs: { text: string; events: number[] }[] }) | null
+  chapter: (Entry & { author: 'Inkling'; paragraphs: { text: string; events: number[] }[] }) | null
   sources: { id: number; year: number; title: string }[]
 }
 
