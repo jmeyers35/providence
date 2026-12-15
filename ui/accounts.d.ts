@@ -52,6 +52,7 @@ export type LedgerPacket = {
   epoch: number
   markets: number
   divine: number
+  diplomacy?: number
   tape: unknown[][]
 }
 export function readLedger(payload: LedgerPacket, withoutCreditYear?: number): LedgerRow[]

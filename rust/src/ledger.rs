@@ -231,6 +231,9 @@ pub fn ledger(mut w: World, q: &V) -> Vec<u8> {
         if q["divine"] == w.year {
             annual::awaken(&mut w)
         }
+        if q["diplomacy"] == w.year {
+            annual::enable_diplomacy(&mut w)
+        }
         rows.push(b',');
         rows.extend_from_slice(&serde_json::to_vec(&observe(&w)).unwrap());
         if q["withoutCreditYear"] == w.year {

@@ -29,6 +29,13 @@ pub fn awaken(w: &mut World) {
     }
 }
 
+pub fn enable_diplomacy(w: &mut World) {
+    awaken(w);
+    if w.extra["diplomacy"].is_null() {
+        w.extra["diplomacy"] = json!(w.year);
+    }
+}
+
 fn sow(w: &mut World, i: usize) {
     let t = &w.towns[i];
     let r = t.realm;

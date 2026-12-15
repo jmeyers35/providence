@@ -27,6 +27,8 @@ test('New hosted worlds start at zero with current rules and resume their own cl
   assert.equal(initial.epoch, 0)
   assert.equal(initial.economy.since, 0)
   assert.equal(initial.oracle.since, 0)
+  assert.equal(initial.diplomacy, 0)
+  assert.deepEqual(JSON.parse(JSON.parse(freshGenesis().snapshots)[0].state), initial)
   assert.deepEqual(initial.events, [])
   assert.deepEqual((await read(a, 'ledger')).tape, [])
   assert.deepEqual((await read(a, 'gazette')).editions, [])

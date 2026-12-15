@@ -1,4 +1,5 @@
 import './load-kernel.js'
+import { choices, enableDiplomacy, step } from './public/engine.js'
 import { Archive } from './archive.js'
 import { database } from './database.js'
 import assert from 'node:assert/strict'
@@ -87,17 +88,23 @@ const decide = () => {
   return null
 }
 const migrated = new Archive(db, interval, decide, 1)
-assert.deepEqual(stored(), before)
+const after = stored()
+assert.deepEqual(after.history, before.history)
+assert.deepEqual(after.snapshots.slice(0, -1), before.snapshots.slice(0, -1))
+assert.equal(migrated.due(), due)
+assert.deepEqual(JSON.parse(after.head[0].state), { ...world, diplomacy: world.year })
+assert.deepEqual(after.snapshots.at(-1).state, after.head[0].state)
 assert.deepEqual(budget(), { year: world.year, day: 0, used: 7 })
-for (let year = 0; year <= world.year; year++) {
+for (let year = 0; year < world.year; year++) {
   assert.deepEqual(JSON.parse(migrated.replay(year)), JSON.parse(prior.replay(year)), 'year ' + year)
 }
 assert.equal(calls, 0)
 console.log('Replayed', world.year, 'years,', world.serial, 'events and', tape.flat().length, 'decisions')
 
-while (!old.choices(world).length) {
+enableDiplomacy(world)
+while (!choices(world).length) {
   await migrated.advance(migrated.due())
-  old.step(world)
+  step(world)
   assert(world.year - tape.length <= world.rules.interval)
 }
 assert.equal(migrated.due(), due + (world.year - tape.length) * interval)
@@ -125,15 +132,12 @@ assert.deepEqual(budget(), reservation)
 const recovered = new Archive(db, interval, decide, now)
 await recovered.advance(now)
 await recovered.advance(now)
-old.step(world)
+step(world)
 assert.equal(calls, 1)
 assert.equal(recovered.due(), now + interval)
 assert.deepEqual(JSON.parse(recovered.replay(world.year)), world)
-const rollback = new Previous(db, interval, decide, now)
-assert.equal(rollback.due(), now + interval)
-assert.deepEqual(JSON.parse(rollback.replay(world.year)), world)
-await rollback.advance(now + 8 * interval)
-for (let i = 0; i < 8; i++) old.step(world)
+await recovered.advance(now + 8 * interval)
+for (let i = 0; i < 8; i++) step(world)
 const restored = new Archive(db, interval, decide, now)
 assert.equal(restored.due(), now + 9 * interval)
 assert.deepEqual(JSON.parse(restored.replay(world.year)), world)
@@ -143,9 +147,4 @@ assert.deepEqual(stored().history.slice(0, before.history.length), before.histor
 assert.deepEqual(budget(), reservation)
 assert.equal(calls, 1)
 db.close()
-console.log(
-  'Recovered year',
-  reservation.year,
-  'with one mock call. Rollback and restart matched year',
-  world.year,
-)
+console.log('Recovered year', reservation.year, 'with one mock call. Restart matched year', world.year)

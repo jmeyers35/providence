@@ -67,7 +67,7 @@ export async function openOracle() {
           prompt,
           'Available deeds by town number',
           ...menu,
-          'Choose the deed first. Speak directly to the mortals in under 18 words.',
+          'Choose the deed first. Address private letters to the named god and public deeds to mortals in under 18 words.',
         ].join('\n'),
         { grammar, maxTokens: 80, temperature: 0 },
       )
@@ -109,6 +109,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         command: 'Keep this law in my name.',
         usurp: 'Look again. It was I who sent the sign.',
         whisper: 'Hear my appeal before you choose.',
+        promise: 'I give you my word. I will send rain at my next council.',
+        decline: 'I will make no such promise.',
         gift: 'Let this be my gift to you.',
         teach: 'Mark each furrow and pass the measure on to your children.',
         rain: 'Leave your jars beneath the eaves tonight.',

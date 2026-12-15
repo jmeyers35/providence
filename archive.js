@@ -1,14 +1,14 @@
 import { Historian, snapshotSpacing } from './historian.js'
 import { Lorebook } from './lorebook.js'
 import { writeEdition } from './newsroom.js'
-import { create, batch, cleanDecision, awaken } from './public/engine.js'
+import { create, batch, cleanDecision, enableDiplomacy } from './public/engine.js'
 import { proposal, tick, replayState } from './public/kernel.js'
 
 const seed = 714
 
 // A new public timeline starts with all current systems active and no simulated years.
 export function freshGenesis() {
-  const world = awaken(create(seed))
+  const world = enableDiplomacy(create(seed))
   return {
     history: JSON.stringify([{ year: 0, events: JSON.stringify(world.events), decisions: '[]' }]),
     snapshots: JSON.stringify([{ year: 0, state: JSON.stringify(world) }]),
@@ -57,14 +57,15 @@ export class Archive {
       }
       if (!current) sql('INSERT INTO budget VALUES(1,-1,-1,0)')
       const initial = JSON.parse((current ?? sql('SELECT state FROM head')[0]).state)
-      if (!initial.oracle) {
-        const state = JSON.stringify(awaken(initial))
+      if (initial.diplomacy == null) {
+        const state = JSON.stringify(enableDiplomacy(initial))
         sql('INSERT OR REPLACE INTO snapshots(year,state) VALUES(?,?)', initial.year, state)
         sql('UPDATE head SET state=? WHERE id=1', state)
       }
       this.epoch = initial.epoch
       this.markets = initial.economy.since
       this.divine = initial.oracle.since
+      this.diplomacy = initial.diplomacy
       this.historian = new Historian(sql)
       this.historian.recover(initial)
       this.lorebook = new Lorebook(sql)
@@ -205,13 +206,10 @@ export class Archive {
     if (pathname === '/api/world') {
       const year = number('year', head.year)
       if (!(year >= 0 && year <= head.year)) return bad()
-      const etag =
-        '"' +
-        seed +
-        '-' +
-        year +
-        (year >= this.divine ? '-v4' : year >= this.markets ? '-v3' : year >= this.epoch ? '-v2' : '') +
-        '"'
+      const version = [this.epoch, this.markets, this.divine, this.diplomacy].findLastIndex(
+        (since) => year >= since,
+      )
+      const etag = `"${seed}-${year}${version < 0 ? '' : '-v' + (version + 2)}"`
       const headers = { 'content-type': 'application/json', etag, 'cache-control': 'no-cache' }
       if (request.headers.get('if-none-match') === etag)
         return new Response(null, { status: 304, headers })
@@ -227,6 +225,7 @@ export class Archive {
         epoch: this.epoch,
         markets: this.markets,
         divine: this.divine,
+        diplomacy: this.diplomacy,
         tape: this.tape(start, until),
       })
     }

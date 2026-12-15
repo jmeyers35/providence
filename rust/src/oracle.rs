@@ -189,6 +189,7 @@ pub fn consult(w: &World) -> V {
     let events = w.events.as_slice();
     let recent = events[events.len().saturating_sub(4)..]
         .iter()
+        .filter(|e| !w.extra["diplomacy"].is_number() || !e["private"].yes())
         .map(|e| e["title"].s())
         .collect::<Vec<_>>()
         .join(". ");

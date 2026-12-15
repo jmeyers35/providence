@@ -1,10 +1,19 @@
-import { step, choices, validDecision, upgrade, industrialize, awaken } from './engine.js'
+import {
+  step,
+  choices,
+  validDecision,
+  upgrade,
+  industrialize,
+  awaken,
+  enableDiplomacy,
+} from './engine.js'
 
 function year(world, decisions, packet) {
   step(world, decisions)
   if (world.year === packet.epoch) upgrade(world)
   if (world.year === packet.markets) industrialize(world)
   if (world.year === packet.divine) awaken(world)
+  if (world.year === packet.diplomacy) enableDiplomacy(world)
 }
 
 function requireMatch(ok) {
