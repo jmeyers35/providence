@@ -1,31 +1,66 @@
-# The numeric engine
+# One Rust simulation
 
-The Cloudflare Worker and the local Node server load [world.wasm](../public/world.wasm) built from [Rust](../rust/world.rs). Install the target with `rustup target add wasm32-unknown-unknown`. Run `npm run wasm` after editing Rust. No additional Rust dependencies are required. The checked-in binary was built with Rust 1.91.1. Wrangler [imports the compiled module](https://developers.cloudflare.com/workers/runtime-apis/webassembly/javascript/) at startup.
+The [annual loop](../rust/src/annual.rs) runs in [world.wasm](../public/world.wasm) for the Durable Object, local server, browser and experiments. The JavaScript simulation has been removed. This implements [#25](https://github.com/jmeyers35/providence/issues/25) with the revised requirement to use Rust even when it costs more CPU. The measured regression is largest in browser replay.
 
-The Wasm module takes a contiguous row per settlement. The host checks `abi_version()` before reading any rows. Bump the ABI version in Rust and [the adapter](../public/kernel.js) together when changing row layouts or function signatures. Save versions are independent.
+## Build and interface
 
-The host passes the seed and year once per harvest. Rust uses each town's row index as its ID. A ward takes priority over drought. When neither applies, Rust calculates rainfall with the same 32-bit operations as [`roll`](../public/chronicle.js) on channel 2.
+Run `npm ci` with Node 24 or 25. It compiles [the spectator UI](../ui) with TypeScript 5.9.3. The Wasm module is checked in. To rebuild it with Rust 1.91.1, run `rustup target add wasm32-unknown-unknown`, then `npm run wasm`. Commit the binary alongside changes to [the crate](../rust).
 
-The three phases handle harvest and soil, spot prices and credit matching, then hunger, mortality and births. JavaScript applies the shipments in order so a caravan can spread disease and cause a diplomatic event before winter. The same host implementation of exponentiation runs on both sides. Synchronous execution ends before any other request can reuse the scratch memory. No raw pointers enter a save. The buffers allow 512 towns and four roads per town. The wider marketplace test is synthetic. The live world's geography still has 24 towns.
+[ABI 2](../rust/src/bridge.rs) is independent of save versions. [The loader](../public/kernel.js) checks it at installation. Bump both ends when changing the wire format or exported signatures. Each synchronous request transfers ownership of one UTF-8 JSON buffer to Rust. Rust returns an owned buffer with the length in the upper 32 bits and the address in the lower 32 bits. Zero indicates invalid input. JavaScript releases the output in a finally block. Terrain heights use a separate packed array of doubles.
 
-The JavaScript engine controls the annual sequence, production of timber and tools, migration, politics, faith, divine actions, the archive and the clock. Browser replays use its reference implementation of the numeric phases.
+| Request | Result |
+|---|---|
+| `generate`, `create` | Seeded sites or a complete initial world |
+| `upgrade`, `industrialize`, `awaken` | A world with the specified rules enabled |
+| `choice`, `valid`, `cleanDecision` | A legal menu, validation result or normalized proposal |
+| `step`, `advance` | State after one year with proposals or a run of autonomous years |
+| `batch` | Final state, ordered annual events and snapshots at the requested spacing |
+| `replay` | Final state from a snapshot and ordered decisions |
+| `ledger`, `survey` | Browser observations across upgrades or trial observations |
 
-## Check replay parity
+A batch owns its world for the entire loop. No other call can reuse it. Ordered JSON maps and round-trip float parsing preserve old save fields and number semantics. Rust validates proposals, chooses the fallback, applies shipments in order and assigns event IDs and causes. The archive saves snapshots every 32 years and at upgrades. Replay starts from the closest preceding snapshot. Ledger replay can cross upgrade dates in one call.
 
-Run `node --test tests/wasm.test.js` after rebuilding. The [test](../tests/wasm.test.js) compares JavaScript and Wasm at creation and after every year through year 640. Seed 714 replays [recorded decisions](../research/oracle-tape.json) after the year 128 upgrade. Seeds 1 and 42 enter the later rules in stages.
+The [Worker](../worker.js) owns alarms, the named object and storage bindings. [Archive](../archive.js) owns SQLite transactions, deadlines and reservations. Only a single due year can request inference. The host releases the choice buffer before awaiting a reply and checks the head again inside the commit transaction. Replay never consults a model.
 
-Each annual SHA-256 digest covers the decisions, raw weather draws, and full JSON world. This includes rounded values and ordered events with IDs and causes. The test compares the hash of all annual digests with a reference captured from the [pre-port JavaScript engine](https://github.com/jmeyers35/providence/tree/eafdd7360f9bca3018c50ddb259bf3c834382abe). If both implementations drift together, check the saved JSON and its key order before changing a reference hash.
+Rust bindings for Cloudflare would still need separate Node and browser adapters. Keeping these operations in JavaScript lets every host load the same binary. [Node](../load-kernel.js) reads a file, [the browser](../public/browser.js) fetches the asset and Wrangler imports a compiled module. The only Wasm imports are the host's sine, cosine and power functions for numeric parity. JavaScript also handles model transport, local processes, experiment setup, reports and verification. [Rule probes](../research/rules.js) call Rust directly for focused tests.
 
-`node verify-hosted.js` checks recent hosted decisions, reconstructs them with each engine and compares both with the public state. None of these checks starts an inference request.
+## Reproduce the checks
 
-## What became faster?
+Run `npm test` and `node verify-morning.js`. The [pinned traces](../tests/wasm.test.js) cover creation and every year through 640. Each annual hash includes proposals, channel 2 weather draws and the entire serialized world, including event order, IDs and causes. Seed 714 uses recorded decisions after year 128. Seeds 1 and 42 upgrade in stages. The hashes came from [the original engine](https://github.com/jmeyers35/providence/tree/eafdd7360f9bca3018c50ddb259bf3c834382abe).
 
-Run `node measure-wasm.js docs/wasm.json`. The [measurements](wasm.json) use Node 25.6.1 on an Apple M3 with eight paired seeds after a warmup seed, alternating which implementation ran first. Each arm checks final state equality. Times are medians in microseconds. Speedups are medians of the paired ratios.
+For a direct comparison, export the [last hybrid revision](https://github.com/jmeyers35/providence/tree/0def22221341b14d6fbb464e1a2369786602d305) outside the application. The benchmark requires Chrome.
 
-| Work | JS | Rust/Wasm | Speedup |
-|---|---:|---:|---:|
-| Full year in memory, 24 towns | 92.32 | 79.22 | 1.23× |
-| Market only, 24 towns | 14.54 | 4.38 | 3.31× |
-| Market only, 384 towns | 338.99 | 86.14 | 4.00× |
+```sh
+previous=$(mktemp -d)
+git archive 0def22221341b14d6fbb464e1a2369786602d305 | tar -x -C "$previous"
+node verify-migration.js "$previous"
+node verify-migration.js "$previous" https://providence-atlas.jacobmeyers065.workers.dev
+node measure-wasm.js "$previous" artifacts/paired.json
+npm run deploy -- --dry-run
+```
 
-The 1,800-year test includes the social systems and excludes SQLite, serialization, requests and model latency. The market workload repeats the same road network in independent groups of 24, resets stocks and cash, disables alms and uses simple delivery. It measures the cost of clearing a fixed number of neighbors per town. Dense societies and large faith networks could scale differently. The result supports moving these phases to Rust. A larger spectator audience still depends on response size, cache behavior and Worker request quotas.
+[The rehearsal](../verify-migration.js) uses an in-memory database. Without a URL it uses the recorded tape. With a URL it reconstructs history from read-only public responses and checks the head and events. Private production deadlines and budget counters are unavailable, so the test supplies known values. At year 268, all 521 events and 22 recorded decisions matched. An interruption before committing year 270 consumed exactly one mock reservation. Restart and rollback to the previous code agreed through year 278. The object name, schema and migration tags are unchanged. This exercise never writes to the hosted world.
+
+## Local CPU and capacity
+
+[Raw samples](wasm-migration.json) came from [32 alternating pairs](../measure-wasm.js) after four warmup pairs on an Apple M3, Node 25.6.1 and Chrome 159. Both arms start from seed 714 and advance through the same history. Every pair checks the complete resulting states, annual records, API bodies and chart observations. Times below are microseconds of thread CPU. The middle columns give median / p95 for each runtime. The delta is the median of within-pair differences.
+
+| Work | Hybrid | Rust/Wasm | Delta | Rust SQL median | Rows returned / changed |
+|---|---:|---:|---:|---:|---:|
+| Worker dispatch | 0.37 / 0.54 | 0.37 / 0.47 | 0.005 | | |
+| Object alarm, one year | 1,461 / 1,847 | 3,625 / 4,795 | 2,175 | 312 | 2 / 2 |
+| Object alarm, eight years | 2,370 / 3,215 | 5,690 / 7,489 | 3,284 | 317 | 2 / 9 |
+| Object current state | 325 / 355 | 325 / 346 | 2 | 138 | 3 / 0 |
+| Object state 31 years ago | 2,888 / 4,220 | 7,134 / 10,780 | 4,262 | 162 | 18.5 / 0 |
+| Object ledger packet | 3,587 / 4,920 | 7,369 / 10,958 | 3,776 | 189 | 177.5 / 0 |
+| Chrome replay, 160 years | 15,694 / 17,891 | 59,510 / 62,889 | 44,106 | | |
+
+The router uses a local stub and averages 100 dispatches. The object uses its actual handlers with in-memory SQLite and a controlled alarm. SQL execution time is part of object CPU. Browser measurements use Chrome thread ticks after loading the packet and exclude drawing. Network, module startup, model calls, remote storage latency and scheduler writes are excluded. These results cannot establish edge CPU costs. The [older kernel measurements](wasm.json) covered different workloads.
+
+Batching eight years costs much less than eight separate ticks. Ordered map access is still expensive inside Rust. In a separate Node CPU profile of 5,000 autonomous years after awakening seed 714 at year 128, 368 of 1,265 samples landed in IndexMap key lookup. This points to typed records for frequently accessed fields as a candidate for further measurement.
+
+Wrangler dry runs went from 94.17 to 371.70 KiB compressed. The separate browser asset grew from 60,785 to 1,200,235 bytes (342,618 bytes gzipped). Final Wasm memory grew from 1.44 to 7.50 MiB on the server and from zero to 18.56 MiB in Chrome. Median sampled Chrome JS heap fell from 31.86 to 18.41 MiB. These are separate allocations, not peak process sizes. SQLite occupied 2,592,768 bytes in both runs.
+
+With 50 viewers polling every minute, 10,000 historical reads and 288 alarms per day, the benchmark projects 82,000 dynamic requests and 82,288 object calls. Local object CPU rises from 51.64 to 94.42 seconds per day. Both runs project 401,576 rows returned and 585 changed. These counters exclude billing adjustments, retries, alarm writes and model reservations.
+
+[Workers Free](https://developers.cloudflare.com/workers/platform/limits/) allows 100,000 requests daily, 10 ms CPU per invocation and 128 MB per isolate. [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/limits/) have a separate default CPU limit of 30 seconds. [Free object allowances](https://developers.cloudflare.com/durable-objects/platform/pricing/) include 100,000 requests, 13,000 GB-s, five million row reads and 100,000 writes per day, with 5 GB of account storage. One continuously resident object at 0.128 GB would use 11,059 GB-s per day. See [capacity planning](capacity.md) for heavier archive queries and storage growth.

@@ -1,7 +1,7 @@
-export function sprite(canvas) {
+export function sprite(canvas: HTMLCanvasElement) {
   canvas.height = canvas.width = 16
   const c = canvas.getContext('2d')
-  const box = (x, y, w, h, col) => {
+  const box = (x: number, y: number, w: number, h: number, col: string) => {
     c.fillStyle = col
     c.fillRect(x, y, w, h)
   }
@@ -105,7 +105,7 @@ export function sprite(canvas) {
     if (art === 'in') box(5, 3, 2, 6, black)
   }
 }
-export function menu(page) {
+export function menu(page: 'atlas' | 'ledger' | 'classic') {
   const params = new URLSearchParams(location.search)
   if (['sample', 'trial', 'study', 'palette'].some((k) => params.has(k))) {
     history.replaceState(null, '', page === 'atlas' ? './?view=atlas' : location.pathname)
@@ -122,7 +122,7 @@ export function menu(page) {
     ['gods', 'Gods', './?view=gods', 'sun', 'Pantheon, prayers and divine acts'],
     ['ledger', 'Economy', './ledger.html', 'graph', 'Market ledger, trade and prices'],
   ]
-  const art = (name) => `<canvas aria-hidden="true" data-art="${name}"></canvas>`
+  const art = (name: string) => `<canvas aria-hidden="true" data-art="${name}"></canvas>`
   const items = links
     .map(([key, title, url, image, hint]) => {
       const attrs = `title="${hint}"${key === page ? ' class="active" aria-current="page"' : ''}`
@@ -146,7 +146,7 @@ export function menu(page) {
         : '')
   document.querySelector('header').innerHTML =
     `<a class="brand" href="./" title="Live atlas">${art('world')}Providence</a><nav aria-label="World views">${items}</nav><div class="actions">${right}</div>`
-  document.querySelectorAll('[data-art]').forEach(sprite)
+  document.querySelectorAll<HTMLCanvasElement>('[data-art]').forEach(sprite)
   document.addEventListener('keydown', (e) => {
     if (
       e.key !== '/' ||
@@ -154,10 +154,10 @@ export function menu(page) {
       e.ctrlKey ||
       e.metaKey ||
       document.querySelector('dialog[open]') ||
-      e.target.matches('input,select,textarea')
+      (e.target instanceof Element && e.target.matches('input,select,textarea'))
     )
       return
     e.preventDefault()
-    document.querySelector('#find').click()
+    document.querySelector<HTMLElement>('#find').click()
   })
 }

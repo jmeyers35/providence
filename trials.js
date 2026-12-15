@@ -1,4 +1,5 @@
-import { create, step, choices } from './public/engine.js'
+import './load-kernel.js'
+import { create, step, choices, advance, survey } from './public/engine.js'
 import { strict as assert } from 'node:assert'
 import { writeFileSync } from 'node:fs'
 
@@ -41,12 +42,11 @@ function run(seed, variant) {
     lateAdvances = 0
   const old = w.towns.map((t) => t.pop)
   const life = w.realms.map(() => 0)
-  for (let y = 1; y <= years; y++) {
-    step(w)
+  for (const row of survey(w, years)) {
+    const y = row.year
     let changes = 0
-    for (let i = w.events.length - 1; i >= 0; i--) {
-      const e = w.events[i]
-      if (e.year !== y) break
+    for (let i = row.events.length - 1; i >= 0; i--) {
+      const e = row.events[i]
       types[e.type] = (types[e.type] || 0) + 1
       if (e.cause) linked++
       if (e.type === 'invention' && y > years - 100) lateAdvances++
@@ -59,10 +59,10 @@ function run(seed, variant) {
     while (dry[0]?.year === y - 15) {
       const { site, old } = dry.shift()
       shocks++
-      recovered += Number(w.towns[site].pop >= 0.9 * old)
+      recovered += Number(row.towns[site].pop >= 0.9 * old)
     }
     const sizes = w.realms.map(() => 0)
-    for (const t of w.towns) {
+    for (const t of row.towns) {
       assert(Number.isSafeInteger(t.pop) && t.pop > 0 && t.food >= 0)
       sizes[t.realm]++
       old[t.id] = t.pop
@@ -74,14 +74,14 @@ function run(seed, variant) {
       life[i] = size ? life[i] + 1 : 0
     })
     minRealms = Math.min(minRealms, n)
-    bank += w.towns.reduce((sum, t) => sum + t.food, 0) / population(w)
+    bank += row.towns.reduce((sum, t) => sum + t.food, 0) / population(row)
     monopoly = n === 1 ? monopoly + 1 : 0
     longest = Math.max(longest, monopoly)
     if (y > 200) {
       active.push(n)
-      routes.push(w.routes.length)
-      shares.push(Math.max(...sizes) / w.towns.length)
-      populationSeries.push(population(w))
+      routes.push(row.routes)
+      shares.push(Math.max(...sizes) / row.towns.length)
+      populationSeries.push(population(row))
     }
   }
   const avg = mean(populationSeries)
@@ -122,8 +122,7 @@ function run(seed, variant) {
 // Fork immediately before the first council following 100 complete years.
 // Suppress only the proposed deed. All subsequent years use the normal policy.
 function fork(seed) {
-  const main = create(seed)
-  while (main.year !== 101) step(main)
+  const main = advance(create(seed), 101)
   const [{ god, actions }] = choices(main)
   const alternate = structuredClone(main)
   const wait = actions.find((a) => a.kind === 'wait')
@@ -137,15 +136,11 @@ function fork(seed) {
     faith: main.towns.filter((t, i) => t.faith !== alternate.towns[i].faith).length,
     borders: main.towns.filter((t, i) => t.realm !== alternate.towns[i].realm).length,
   })
-  for (let i = 0; i < 2; i++) {
-    step(main)
-    step(alternate)
-  }
+  advance(main, 2)
+  advance(alternate, 2)
   const short = differences()
-  while (main.year < 201) {
-    step(main)
-    step(alternate)
-  }
+  advance(main, 201 - main.year)
+  advance(alternate, 201 - alternate.year)
   return { seed, action, short, long: differences() }
 }
 

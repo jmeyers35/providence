@@ -1,7 +1,8 @@
-import { random, noise } from './terrain.js'
+import type { Realm, Town } from './engine.js'
+import { random, noise } from './kernel.js'
 
 // One tile is 40×20 pixels. These streets illustrate a town's census.
-export function district(t, realm, seed) {
+export function district(t: Town, realm: Realm, seed: number) {
   const layer = document.createElement('canvas')
   layer.width = 1320
   layer.height = 860
@@ -10,20 +11,20 @@ export function district(t, realm, seed) {
     stone = '#65594e',
     blue = '#2e4a74',
     light = '#fff5cc'
-  const moving = []
+  const moving: ['water' | 'mill' | 'flag' | 'smoke', number, number][] = []
   let rng = random(seed),
-    x,
-    y
-  const int = (n) => Math.floor(rng() * n)
-  function rect(i, j, w, h, c) {
+    x: number,
+    y: number
+  const int = (n: number) => Math.floor(rng() * n)
+  function rect(i: number, j: number, w: number, h: number, c: string) {
     ctx.fillStyle = c
     ctx.fillRect(x + Math.round(i), y + Math.round(j), w, h)
   }
-  function line(a, b, c, d, col) {
+  function line(a: number, b: number, c: number, d: number, col: string) {
     const n = Math.max(Math.abs(c - a), Math.abs(d - b), 1)
     for (let k = 0; k <= n; k++) rect(a + ((c - a) * k) / n, b + ((d - b) * k) / n, 1, 1, col)
   }
-  function poly(col, ...p) {
+  function poly(col: string, ...p: number[]) {
     const ys = p.filter((_, i) => i % 2)
     for (let v = Math.min(...ys); v < Math.max(...ys); v++) {
       let hits = []
@@ -37,17 +38,17 @@ export function district(t, realm, seed) {
       rect(left, v, Math.round(Math.max(...hits)) - left + 1, 1, col)
     }
   }
-  const diamond = (c, r = 20) => poly(c, -r, 0, 0, -r / 2, r, 0, 0, r / 2)
-  function scatter(n, colors, width = 19) {
+  const diamond = (c: string, r = 20) => poly(c, -r, 0, 0, -r / 2, r, 0, 0, r / 2)
+  function scatter(n: number, colors: string[], width = 19) {
     for (let k = 0; k < n; k++) {
       const i = int(width * 2) - width
       rect(i, (rng() - 0.5) * (width - Math.abs(i)), 1 + int(3), 1, colors[int(colors.length)])
     }
   }
-  function shadow(a, b, r) {
+  function shadow(a: number, b: number, r: number) {
     poly('#263d31a0', a - r, b, a, b - r / 2, a + r + 5, b - 2, a + 4, b + r / 2)
   }
-  function tree(i, j) {
+  function tree(i: number, j: number) {
     const h = 8 + int(11)
     shadow(i + 2, j, 6)
     rect(i - 1, j - 6, 2, 7, stone)
@@ -68,7 +69,7 @@ export function district(t, realm, seed) {
       rect(i - r + 1, end - 3, 2, 2, l)
     }
   }
-  function box(i, j, r, h, bright, shade) {
+  function box(i: number, j: number, r: number, h: number, bright: string, shade: string) {
     poly(
       dark,
       i - r - 1,
@@ -93,7 +94,7 @@ export function district(t, realm, seed) {
       rect(i + d, j + Math.floor((r - d) / 2) - v - 1, 2, 1, '#3b313755')
     }
   }
-  function roof(i, j, r, h, colors) {
+  function roof(i: number, j: number, r: number, h: number, colors: string[]) {
     const [sun, mid, shade] = colors
     poly(dark, i - r - 1, j, i, j - h - 1, i + r + 1, j, i, j + r / 2 + 2)
     poly(mid, i - r, j, i, j - h, i, j + r / 2)
@@ -108,7 +109,7 @@ export function district(t, realm, seed) {
   const red = ['#ffc667', '#cb5633', '#803337'],
     slate = ['#b9d8ed', '#6182ab', '#31446c'],
     hay = ['#ffe47b', '#dc982d', '#975325']
-  function house(i, j, r = 8, top = red) {
+  function house(i: number, j: number, r = 8, top = red) {
     const h = 6 + int(6)
     shadow(i + 3, j, r + 2)
     box(i, j, r, h, '#f5db9e', '#b38a63')
@@ -124,7 +125,7 @@ export function district(t, realm, seed) {
       if (!int(4)) moving.push(['smoke', x + i + 4, y + j - h - r])
     }
   }
-  function tower(i, j, r, h, cap = true) {
+  function tower(i: number, j: number, r: number, h: number, cap = true) {
     shadow(i + 2, j, r + 4)
     box(i, j, r, h, '#e9dbc2', '#9b918a')
     for (let k = 8; k < h - 2; k += 9) {
@@ -137,7 +138,7 @@ export function district(t, realm, seed) {
       for (let a = -r; a <= r; a += 3)
         rect(i + a, j - h + Math.floor((r - Math.abs(a)) / 2) - 6, 2, 4, a < 0 ? light : '#cec5ad')
   }
-  function flag(i, j, h) {
+  function flag(i: number, j: number, h: number) {
     rect(i, j - h, 1, h, dark)
     rect(i - 1, j - h - 1, 3, 2, '#ffdc35')
     moving.push(['flag', x + i + 1, y + j - h + 2])
@@ -163,7 +164,7 @@ export function district(t, realm, seed) {
     rect(-5, -3, 3, 6, stone)
     moving.push(['mill', x - 3, y - 16])
   }
-  function path(i, j, bridge) {
+  function path(i: number, j: number, bridge: boolean) {
     const a = i === 2 || (i === -3 && j >= -2 && j <= 3),
       b = j === -2 || (j === 3 && i >= -3 && i <= 2)
     for (const s of [...(a ? [1] : []), ...(b ? [-1] : [])]) {
@@ -285,10 +286,11 @@ export function district(t, realm, seed) {
   return { layer, moving, flag: realm.color }
 }
 
-export function animate(ctx, district, tick) {
+type District = ReturnType<typeof district>
+export function animate(ctx: CanvasRenderingContext2D, district: District, tick: number) {
   for (const [kind, x, y] of district.moving) {
     const p = tick + x + y
-    const dot = (u, v, w, h, c) => {
+    const dot = (u: number, v: number, w: number, h: number, c: string) => {
       ctx.fillStyle = c
       ctx.fillRect(x + Math.round(u), y + Math.round(v), w, h)
     }

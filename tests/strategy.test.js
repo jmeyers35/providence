@@ -1,7 +1,8 @@
+import '../load-kernel.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { create, step, choices, upgrade } from '../public/engine.js'
-import { strategyPrompt } from '../public/strategy.js'
+import { strategyPrompt } from '../research/rules.js'
 
 function next(w, god) {
   const deadline = w.year + w.gods.length * w.rules.interval

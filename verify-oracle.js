@@ -1,3 +1,4 @@
+import './load-kernel.js'
 import { Archive } from './archive.js'
 import { database } from './database.js'
 import { localDecide } from './local-model.js'

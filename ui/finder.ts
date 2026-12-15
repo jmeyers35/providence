@@ -1,7 +1,18 @@
+import type { World, ChronicleEvent } from './engine.js'
+
+type Result = {
+  group: string
+  title: string
+  detail: string
+  command: string
+  mark: string
+  text: string
+}
+
 // Search the selected year. Never consult the live head while browsing earlier history.
-export function directoryFor(w, events) {
-  const rows = []
-  const add = (group, title, detail, command, mark, extra = '') =>
+export function directoryFor(w: World, events: ChronicleEvent[]) {
+  const rows: Result[] = []
+  const add = (group: string, title: string, detail: string, command: string, mark: string, extra = '') =>
     rows.push({
       group,
       title,
@@ -65,10 +76,10 @@ export function directoryFor(w, events) {
   return rows
 }
 
-export function matches(rows, group, query) {
+export function matches(rows: Result[], group: string, query: string) {
   const q = query.trim().toLowerCase()
   const words = q.split(/\s+/)
-  const score = (r) => {
+  const score = (r: Result) => {
     const title = r.title.toLowerCase()
     return title === q ? 0 : title.startsWith(q) ? 1 : title.includes(q) ? 2 : 3
   }

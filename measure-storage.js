@@ -1,3 +1,4 @@
+import './load-kernel.js'
 import assert from 'node:assert/strict'
 import { database } from './database.js'
 import { Archive } from './archive.js'

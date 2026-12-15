@@ -1,6 +1,7 @@
+import './load-kernel.js'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
-import { create, step, upgrade, industrialize } from './public/engine.js'
+import { create, step, advance, upgrade, industrialize } from './public/engine.js'
 
 const runs = Number(process.argv[2] ?? 16)
 const years = Number(process.argv[3] ?? 500)
@@ -179,10 +180,9 @@ function trial(w, mode) {
 
 const results = []
 for (let seed = 1; seed <= runs; seed++) {
-  const w = create(seed)
-  while (w.year < 128) step(w)
+  const w = advance(create(seed), 128)
   upgrade(w)
-  while (w.year < 148) step(w)
+  advance(w, 20)
   const row = { seed }
   for (const mode of Object.keys(variants)) row[mode] = trial(structuredClone(w), mode)
   console.log(seed, row.relief.famines, row.cashOnly.famines, row.market.famines, row.market.events)

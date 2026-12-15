@@ -1,11 +1,22 @@
+import '../load-kernel.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Archive } from '../archive.js'
 import { database } from '../database.js'
 import { inkling } from '../inference.js'
-import { create, step, awaken, validDecision, choices, industrialize, upgrade } from '../public/engine.js'
-import { divineYear, consult, cleanBirth, birth, signatureBid, gift, recovery } from '../public/oracle.js'
+import {
+  create,
+  step,
+  awaken,
+  validDecision,
+  choices,
+  industrialize,
+  upgrade,
+  cleanBirth,
+  recovery,
+} from '../public/engine.js'
+import { divineYear, consult, birth, signatureBid, gift } from '../research/rules.js'
 import { studyArchive } from '../research/study.js'
 import { readLedger } from '../public/accounts.js'
 const tape = JSON.parse(readFileSync(new URL('../research/oracle-tape.json', import.meta.url)))

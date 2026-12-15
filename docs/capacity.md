@@ -20,6 +20,8 @@ These are planning assumptions. Other Workers, crawlers, page loads, history scr
 
 The [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/) table gives a default CPU budget of 30 seconds per object invocation. The same page mentions Worker limits. The implementation leaves the router far below the stricter target by design and moves 128 years of initial simulation into the build. Production CPU remains unverified. For storage, the table lists 10 GB per object while the page's full-storage FAQ says 1 GB on Free. Plan for **1 GB**. Start archival work well before 750 MB, roughly 14 months at the measured rate. A full object rejects writes. The app never deletes old years automatically.
 
+The [Rust migration benchmark](wasm.md#local-cpu-and-capacity) measures local router, object, SQLite and browser costs separately. Its historical requests select a single year, so the table above allows for more expensive history queries.
+
 ## Storage measurement
 
 Run `node measure-storage.js`. With seed 714 and algorithmic decisions, 10,369 stored years through year 10,368 used 63,012,864 SQLite page bytes in memory. The final state occupied 159,485 bytes. All 325 snapshots averaged 157,722 bytes each. Yearly event arrays averaged 889 bytes. This deterministic sample includes page slack and excludes the temporary write journal. At 105,120 years per real year the projection is 639 MB. Different worlds, generated speech, and provider accounting can change it.

@@ -1,24 +1,26 @@
+import type { World, God, Town, Reference, Bond } from './engine.js'
 import { icon } from './art.js'
-import { recovery } from './oracle.js'
+import { recovery } from './engine.js'
 
-const count = (n) => Math.round(n).toLocaleString('en-US')
-const text = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-const link = (action, label, cls = 'inline') =>
+const count = (n: number) => Math.round(n).toLocaleString('en-US')
+const text = (s: unknown) =>
+  String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const link = (action: string, label: string, cls = 'inline') =>
   `<button data-do="${action}" class="${cls}">${label}</button>`
-const town = (t) => link('town:' + t.id, t.name)
-const faith = (name) => link('rite:' + encodeURIComponent(name), text(name))
-const visit = (ref) => `visit:${ref.year},${ref.id}`
-const entry = (ref, label, note = '') =>
+const town = (t: Town) => link('town:' + t.id, t.name)
+const faith = (name: string) => link('rite:' + encodeURIComponent(name), text(name))
+const visit = (ref: Reference) => `visit:${ref.year},${ref.id}`
+const entry = (ref: Reference, label: string, note = '') =>
   link(
     visit(ref),
     `<span><small>Year ${ref.year}${note ? ' · ' + text(note) : ''}</small>${text(label)}</span>${icon('next')}`,
     'testimony',
   )
-const details = (heading, rows) =>
+const details = (heading: string, rows: string[]) =>
   rows.length ? `<details><summary>${heading} · ${rows.length}</summary>${rows.join('')}</details>` : ''
 
 // Each path describes half the headpiece. Mirror it along the brow.
-const regalia = {
+const regalia: Record<string, string[]> = {
   Harvest: ['#aade98', '#477646', 'M12 19H9V16H6V11H4V6H7V9H9V13H12ZM9 12V6H11V4H13V9H11V12Z'],
   Dominion: ['#f59977', '#a64b32', 'M18 16H10V13H7V10H5V3H7V6H10V9H13V12H18ZM11 8V4H13V6H15V10H13V8Z'],
   Wisdom: ['#c9b5f7', '#6c5699', 'M20 14H16V12H13V8H15V5H17V2H20ZM13 14H9V12H7V10H4V7H9V9H12V11H13Z'],
@@ -31,10 +33,10 @@ const regalia = {
   Night: ['#93bdf7', '#495c93', 'M14 15H10V13H7V11H5V5H7V3H9V8H11V10H15V13H17V15ZM14 4H16V6H14Z'],
 }
 
-function portrait(g) {
+function portrait(g: God) {
   const [light, shade, crown] = regalia[g.domain] ?? regalia.Night
   const bearded = g.domain === 'Dominion' || g.domain === 'Tides'
-  const mirror = (part) => part + '<g transform="translate(40 0) scale(-1 1)">' + part + '</g>'
+  const mirror = (part: string) => part + '<g transform="translate(40 0) scale(-1 1)">' + part + '</g>'
   const lock = bearded
     ? 'M14 20H11V26H14V29H16V32H18V34H20V28H18V26H16V23H14Z'
     : 'M13 15H10V20H8V27H6V31H10V29H12V25H14V17H13Z'
@@ -57,12 +59,12 @@ function portrait(g) {
   </g></svg>`
 }
 
-function vitality(g) {
+function vitality(g: God) {
   const life = Math.ceil(g.vitality)
   return `<span class="essence"><span>${g.died ? 'Departed' : g.vitality <= 25 ? 'Fading · ' + life : 'Vitality ' + life}</span><span class="life-track"><span style="width:${life}%;background:${life < 30 ? '#ef957d' : (regalia[g.domain]?.[0] ?? '#eacc89')}"></span></span></span>`
 }
 
-function celestial(g) {
+function celestial(g: God) {
   return link(
     'god:' + g.id,
     portrait(g) +
@@ -75,13 +77,13 @@ function celestial(g) {
   )
 }
 
-function appeal(t, field) {
+function appeal(t: Town, field: 'prayer' | 'law') {
   const p = t.temple[field]
   const source = field === 'prayer' ? p.speaker + ' to ' + p.name : 'Commandment of ' + p.name
   return entry(p, p.text, t.name + ' · ' + source)
 }
 
-function appeals(towns) {
+function appeals(towns: Town[]) {
   if (!towns.length) return ''
   return `<div class="appeals"><h4>Unanswered prayers · ${towns.length}</h4>
     ${appeal(towns[0], 'prayer')}
@@ -92,7 +94,7 @@ function appeals(towns) {
     </div>`
 }
 
-function memorial(w) {
+function memorial(w: World) {
   const departed = w.oracle.departed
   if (!departed.length) return ''
   return `<details class="departed"><summary>Departed gods · ${departed.length}</summary>
@@ -102,7 +104,7 @@ function memorial(w) {
       .join('')}</details>`
 }
 
-export function heaven(w) {
+export function heaven(w: World) {
   if (!w.oracle) return ''
   const gods = w.gods.filter((g) => !g.died)
   const prayers = w.towns
@@ -131,14 +133,14 @@ export function heaven(w) {
   </section>`
 }
 
-function bond(w, b) {
+function bond(w: World, b: Bond) {
   const person = w.people[b.person]
     ? link('person:' + b.person, text(b.name))
     : text((b.office ? b.office + ' ' : '') + b.name)
   return `<div class="divine-bond"><strong>${person}</strong> · ${town(w.towns[b.site])} <p>${link(visit(b), 'Year ' + b.year + ' · Read the record')}</p></div>`
 }
 
-export function divinity(w, g) {
+export function divinity(w: World, g: God) {
   if (!w.oracle || !g) return ''
   const authored = g.source === 'model' ? 'Model' : 'Instinct'
   const origin = g.origin
@@ -175,8 +177,12 @@ export function divinity(w, g) {
   </section>`
 }
 
-const agendas = { relief: 'Relief', court: 'Court influence', missions: 'Missions' }
-export function sanctuary(w, t) {
+const agendas: Record<string, string> = {
+  relief: 'Relief',
+  court: 'Court influence',
+  missions: 'Missions',
+}
+export function sanctuary(w: World, t: Town) {
   const m = t.temple
   if (!m) return ''
   return `<section class="sanctuary"><h4>Temple of ${faith(m.faith)}</h4>
@@ -191,7 +197,7 @@ export function sanctuary(w, t) {
   ${t.claim?.forgery ? entry(t.claim.forgery, 'Read the false claim to the sign at ' + t.name) : ''}</section>`
 }
 
-export function church(w, name) {
+export function church(w: World, name: string) {
   if (!w.oracle) return ''
   const seats = w.towns
     .filter((t) => t.temple.faith === name)
@@ -204,6 +210,6 @@ export function church(w, name) {
   if (!seats.length) return legacy
   const silver = seats.reduce((total, t) => total + t.temple.treasury, 0)
   return `<section class="parishes">${legacy}<h4>Temple treasuries · ${count(silver)} silver</h4>
-   ${seats.map((t) => link('town:' + t.id, `<span>${t.name}<small>${agendas[t.temple.agenda] ?? text(t.temple.agenda)}</small></span>${count(t.temple.treasury)}${icon('next')}`, 'parish')).join('')}
+   ${seats.map((t: Town) => link('town:' + t.id, `<span>${t.name}<small>${agendas[t.temple.agenda] ?? text(t.temple.agenda)}</small></span>${count(t.temple.treasury)}${icon('next')}`, 'parish')).join('')}
    </section>`
 }

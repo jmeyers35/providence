@@ -1,7 +1,8 @@
+import '../load-kernel.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { create, step, choices, awaken } from '../public/engine.js'
-import { hear, voiceAct, voiceBids, voicesYear, voicePrompt, voiceLine } from '../public/voices.js'
+import { hear, voiceAct, voiceBids, voicesYear, voicePrompt, voiceLine } from '../research/rules.js'
 
 function scene() {
   const w = awaken(create(57))

@@ -1,16 +1,16 @@
-import { create, step, awaken, upgrade, industrialize } from './public/engine.js'
+import './load-kernel.js'
+import { create, step, advance, awaken, upgrade, industrialize } from './public/engine.js'
 import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const runs = Number(process.argv[2] || 12),
   years = Number(process.argv[3] || 1200)
 const data = []
 for (let seed = 1; seed <= runs; seed++) {
-  const old = create(seed)
-  while (old.year < 158) {
-    step(old)
-    if (old.year === 128) upgrade(old)
-    if (old.year === 148) industrialize(old)
-  }
+  const old = advance(create(seed), 128)
+  upgrade(old)
+  advance(old, 20)
+  industrialize(old)
+  advance(old, 10)
   for (const fading of [0, 0.8, 1, 1.2]) {
     const w = awaken(structuredClone(old))
     w.rules.fading = fading

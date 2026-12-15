@@ -1,12 +1,8 @@
+import '../load-kernel.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { create, industrialize, step, upgrade } from '../public/engine.js'
-import { clearMarkets, produce } from '../public/economy.js'
-
-function ship(w, from, to, amount) {
-  from.food -= amount
-  to.food += amount
-}
+import { clearMarkets, produce } from '../research/rules.js'
 
 function shortage() {
   const w = industrialize(create(714))
@@ -44,9 +40,9 @@ test('A ration shipment on credit moves grain but no silver and can avert a fami
   const w = shortage()
   const noLoan = structuredClone(w)
   noLoan.rules.credit = false
-  clearMarkets(noLoan, ship)
+  clearMarkets(noLoan)
   assert.equal(noLoan.towns[0].food, 540)
-  clearMarkets(w, ship)
+  clearMarkets(w)
   const [t, n] = w.towns
   const [sale] = w.economy.shipments
   assert.equal(sale.good, 'grain')
@@ -65,7 +61,7 @@ test('A ration shipment on credit moves grain but no silver and can avert a fami
 
 test('Default weakens the occupying court, closes credit temporarily, and cites the bond', () => {
   const w = shortage()
-  clearMarkets(w, ship)
+  clearMarkets(w)
   const [t, n] = w.towns
   const origin = t.market.note
   t.realm = 2
@@ -73,7 +69,7 @@ test('Default weakens the occupying court, closes credit temporarily, and cites 
   const support = court.legitimacy
   const terms = court.ties[n.realm]
   w.year = t.market.due
-  clearMarkets(w, ship)
+  clearMarkets(w)
   const e = w.events.at(-1)
   assert.equal(e.kind, 'default')
   assert.equal(e.cause, origin.id)
@@ -87,16 +83,16 @@ test('Default weakens the occupying court, closes credit temporarily, and cites 
   n.food = 1700
   t.food = 540
   w.year++
-  clearMarkets(w, ship)
+  clearMarkets(w)
   assert.equal(t.food, 540)
   w.year = t.market.embargo
-  clearMarkets(w, ship)
+  clearMarkets(w)
   assert(t.food > 540)
 })
 
 test('Alms shared across a border can save a grain bond without printing silver', () => {
   const w = shortage()
-  clearMarkets(w, ship)
+  clearMarkets(w)
   const [t, n, h] = w.towns
   const loan = t.market.note
   const debt = t.market.debt
@@ -110,7 +106,7 @@ test('Alms shared across a border can save a grain bond without printing silver'
   }
   t.food = n.food = 1000
   w.year = t.market.due
-  clearMarkets(w, ship)
+  clearMarkets(w)
   assert.equal(t.market.debt, 0)
   assert.equal(w.events.at(-1).kind, 'repaid')
   assert.equal(w.events.at(-1).cause, loan.id)
@@ -138,9 +134,9 @@ test('Wood limits workshops and tools improve the harvest', () => {
   const equipped = structuredClone(t)
   stocked.market.timber = 100
   equipped.market.tools = 180
-  const poor = produce(w, t)
-  produce(w, stocked)
-  const rich = produce(w, equipped)
+  const poor = produce(t)
+  produce(stocked)
+  const rich = produce(equipped)
   assert(stocked.market.forged > t.market.forged)
   assert(t.market.forged * 2 <= t.market.logged)
   assert(rich > poor)
@@ -173,7 +169,10 @@ test('All three goods circulate, accounts close and JSON replay remains exact ov
       gifts[g.from] -= g.value
       gifts[g.to] += g.value
     }
-    assert.deepEqual(w.towns.map((t) => t.market.alms), gifts)
+    assert.deepEqual(
+      w.towns.map((t) => t.market.alms),
+      gifts,
+    )
     assert.equal(sum('alms'), 0)
     assert.equal(sum('cash'), silver)
     for (const { market: m } of w.towns) {
@@ -193,12 +192,12 @@ test('Rival courts reject an otherwise affordable purchase and isolation closes 
   t.market.cash = 1120
   n.market.cash = 0
   const open = structuredClone(w)
-  clearMarkets(open, ship)
+  clearMarkets(open)
   assert.equal(open.towns[0].food, 1000)
   assert.equal(open.towns[1].food, 1200)
   assert.equal(open.towns[1].market.cash, open.towns[0].market.imports)
   w.realms[t.realm].ties[n.realm] = -1
-  clearMarkets(w, ship)
+  clearMarkets(w)
   assert.equal(t.food, 540)
   assert.equal(t.market.cash, 1120)
   open.rules.trade = false

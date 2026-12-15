@@ -1,3 +1,4 @@
+import '../load-kernel.js'
 import test from 'node:test'
 import { simulate } from '../research/counterfactual.js'
 import { existsSync, readFileSync } from 'node:fs'

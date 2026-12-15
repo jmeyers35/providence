@@ -1,4 +1,5 @@
-import { create, step } from './public/engine.js'
+import './load-kernel.js'
+import { create, survey } from './public/engine.js'
 import { writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
@@ -11,18 +12,15 @@ for (const seed of [1, 2, 3, 4, 5, 6, 7, 714]) {
     lateWars = 0,
     saturated = null
   while (w.year < 25000) {
-    step(w)
-    if (!saturated && w.towns.every((t) => t.tech === 5)) saturated = w.year
-    minRealms = Math.min(minRealms, w.realms.filter((r) => r.capital !== null).length)
-    let changes = 0
-    for (let i = w.events.length - 1; i >= 0 && w.events[i].year === w.year; i--) {
-      const e = w.events[i]
-      if (e.type === 'war' || e.type === 'revolt') changes++
+    for (const { year, towns, events } of survey(w, 500)) {
+      if (!saturated && towns.every((t) => t.tech === 5)) saturated = year
+      minRealms = Math.min(minRealms, towns.filter((t) => t.capital).length)
+      const changes = events.filter((e) => e.type === 'war' || e.type === 'revolt').length
+      if (year > 24000) lateWars += changes
+      quiet = changes ? 0 : quiet + 1
+      maxPeace = Math.max(maxPeace, quiet)
+      for (const t of towns) assert(Number.isSafeInteger(t.pop) && t.pop > 0)
     }
-    if (w.year > 24000) lateWars += changes
-    quiet = changes ? 0 : quiet + 1
-    maxPeace = Math.max(maxPeace, quiet)
-    for (const t of w.towns) assert(Number.isSafeInteger(t.pop) && t.pop > 0)
   }
   report.push({
     seed,

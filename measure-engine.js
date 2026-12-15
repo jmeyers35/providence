@@ -1,5 +1,6 @@
+import './load-kernel.js'
 // Warm Node estimate. Includes the JSON boundary of one normal tick, excludes SQL.
-import { create, step } from './public/engine.js'
+import { create, step, advance } from './public/engine.js'
 import { performance } from 'node:perf_hooks'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
@@ -7,15 +8,15 @@ import { cpus } from 'node:os'
 
 const iterations = 1000
 function batch(seed, count, restore) {
-  let w = create(seed, { count })
-  for (let i = 0; i < 200; i++) step(w)
+  let w = advance(create(seed, { count }), 200)
   let str = JSON.stringify(w)
   const t0 = performance.now()
-  for (let i = 0; i < iterations; i++) {
-    if (restore) w = JSON.parse(str)
-    step(w)
-    if (restore) str = JSON.stringify(w)
-  }
+  if (restore) {
+    for (let i = 0; i < iterations; i++) {
+      w = step(JSON.parse(str))
+      str = JSON.stringify(w)
+    }
+  } else advance(w, iterations)
   const ms = performance.now() - t0
   assert.equal(w.year, 200 + iterations)
   return { msPerYear: ms / iterations, events: w.serial, bytes: Buffer.byteLength(JSON.stringify(w)), w }

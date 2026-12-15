@@ -1,21 +1,26 @@
+import type { World } from './engine.js'
+import type { LedgerRow } from './accounts.js'
+import './browser.js'
 import { menu } from './desktop.js'
-menu('classic')
 import { district, animate } from './borough.js'
-import { geography, generate } from './terrain.js'
+import { heights } from './kernel.js'
+import { generate } from './engine.js'
 import { readLedger } from './accounts.js'
 
-const $ = (q) => document.querySelector(q)
-const fmt = (n) => n.toLocaleString('en-US')
+menu('classic')
+
+const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)
+const fmt = (n: number) => n.toLocaleString('en-US')
 const small = matchMedia('(max-width:760px)')
 const reduced = matchMedia('(prefers-reduced-motion:reduce)')
-const scene = $('#scene'),
+const scene = $<HTMLCanvasElement>('#scene'),
   ctx = scene.getContext('2d'),
-  mini = $('#mini')
+  mini = $<HTMLCanvasElement>('#mini')
 let id = Number(new URLSearchParams(location.search).get('town') ?? 21)
-let w,
-  rows = [],
-  view,
-  points = [],
+let w: World,
+  rows: LedgerRow[] = [],
+  view: ReturnType<typeof district>,
+  points: [number, number][] = [],
   story = 0,
   metric = 0,
   zoom = 2,
@@ -23,11 +28,15 @@ let w,
   dy = 0,
   tick = 0,
   z = 1
-const metrics = { pop: 'Population', food: 'Grain stores', reserve: 'Months of food' }
+const metrics = [
+  ['pop', 'Population'],
+  ['food', 'Grain stores'],
+  ['reserve', 'Months of food'],
+] as const
 function draw() {
   if (!view) return
   const k = Math.max(zoom, scene.width / 1300, scene.height / 820)
-  const clamp = (v, limit) => Math.min(limit, Math.max(-limit, v))
+  const clamp = (v: number, limit: number) => Math.min(limit, Math.max(-limit, v))
   dx = clamp(dx, (view.layer.width * k - scene.width) / 2)
   dy = clamp(dy, (view.layer.height * k - scene.height) / 2)
   ctx.setTransform(k, 0, 0, k, Math.round(scene.width / 2 + dx), Math.round(scene.height / 2 + dy))
@@ -47,7 +56,7 @@ function size() {
   scene.height = scene.clientHeight
   center()
 }
-function magnify(d) {
+function magnify(d: number) {
   const previous = zoom
   zoom = Math.max(1, Math.min(5, zoom + d))
   dx *= zoom / previous
@@ -64,9 +73,12 @@ scene.onwheel = (e) => {
   e.preventDefault()
   magnify(-Math.sign(e.deltaY))
 }
-function draggable(handle, drag) {
+function draggable(
+  handle: HTMLElement,
+  drag: (dx: number, dy: number, a: number, b: number, x: number, y: number) => void,
+) {
   handle.onpointerdown = (e) => {
-    if (e.target.closest('button')) return
+    if (e.target instanceof Element && e.target.closest('button')) return
     const pos = handle.parentElement
     const a = pos.offsetLeft,
       b = pos.offsetTop,
@@ -83,31 +95,31 @@ draggable(scene, (a, b, _, __, x, y) => {
   draw()
 })
 for (const panel of document.querySelectorAll('section')) {
-  panel.onpointerdown = () => (panel.style.zIndex = ++z)
+  panel.onpointerdown = () => (panel.style.zIndex = String(++z))
   draggable(panel.querySelector('h2'), (u, v, a, b) => {
     const x = Math.min(scene.width - panel.offsetWidth, Math.max(0, a + u))
     const y = Math.min(scene.height - panel.offsetHeight, Math.max(0, b + v))
     Object.assign(panel.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' })
   })
 }
-for (const b of document.querySelectorAll('section h2 button'))
+for (const b of document.querySelectorAll<HTMLButtonElement>('section h2 button'))
   b.onclick = () => (b.closest('section').hidden = true)
-for (const b of document.querySelectorAll('[data-open]'))
+for (const b of document.querySelectorAll<HTMLElement>('[data-open]'))
   b.onclick = () => {
     const panel = $('#' + b.dataset.open)
     panel.hidden = !panel.hidden
-    panel.style.zIndex = ++z
+    panel.style.zIndex = String(++z)
     if (small.matches && !panel.hidden) $(panel.id === 'world' ? '#report' : '#world').hidden = true
   }
-$('#about').onclick = () => $('dialog').showModal()
+$('#about').onclick = () => $<HTMLDialogElement>('dialog').showModal()
 function worldMap() {
   const c = mini.getContext('2d'),
     { width, height } = mini
-  const elev = geography(w.seed)
+  const elev = heights(w.seed, width, height)
   points = generate(w.seed).sites.map(({ x, y }) => [Math.floor(x * width), Math.floor(y * height)])
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
-      const h = elev(x / width, y / height)
+      const h = elev[y * width + x]
       c.fillStyle =
         h < -0.2
           ? '#21498a'
@@ -146,17 +158,17 @@ mini.onclick = (e) => {
 }
 function graph() {
   if (!rows.length) return
-  const key = Object.keys(metrics)[metric],
+  const [key, label] = metrics[metric],
     series = rows.map((r) => r.towns[id][key])
   const min = Math.min(...series),
     max = Math.max(...series)
-  const c = $('#graph').getContext('2d')
+  const c = $<HTMLCanvasElement>('#graph').getContext('2d')
   c.clearRect(0, 0, 224, 72)
   c.fillStyle = '#385451'
   for (let x = 0; x < 224; x += 14) c.fillRect(x, 0, 1, 72)
   for (let y = 0; y < 72; y += 14) c.fillRect(0, y, 224, 1)
   c.fillStyle = '#87fc68'
-  let last
+  let last: [number, number]
   series.forEach((v, i) => {
     const y = 65 - Math.round((60 * (v - min)) / (max - min || 1))
     const x = Math.round((222 * i) / Math.max(1, series.length - 1))
@@ -169,7 +181,7 @@ function graph() {
     last = [x, y]
   })
   const change = series.at(-1) / series[0] - 1
-  $('#metric').textContent = metrics[key] + ' ▸'
+  $('#metric').textContent = label + ' ▸'
   $('#trend').textContent = Number.isFinite(change)
     ? (change > 0 ? '+' : '') + (change * 100).toFixed(1) + '%'
     : '—'
@@ -185,15 +197,15 @@ function graph() {
     rows.at(-1).year +
     '</span>'
 }
-$('#metric').onclick = $('#graph').onclick = () => {
-  metric = (metric + 1) % Object.keys(metrics).length
+$('#metric').onclick = $<HTMLCanvasElement>('#graph').onclick = () => {
+  metric = (metric + 1) % metrics.length
   graph()
 }
 function bulletin() {
   const e = w.events.at(-1 - story)
   if (!e) return
-  $('#news').textContent = 'Y' + e.year + ' • ' + e.title + ' — ' + e.text
-  $('#news').href = './?year=' + e.year + '&event=' + e.id
+  $<HTMLAnchorElement>('#news').textContent = 'Y' + e.year + ' • ' + e.title + ' — ' + e.text
+  $<HTMLAnchorElement>('#news').href = './?year=' + e.year + '&event=' + e.id
 }
 $('#more').onclick = () => {
   if (w) {
@@ -207,14 +219,14 @@ function render() {
   try {
     const key = 'providence-' + w.seed
     const last = localStorage.getItem(key)
-    if (last === null) localStorage.setItem(key, w.year)
+    if (last === null) localStorage.setItem(key, String(w.year))
     $('#recap').classList.toggle('new', last !== null && Number(last) < w.year)
   } catch {}
   $('#place').textContent = t.name
   $('#realm').textContent = realm.name + ' · ' + t.market.specialty
-  $('#town').value = id
-  $('#inspect').href = './?year=' + w.year + '&town=' + id
-  $('#books').href = $('#ledger').href = './ledger.html?town=' + id
+  townSelector.value = String(id)
+  $<HTMLAnchorElement>('#inspect').href = './?year=' + w.year + '&town=' + id
+  $<HTMLAnchorElement>('#books').href = $<HTMLAnchorElement>('#ledger').href = './ledger.html?town=' + id
   const stats = {
     Residents: fmt(t.pop),
     'Grain reserve': ((12 * t.food) / t.pop).toFixed(1) + ' mo',
@@ -234,7 +246,7 @@ function render() {
   view = district(t, realm, w.seed)
   draw()
 }
-function choose(i) {
+function choose(i: number) {
   if (!w) return
   id = (i + w.towns.length) % w.towns.length
   history.replaceState(null, '', '?town=' + id)
@@ -245,10 +257,11 @@ function choose(i) {
   render()
   center()
 }
-$('#town').onchange = (e) => choose(Number(e.target.value))
+const townSelector = $<HTMLSelectElement>('#town')
+townSelector.onchange = () => choose(Number(townSelector.value))
 $('#prev').onclick = () => choose(id - 1)
 $('#next').onclick = $('#forward').onclick = () => choose(id + 1)
-async function read(path) {
+async function read(path: string) {
   const r = await fetch('./api/' + path)
   if (!r.ok) throw Error('World unavailable')
   return r.json()
@@ -261,7 +274,7 @@ async function refresh() {
       rows = readLedger(log)
       w = live
       if (!Number.isInteger(id) || !w.towns[id]) id = 0
-      $('#town').replaceChildren(...w.towns.map((t) => new Option(t.name, t.id)))
+      townSelector.replaceChildren(...w.towns.map((t) => new Option(t.name, String(t.id))))
       story = 0
       bulletin()
       render()
