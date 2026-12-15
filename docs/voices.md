@@ -4,11 +4,19 @@ A god can spend a turn speaking to another god, choosing a mortal or stealing cr
 
 ## Letters between gods
 
-A letter costs one power. A god can appeal for help at a town it cares about, or warn another god away from it. Jealous gods and rivals issue threats. A warning lowers trust immediately. Only the correspondents keep the letter. Spectators can read it, and the titles of recent events can reveal that a conversation occurred. Mortals cannot read the correspondence.
+A god can spend one power and one council turn to request rain or warn a rival away from a town. Only the two gods receive the letter. Other gods and the Oracle see no private titles or quotes. Spectators can read both sides in **Pantheon → Private letters**.
 
-At its next council, the recipient receives a quotation from the oldest pending letter. It may reply, intervene or spend its turn elsewhere. A reply links back to the original letter. An unanswered request loses its influence once the recipient acts or 60 years pass. A dead sender cannot demand a response from a successor.
+The recipient sees its oldest unanswered letter. It can reply, intervene, or ignore the request. An appeal expires after the recipient acts or 60 years pass. Jealous gods and rivals send threats. A threat costs one point of trust and can provoke a curse or banner.
 
-A request raises the appeal of helping the town. Proud and jealous gods can react to a threat by favoring a curse or banner there. Help builds trust. A hostile intervention costs two points of trust and can stay in the sender's memory for centuries. The simulation reads the chosen action and target to decide what happened. The model can use a letter's wording, but a promise written in a letter has no binding force. Only a formal [granary oath](strategy.md) creates a reserve.
+## Promises of rain
+
+Two gods can challenge a third with more worshippers than either of them. The sender asks for rain in the town where the rival has the largest share of believers. Trust and a shared rival make acceptance more likely. The intervention competes for worshippers through the usual rules for [religion](religion.md). The town can credit another god.
+
+A god can decline for one power or promise rain for four. One pays for the letter and three pay for the rain in advance. Only the engine's `promise` action binds the god. A reply can sound convincing without committing the sender. [Granary oaths](strategy.md) remain separate.
+
+At the god's next council, rain at the agreed town costs no further power. Keeping the promise adds two points of trust. Any other decision, including silence, breaks the promise and costs three points. Trust stays between −3 and 3. Each god can owe one promise. Neither side can pass it to a successor.
+
+Open **Promise kept** or **Promise broken** to see the change in trust. **What led to this** links to the agreement and the request. **See the decision** opens the public act when there was one. A silent god leaves no public act.
 
 ## The chosen mortal
 
@@ -31,3 +39,5 @@ A god can also impersonate a rival during a natural drought. The public confessi
 Each god keeps six letters and eight personal memories. New memories can displace older ones. Betrayals outrank ordinary requests, so a single injury can remain salient across many generations. One salient memory and a short quotation can enter the next decision. The model receives up to 96 characters of the letter. The full text stays in the archive.
 
 Run `node --test tests/voices.test.js` to check replies across council turns, threats, anointment, grief, fraud, retired patrons and a 600-year replay through serialized snapshots.
+
+Run `node --test tests/diplomacy.test.js` to replay both outcomes of a bargain at Rill and compare autonomous councils with the earlier rules.

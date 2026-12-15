@@ -401,10 +401,10 @@ function deity(id: number) {
     '<h4>Recent decisions</h4>' +
     ([...g.memory]
       .reverse()
-      .map(
-        (m) =>
-          `<blockquote>“${escape(m.speech)}”<small>Year ${m.year} · ${m.kind} · ${world.towns[m.site].name} · ${m.source}</small></blockquote>`,
-      )
+      .map((m) => {
+        const kind = ['whisper', 'promise', 'decline'].includes(m.kind) ? 'Private letter' : m.kind
+        return `<blockquote>“${escape(m.speech)}”<small>Year ${m.year} · ${kind} · ${world.towns[m.site].name} · ${m.source}</small></blockquote>`
+      })
       .join('') || 'No decisions yet.') +
     '<h4>Interventions</h4>' +
     list(world.events.filter((e) => (e.god === id || e.peer === id) && e.year >= (g.born ?? 0)))
@@ -414,12 +414,16 @@ function detail(id: number) {
   const e = events.get(id)
   heading('Event record', 'scroll', 'home')
   const before = events.get(e.cause)
+  const deadline = e.pact === 'kept' || e.pact === 'broken' ? 'in year ' + e.year : 'at the next council'
   const effects = [...events.values()]
-    .filter((a) => a.cause === e.id && a.year <= world.year)
+    .filter((a) => (a.cause === e.id || a.actionId === e.id) && a.year <= world.year)
     .sort((a, b) => a.id - b.id)
   return (
     `<div class="feature"><div class="bar">${seal(e.type)}<small>Year ${e.year} · ${category(e.type)} ${e.source ? ' · ' + e.source : ''}</small></div>
- <h1>${escape(e.title)}</h1><p>${escape(e.text)}</p><div class="bar">${action('town:' + e.site, icon('pin') + world.towns[e.site].name)}${action('watch:' + id, icon('play') + 'Replay')}${action('story:' + id, 'Read story')}
+ <h1>${escape(e.title)}</h1><p>${escape(e.text)}</p>
+ ${e.pact ? `<p><b>Terms</b> · Rain for ${escape(world.towns[e.site].name)} ${deadline}${e.rival ? ' · Against ' + escape(e.rival) : ''}</p>` : ''}
+ <div class="bar">${action('town:' + e.site, icon('pin') + world.towns[e.site].name)}${action('watch:' + id, icon('play') + 'Replay')}${action('story:' + id, 'Read story')}
+ ${e.actionId ? action('visit:' + e.year + ',' + e.actionId, 'See the decision') : ''}
  ${world.economy && e.year >= world.economy.since && ['market', 'trade', 'famine', 'drought', 'prophecy', 'alliance', 'dispute'].includes(e.type) ? action('ledger:' + e.site + ',' + e.year, icon('ledger') + 'Ledger') : ''}
  ${world.people?.[e.person] ? action('person:' + e.person, world.people[e.person].name) : ''}
  ${e.faith && world.faiths?.[e.faith] ? action('rite:' + encodeURIComponent(e.faith), e.faith) : ''}
@@ -433,6 +437,8 @@ function detail(id: number) {
         (a) =>
           a.id !== id &&
           a.id !== e.cause &&
+          a.id !== e.actionId &&
+          a.actionId !== id &&
           a.cause !== id &&
           a.year <= world.year &&
           Math.abs(e.year - a.year) <= 5 &&
@@ -973,19 +979,10 @@ function failed(e: unknown) {
   notice('The archive is unavailable. Retrying…')
   if (dialog.open) show('<h1>Archive unavailable</h1><p>Try again in a moment.</p>')
 }
+let headTag: string
 async function poll() {
   if (document.hidden) return
-  const headers = head
-    ? {
-        'If-None-Match':
-          '"' +
-          head.seed +
-          '-' +
-          head.year +
-          (head.oracle ? '-v4' : head.economy ? '-v3' : head.version === 2 ? '-v2' : '') +
-          '"',
-      }
-    : {}
+  const headers = head && headTag ? { 'If-None-Match': headTag } : {}
   const response = await fetch('/api/world', { headers, cache: 'no-store' })
   if (response.status === 304) {
     notice()
@@ -993,8 +990,10 @@ async function poll() {
   }
   if (!response.ok) throw Error('Cannot load world')
   const next = await response.json()
+  const tag = response.headers.get('etag')
   notice()
   if (!head) {
+    headTag = tag
     head = world = put(next)
     readFollows(head)
     const params = new URLSearchParams(location.search)
@@ -1068,7 +1067,8 @@ async function poll() {
     }
   } else if (next.year < head.year || next.seed !== head.seed) {
     location.reload()
-  } else if (next.year > head.year) {
+  } else if (next.year > head.year || tag !== headTag) {
+    headTag = tag
     const current = world === head
     head = put(next)
     ticks()

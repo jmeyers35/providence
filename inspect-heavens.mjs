@@ -67,6 +67,46 @@ try {
   await page.waitForTimeout(500)
   await cmd('gods')
   assert.equal(await page.locator('.oracle').count(), 0)
+  const records = await (await fetch(base + '/api/events')).json()
+  for (const [status, width, height] of [
+    ['kept', 1440, 950],
+    ['broken', 390, 844],
+  ]) {
+    const outcome = records.find((e) => e.pact === status && e.actionId && e.rival)
+    if (!outcome) continue
+    await page.setViewportSize({ width, height })
+    await visit(outcome.year, outcome.id)
+    if (width < 760 && (await page.locator('.expand[aria-label="Expand panel"]').count()))
+      await click('.expand')
+    await cmd('god:' + outcome.god)
+    const letter = page.locator(
+      '.divinity .testimony[data-do="visit:' + outcome.year + ',' + outcome.id + '"]',
+    )
+    await letter.waitFor()
+    assert.ok((await letter.innerText()).includes('Against ' + outcome.rival))
+    await letter.scrollIntoViewIfNeeded()
+    await shot('letters-' + status)
+    await letter.click()
+    await page.waitForSelector('[data-do="watch:' + outcome.id + '"]')
+    const panel = page.locator('#panel')
+    assert.match(await panel.innerText(), /Private letter/i)
+    assert.ok((await panel.innerText()).includes(outcome.title))
+    assert.equal(await panel.locator('[data-do="event:' + outcome.cause + '"]').count(), 1)
+    await shot('promise-' + status)
+    await cmd('visit:' + outcome.year + ',' + outcome.actionId)
+    await page.waitForSelector('[data-do="watch:' + outcome.actionId + '"]')
+    await cmd('event:' + outcome.id)
+    await cmd('event:' + outcome.cause)
+    await page.waitForSelector('[data-do="watch:' + outcome.cause + '"]')
+    assert.match(await panel.innerText(), /promises .* rain at/)
+    await cmd('story:' + outcome.cause)
+    const chain = page.locator('.sheet ol')
+    await chain.waitFor()
+    assert.match(await chain.innerText(), /Private letter/)
+    await click('.sheet ol [data-do="visit:' + outcome.year + ',' + outcome.actionId + '"]')
+    await page.waitForSelector('[data-do="watch:' + outcome.actionId + '"]')
+    console.log('Traced', outcome.title)
+  }
   assert.deepEqual(errors, [])
   console.log('Passed live, legacy links, birth, shrine, ledger, mobile and historic traversal')
 } finally {

@@ -38,7 +38,7 @@ To rehearse the diplomacy upgrade, export the last revision before diplomacy int
 
 ```sh
 previous=$(mktemp -d)
-git archive e6df7ac | tar -x -C "$previous"
+git archive 1a9e960 | tar -x -C "$previous"
 node verify-migration.js "$previous"
 node verify-migration.js "$previous" https://providence-atlas.jacobmeyers065.workers.dev
 npm run deploy -- --dry-run

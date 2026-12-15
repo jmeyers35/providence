@@ -1,4 +1,4 @@
-import type { World, God, Town, Reference, Bond } from './engine.js'
+import type { World, God, Town, Reference, Bond, Correspondence } from './engine.js'
 import { icon } from './art.js'
 import { recovery } from './engine.js'
 
@@ -140,6 +140,14 @@ function bond(w: World, b: Bond) {
   return `<div class="divine-bond"><strong>${person}</strong> · ${town(w.towns[b.site])} <p>${link(visit(b), 'Year ' + b.year + ' · Read the record')}</p></div>`
 }
 
+const pactLabel: Record<Correspondence['pact'], string> = {
+  proposed: 'Rain requested',
+  promised: 'Rain promised',
+  refused: 'Rain refused',
+  kept: 'Promise kept',
+  broken: 'Promise broken',
+}
+
 export function divinity(w: World, g: God) {
   if (!w.oracle || !g) return ''
   const authored = g.source === 'model' ? 'Model' : 'Instinct'
@@ -148,9 +156,12 @@ export function divinity(w: World, g: God) {
     : 'Founding deity'
   const prayers = w.towns.filter((t) => t.temple.prayer?.uid === g.uid)
   const laws = w.towns.filter((t) => t.temple.law?.uid === g.uid)
-  const letters = [...(g.letters ?? [])]
-    .reverse()
-    .map((l) => entry(l, '“' + l.text + '”', l.from + ' → ' + l.to))
+  const letters = [...(g.letters ?? [])].reverse().map((l) => {
+    const label = l.pact
+      ? pactLabel[l.pact] + ' · ' + w.towns[l.site].name + (l.rival ? ' · Against ' + l.rival : '')
+      : '“' + l.text + '”'
+    return entry(l, label, l.from + ' → ' + l.to)
+  })
   return `<section class="divinity">
    <div class="epiphany">
     ${portrait(g)}

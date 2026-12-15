@@ -42,7 +42,11 @@ const button = (command: string, text: string, style = 'ink') =>
   `<button class="${style}" data-do="${esc(command)}">${esc(text)}</button>`
 const signed = (n: number) => (n > 0 ? '+' : '') + n.toLocaleString('en-US')
 const visit = (e: ChronicleEvent, text = 'Year ' + e.year + ' · ' + e.title) =>
-  button('visit:' + e.year + ',' + e.id, text, 'ink event')
+  button(
+    'visit:' + e.year + ',' + e.id,
+    e.type === 'letter' ? 'Private letter · ' + text : text,
+    'ink event',
+  )
 const storageKey = (w: World) => 'gazette-' + w.seed + (w.oracle?.since === 0 ? '-from-zero' : '')
 export function readFollows(w: World) {
   try {
@@ -112,13 +116,17 @@ function news(e: Chapter, article?: Article, events: Chapter[] = []) {
       <p>${lines.join(' ')}</p>${quote}</div>`
   }
   const quote = e.speech && e.speaker && e.text.startsWith('“' + e.speech + '”')
-  if (!quote) return `<p>${esc(e.text)} ${visit(e, '#' + e.id)}</p>`
+  if (!quote || e.type === 'letter') return `<p>${esc(e.text)} ${visit(e, '#' + e.id)}</p>`
   return `<p><b>${esc(e.speaker)} said</b> “${esc(e.speech)}” ${visit(e, '#' + e.id)}</p>
     <p><b>On the ground</b> ${esc(e.text.slice(e.speech.length + 2).trim())} ${visit(e, '#' + e.id)}</p>`
 }
 
 function chapter(e: Chapter) {
-  return `<li>${visit(e)}${e.cause ? ' · ' + button('visit:' + e.causeYear + ',' + e.cause, 'Recorded cause #' + e.cause) : ''}${e.act ? ' · ' + button('visit:' + e.year + ',' + e.act, 'Answered by #' + e.act) : ''}</li>`
+  const links = [visit(e)]
+  if (e.cause) links.push(button('visit:' + e.causeYear + ',' + e.cause, 'Recorded cause #' + e.cause))
+  if (e.act) links.push(button('visit:' + e.year + ',' + e.act, 'Answered by #' + e.act))
+  if (e.actionId) links.push(button('visit:' + e.year + ',' + e.actionId, 'Decision #' + e.actionId))
+  return `<li>${links.join(' · ')}</li>`
 }
 const compareButton = (e: Chapter, until: number) =>
   e.speech && e.god != null && e.kind && until > e.year

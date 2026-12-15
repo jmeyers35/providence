@@ -1,7 +1,12 @@
 export type Terrain = { seed: number; sites: { x: number; y: number; quality: number }[] }
 export type Reference = { id: number; year: number }
 type Memory = Reference & { text: string }
-export interface ChronicleEvent extends Memory {
+export type Correspondence = {
+  pact?: 'proposed' | 'promised' | 'refused' | 'kept' | 'broken'
+  rival?: string
+  actionId?: number
+}
+export interface ChronicleEvent extends Memory, Correspondence {
   title: string
   site: number
   type: string
@@ -143,7 +148,7 @@ export interface God {
   warning?: Reference
   chosen?: Bond | null
   grief?: Bond | null
-  letters?: (Memory & { from: string; to: string })[]
+  letters?: (Memory & Correspondence & { from: string; to: string; site: number })[]
   recollections?: Memory[]
 }
 
@@ -167,6 +172,7 @@ export interface World {
   year: number
   serial: number
   version?: number
+  diplomacy?: number
   events: ChronicleEvent[]
   realms: Realm[]
   towns: Town[]
