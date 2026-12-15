@@ -100,7 +100,8 @@ function hover(id, x, y) {
   tip.hidden = id == null
   if (id == null) return
   const t = world.towns[id]
-  tip.innerHTML = `<strong>${t.name}</strong> · ${world.realms[t.realm].name}<br>${num(t.pop)} people · ${t.faith}`
+  const realm = world.realms[t.realm].name
+  tip.innerHTML = `<strong>${t.name}</strong> · ${t.capital ? 'Capital of ' : ''}${realm}<br>${num(t.pop)} people · ${t.faith}`
   tip.style.left = Math.min(x + 16, innerWidth - tip.offsetWidth - 12) + 'px'
   tip.style.top = Math.min(y + 16, innerHeight - tip.offsetHeight - 12) + 'px'
 }
@@ -594,7 +595,7 @@ function about() {
     ['Realms', new Set(head.towns.map((t) => t.realm)).size],
     ['Living gods', head.gods.filter((g) => !g.died).length],
   ])}
-  <p>Select a town on the map for its people and trade. Choose Towns to see its streets. Use Find or press / to look up names, events or years.</p>
+  <p>Larger towns have more people. Gold crowns mark capitals. Select a town on the map for its people and trade. Choose Towns to see its streets. Use Find or press / to look up names, events or years.</p>
   <p>Open a chronicle entry to trace its causes. Drag the timeline or choose the year to travel back. Go live returns to the present.</p>
   <p>Follow a realm to put its stories first in Catch up. This browser remembers your choice and last visit.</p>
   <p>Divine records mark decisions made by a model or by instinct. Both follow the same rules.</p>`)

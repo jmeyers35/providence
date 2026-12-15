@@ -287,11 +287,17 @@ function borders(land, colors, towns) {
 }
 
 function village(town, color) {
-  const c = surface(48, 48)
   const rng = random(town.id * 550091)
   const ink = '#302634'
-  const large = town.capital
-  c.translate(24, 41)
+  // Use a fixed scale across years, bounded for legibility and spacing.
+  const width = clamp(8 + town.pop / 150, 17, 52)
+  const large = width >= 40
+  const medium = width >= 28 && !large
+  const spread = large ? 15 : medium ? 9 : 5
+  const peak = large ? 25 : medium ? 17 : 11
+  // Each outer roof extends four pixels either side of its center.
+  const c = surface(2 * spread + 9, peak + 3)
+  c.translate(spread + 4, peak)
   const rect = (x, y, w, h, fill) => {
     c.fillStyle = fill
     c.fillRect(x, y, w, h)
@@ -309,13 +315,13 @@ function village(town, color) {
     for (let i = 0; i <= roof; i++) {
       const r = Math.round((1 - i / roof) * (width + 1))
       rect(x - r - 1, y - height - i - 1, r * 2 + 3, 2, ink)
-      rect(x - r, y - height - i, r * 2 + 1, 1, large ? color : '#af4335')
+      rect(x - r, y - height - i, r * 2 + 1, 1, color)
       rect(x - r, y - height - i, 1, 1, '#ffe5ac')
       rect(x + 1, y - height - i, r, 1, '#2b182e66')
     }
   }
-  rect(large ? -18 : -10, -1, large ? 37 : 22, 3, '#2c301c77')
-  rect(large ? -14 : -8, 2, large ? 32 : 17, 1, '#3b291754')
+  rect(-spread - 3, -1, 2 * spread + 7, 3, '#2c301c77')
+  rect(-spread, 2, 2 * spread + 1, 1, '#3b291754')
   if (large) {
     const style = town.origin % 3
     house(-8, -3, 3, style === 1 ? 15 : 11, style === 2 ? 7 : 5)
@@ -331,22 +337,52 @@ function village(town, color) {
     rect(-1, -5, 3, 3, ink)
     house(-10, 0, 2, 8, 4)
     house(10, 0, 2, 8, 4)
+  } else if (medium) {
+    house(-5, -3, 3, 7, 5)
+    house(5, -3, 3, 8, 4)
+    house(0, -1, 4, 10, 5)
   } else {
-    house(0, -2, 3, town.pop > 4000 ? 7 : 5, town.pop > 3000 ? 5 : 3)
+    house(0, -2, 3, 5, 3)
   }
-  for (let i of [-1, 1]) {
-    if (large || i < 0 || town.pop > 2000) house((large ? 15 : 5) * i, 0, 2, 3 + Math.floor(rng() * 3), 3)
-  }
-  const mast = large ? -34 : -19
-  rect(0, mast, 1, 8, ink)
-  rect(0, mast - 1, 1, 1, '#f5c764')
-  for (let i = 0; i < 10; i++) {
-    const y = mast + Math.round(Math.sin(i * 0.59))
-    const h = i > 6 ? Math.round(6 - (i - 6) * 1.6) : 6
-    rect(1 + i, y, 1, h + 1, ink)
-    rect(1 + i, y, 1, h, color)
-    rect(1 + i, y, 1, 1, '#ffedc0')
-  }
+  for (const i of [-1, 1]) house(spread * i, 0, 2, 3 + Math.floor(rng() * 3), 3)
+  return { image: c.canvas, width, marker: marker(town.capital, color) }
+}
+
+// Crowns and flags stay legible even on the smallest towns.
+function marker(capital, color) {
+  const c = surface(13, 10)
+  const palette = { '#': '#302634', '*': '#ffe366', '+': '#df8c24', '=': color, '-': '#ffedc0' }
+  const pixels = capital
+    ? [
+        '      #      ',
+        '##   #*#   ##',
+        '#*#  #*#  #*#',
+        '#**##***##**#',
+        ' #*********# ',
+        ' #+++*#*+++# ',
+        ' ########### ',
+        ' #*********# ',
+        ' ########### ',
+      ]
+    : [
+        '*      ----',
+        '#-    -====',
+        '#=----====#',
+        '#=========#',
+        '#========#',
+        '#========#',
+        '#======##',
+        '##====#',
+        '# ####',
+        '#',
+      ]
+  pixels.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === ' ') continue
+      c.fillStyle = palette[row[x]]
+      c.fillRect(x, y, 1, 1)
+    }
+  })
   return c.canvas
 }
 
@@ -521,7 +557,8 @@ export function mount(canvas, terrain, onSelect, onHover) {
       }
     }
     ctx.restore()
-    const size = clamp(scale ** 0.55, 0.75, 2.8)
+    const size = clamp(scale ** 0.55, 0.55, 2.8)
+    const markerSize = Math.max(1, size)
     hits = []
     const labels = []
     if (bay.score > 22 && scale > 0.76) {
@@ -545,24 +582,24 @@ export function mount(canvas, terrain, onSelect, onHover) {
       const x = sites[i].x * W * scale + left,
         y = sites[i].y * H * scale + top
       const major = town.capital
-      const s = size * (major ? 1.21 : 0.94)
+      const sprite = sprites[i]
+      const span = size * sprite.width
+      const roof = span * 0.64
+      const above = roof + 10 * markerSize
       if (i === selected || i === hover) {
         ctx.strokeStyle = '#fff5bf'
         ctx.lineWidth = 2
         ctx.shadowColor = '#452f1b'
         ctx.shadowBlur = 4
         ctx.beginPath()
-        ctx.arc(x, y - 9 * s, (major ? 24 : 18) * s + Math.sin(t * 3), 0, Math.PI * 2)
+        ctx.arc(x, y - above * 0.4, Math.max(span, above) * 0.68 + Math.sin(t * 3), 0, Math.PI * 2)
         ctx.stroke()
         ctx.shadowBlur = 0
       }
-      if (scale > 0.7 || major) {
-        ctx.drawImage(sprites[i], x - 24 * s, y - 41 * s, 48 * s, 48 * s)
-      } else {
-        ctx.fillStyle = world.realms[town.realm].color
-        ctx.fillRect(x - 3, y - 3, 6, 6)
-      }
-      hits.push({ i, x, y, rx: 15 * s, above: major ? 35 * s : 19 * s, below: 6 * s })
+      ctx.drawImage(sprite.image, x - span / 2, y - roof, span, roof + 3 * size)
+      const mast = x - (major ? 6 : 0) * markerSize
+      ctx.drawImage(sprite.marker, mast, y - above, 13 * markerSize, 10 * markerSize)
+      hits.push({ i, x, y, rx: span / 2, above, below: 5 * size })
       if (i === selected || i === hover || major || scale > 1.65) labels.push({ town, x, y })
     }
     labels.sort((a, b) => Number(b.town.capital) - Number(a.town.capital))
