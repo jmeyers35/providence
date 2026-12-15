@@ -88,7 +88,8 @@ pub struct Season {
     soil: f64,
     food: f64,
     sick: f64,
-    weather: f64,
+    ward: f64,
+    stress: f64,
     equipment: f64,
     retention: f64,
     harvest: f64,
@@ -98,6 +99,11 @@ pub struct Season {
 static mut MARKET: [Market; LIMIT] = unsafe { std::mem::zeroed() };
 static mut OUTPUT: [Shipment; LIMIT * ROADS * GOODS] = unsafe { std::mem::zeroed() };
 static mut SEASON: [Season; LIMIT] = unsafe { std::mem::zeroed() };
+
+#[no_mangle]
+pub extern "C" fn abi_version() -> u32 {
+    1
+}
 
 #[no_mangle]
 pub extern "C" fn markets() -> *mut Market {
@@ -116,14 +122,33 @@ pub extern "C" fn capacity() -> usize {
     LIMIT
 }
 
+#[no_mangle]
+pub extern "C" fn roll(seed: u32, year: u32, id: u32, channel: u32) -> f64 {
+    let mut v = seed
+        ^ year.wrapping_mul(0x7f4a7c15)
+        ^ id.wrapping_mul(0xa5cb9243)
+        ^ channel.wrapping_mul(0x9e3779b1);
+    v = (v ^ (v >> 16)).wrapping_mul(0x7feb352d);
+    v = (v ^ (v >> 15)).wrapping_mul(0x846ca68b);
+    f64::from(v ^ (v >> 16)) / 4_294_967_296.0
+}
+
 // Calls are synchronous. The host never accesses the buffers during a phase.
 #[no_mangle]
-pub extern "C" fn harvest(n: usize) {
+pub extern "C" fn harvest(n: usize, seed: u32, year: u32) {
     assert!(n <= LIMIT);
-    for town in unsafe { std::slice::from_raw_parts_mut(seasons(), n) } {
+    let towns = unsafe { std::slice::from_raw_parts_mut(seasons(), n) };
+    for (id, town) in towns.iter_mut().enumerate() {
+        let weather = if town.ward > 0.0 {
+            1.29
+        } else if town.stress > 0.0 {
+            0.51
+        } else {
+            0.82 + roll(seed, year, id as u32, 2) * 0.38
+        };
         let fields = town.base * (1.0 + town.tech * 0.08);
         let labor = town.pop * if town.sick > 0.0 { 1.02 } else { 1.39 };
-        town.harvest = ((fields * town.soil).min(labor) * town.weather * town.equipment).round();
+        town.harvest = ((fields * town.soil).min(labor) * weather * town.equipment).round();
         town.food = (town.food * town.retention).floor() + town.harvest;
         town.soil = (town.soil + 0.035 - 0.04 * (town.pop / fields).powi(2)).clamp(0.54, 1.0);
     }

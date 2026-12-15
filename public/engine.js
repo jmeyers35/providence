@@ -1,4 +1,4 @@
-import { kernel } from './kernel.js'
+import { kernel, seasonSize } from './kernel.js'
 import {
   initOracle,
   consult,
@@ -501,12 +501,12 @@ function sow(w, t, core) {
     )
     t.study = 0
   }
+  const factor = w.economy ? produce(w, t) : 1
+  const keep = court.trait === 'Steward' ? 0.9 : 0.79
+  if (core) return core.sow(t, factor, keep)
   const fields = t.base * (1 + t.tech * 0.08)
   const workers = t.pop * (t.plague ? 1.02 : 1.39)
   const weather = t.ward ? 1.29 : t.stress ? 0.51 : 0.82 + roll(w, t.id, 2) * 0.38
-  const factor = w.economy ? produce(w, t) : 1
-  const keep = court.trait === 'Steward' ? 0.9 : 0.79
-  if (core) return core.sow(t, weather, factor, keep)
   const harvest = Math.round(Math.min(fields * t.soil, workers) * weather * factor)
   if (w.economy) t.market.harvest = harvest
   t.food = Math.floor(t.food * keep) + harvest
@@ -597,7 +597,8 @@ function deliver(w, donor, t, sent) {
 }
 
 function winter(w, t, seasons) {
-  const hunger = seasons ? seasons[t.id * 11 + 10] : Math.max(0, 1 - t.food / t.pop)
+  const row = t.id * seasonSize
+  const hunger = seasons ? seasons[row + 11] : Math.max(0, 1 - t.food / t.pop)
   if (hunger > 0.29 && !t.shortage) {
     t.shortage = record(
       w,
@@ -612,8 +613,8 @@ function winter(w, t, seasons) {
   }
   if (hunger < 0.02) t.shortage = null
   if (seasons) {
-    t.food = seasons[t.id * 11 + 4]
-    t.pop = seasons[t.id * 11]
+    t.food = seasons[row + 4]
+    t.pop = seasons[row]
   } else {
     const lost = Math.round(t.pop * (hunger * 0.36 + (t.plague ? 0.065 : 0)))
     t.food = Math.round(Math.max(0, Math.min(t.food - t.pop, t.pop * 0.64)))
@@ -812,7 +813,7 @@ export function step(w, decisions = []) {
   w.routes = []
   const core = kernel && w.towns.length <= kernel.limit ? kernel : null
   for (const t of w.towns) sow(w, t, core)
-  core?.harvest(w.towns)
+  core?.harvest(w)
   if (w.economy) clearMarkets(w, deliver)
   else if (w.rules.trade) for (const t of w.towns) exchange(w, t)
   for (const t of w.towns) t.incoming = 0
