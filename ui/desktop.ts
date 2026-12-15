@@ -147,10 +147,8 @@ export function menu(page: 'atlas' | 'ledger' | 'classic') {
     art('find') + '<span>Find</span><span class="hint">people, places, events…</span><kbd>/</kbd>'
   const right = atlas
     ? `<button data-do="find" id="find" title="Search the atlas (/)">${find}</button>
-       <button data-do="away" id="recap" title="What changed since your last visit?">Catch up</button>
        <button data-do="info" aria-label="Atlas guide" title="Atlas guide">?</button>`
-    : `<a id="find" href="./?view=find" title="Search the atlas">${find}</a>
-       <a href="./?view=away" id="recap">Catch up</a>` +
+    : `<a id="find" href="./?view=find" title="Search the atlas">${find}</a>` +
       (classic
         ? '<span id="date">Loading…</span><button id="about" aria-label="Town guide" title="Town guide">?</button>'
         : '')

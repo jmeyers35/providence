@@ -128,7 +128,6 @@ nav button.active:before {
   gap: 20px;
   color: #b8b9ae;
 }
-#recap,
 .bordered {
   color: #f1d5a2;
   border: 1px solid #bfa47280;
@@ -137,14 +136,6 @@ nav button.active:before {
   padding: 9px 15px;
   font: 600 14px var(--sans);
 }
-#recap.new:after {
-  content: '';
-  height: 7px;
-  width: 7px;
-  border-radius: 50%;
-  background: var(--gold);
-}
-#recap:hover,
 .bordered:hover {
   background: #b68e4629;
 }
@@ -613,12 +604,6 @@ article .row {
   .tools {
     gap: 10px;
   }
-  #recap span {
-    display: none;
-  }
-  #recap {
-    padding: 7px;
-  }
   nav button {
     font-size: 13px;
   }
@@ -670,9 +655,6 @@ article .row {
   .brand {
     justify-content: flex-start;
     font-size: 19px;
-  }
-  #recap {
-    border: 0;
   }
   main {
     grid-template-columns: 100%;

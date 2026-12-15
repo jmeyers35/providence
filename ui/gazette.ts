@@ -3,13 +3,13 @@ import { generate } from './engine.js'
 import { heights } from './kernel.js'
 import { census } from './society.js'
 import { sprite } from './desktop.js'
-import { headlines, period, type Chapter, type Story } from './chronicle.js'
+import { period, type Chapter } from './chronicle.js'
 import { compare, type Outcome } from './compare.js'
 
 type Interest = { key: string; label: string; year: number; command: string }
 type Article = { id: number; headline: string; sentences: { event: number; text: string }[] }
 type Edition = { year: number; editor: string; leads: number[]; articles?: Article[] }
-type Dispatch = Story & { article?: Article }
+type Dispatch = { lead: Chapter; events: Chapter[]; article?: Article }
 type Paper = {
   since: number
   until: number
@@ -19,12 +19,9 @@ type Paper = {
   next?: number
 }
 export type Page = {
-  since: number
   until: number
-  edition?: boolean
   story?: number
   before?: number
-  returning?: boolean
   expanded?: boolean
   compared?: string
   scroll?: number
@@ -174,7 +171,7 @@ function feature(s: Dispatch, w: World, all: Chapter[], until: number) {
     : answer
       ? button('visit:' + answer.causeYear + ',' + answer.cause, 'The petition')
       : ''
-  return `<section class="lead">${art(e)}<small>${s.personal ? 'Following · ' : ''}${place} / ${dateline}</small>
+  return `<section class="lead">${art(e)}<small>${place} / ${dateline}</small>
     <h2>${esc(title)}</h2>
     ${answer ? `<p>${petitionLink} ${visit(answer, answer.title)}.</p>` : ''}
     ${campaign && !s.article ? visit(e, e.title) : ''}${news(e, s.article, s.events)}
@@ -188,20 +185,20 @@ function feature(s: Dispatch, w: World, all: Chapter[], until: number) {
     }
     ${sources(w, e)}
     ${petition?.person != null ? record(petition.year, 'person:' + petition.person, 'Meet the petitioner · ' + petition.year) : ''}
-    <div class="press-tools">${button('story:' + e.id, 'Read the story', 'bordered')} ${follow(w, 'story:' + s.story, 'story', 'story:' + e.id)} ${compareButton(e, until)}</div>
+    <div class="press-tools">${button('story:' + e.id, 'Read the story', 'bordered')} ${follow(w, 'story:' + e.story, 'story', 'story:' + e.id)} ${compareButton(e, until)}</div>
     <div id="comparison" aria-live="polite"></div></section>`
 }
 
 function brief(s: Dispatch) {
   const e = s.lead
-  return `<section class="brief">${art(e)}<small>${s.personal ? 'Following · ' : ''}Year ${e.year}</small>
+  return `<section class="brief">${art(e)}<small>Year ${e.year}</small>
     <h3>${visit(e, s.article?.headline ?? e.title)}</h3>${news(e, s.article, s.events)}${button('story:' + e.id, 'Trace this story ›')}</section>`
 }
 
 function subscriptions() {
   const items = [...interests.values()].map((i) =>
     i.command.startsWith('story:')
-      ? button(i.command, i.label + ' #' + i.key.slice(6) + ' · Following')
+      ? button('latest:' + i.command.slice(6), i.label + ' #' + i.key.slice(6) + ' · Following')
       : record(i.year, i.command, i.label + ' · Following'),
   )
   return items.length ? `<div class="press-tools">${items.join(' ')}</div>` : ''
@@ -275,62 +272,48 @@ export function illustrate(container: HTMLElement, frames: Map<number, World>) {
   })
 }
 export async function gazette(page: Page, read: Read, frame: Frame, latest: number) {
-  const { edition, story } = page
-  const start = Math.max(page.since, page.until - 500)
   const packet: Paper = await read(
-    edition ? 'gazette?edition=' + page.until : `gazette?since=${start}&until=${page.until}`,
+    page.story ? 'gazette?until=' + page.until : 'gazette?edition=' + page.until,
   )
-  const { records, editions, years, next } = packet
-  const since = edition ? packet.since : page.since
-  const until = packet.until
-  const editionPlan = edition && editions[0]
-  const issueBar = edition
-    ? `<div class="issues" aria-label="Browse editions">
+  const { records, editions, years, next, since, until } = packet
+  const frames = new Map<number, World>()
+  const heading = (
+    date: string,
+    range: string,
+  ) => `<div class="kicker">${date}</div><div class="sheet"><h1>Providence Gazette</h1>
+    <div class="dateline"><span>${range}</span> ${button('live', 'Live atlas ↗')}</div>`
+  if (page.story)
+    return {
+      frames,
+      issue: null,
+      html:
+        heading('Story archive', 'Through year ' + until) +
+        (await storyPage(page, read, frame, records, latest)) +
+        '</div>',
+    }
+  const editionPlan = editions[0]
+  const date =
+    'Morning Chronicle · ' +
+    (editionPlan.articles?.length
+      ? 'Dispatches'
+      : editionPlan.editor === 'model'
+        ? 'Editor’s selection'
+        : 'Archive digest')
+  const issueBar = `<div class="issues" aria-label="Browse editions">
     ${years.length > 1 ? button('edition:' + years[1], '‹ Earlier', 'bordered') : ''}
     <select id="issue" aria-label="Choose an issue">${years.map((y) => `<option value="${y}">Year ${y}</option>`).join('')}</select>
     ${next ? button('edition:' + next, 'Later ›', 'bordered') + button('gazette', 'Latest') : `<span>Next issue · Year ${(Math.floor(until / period) + 1) * period}</span>`}
     </div>`
-    : ''
-  const date = story
-    ? 'Story archive'
-    : edition
-      ? 'Morning Chronicle · ' +
-        (editionPlan?.articles?.length
-          ? 'Dispatches'
-          : editionPlan?.editor === 'model'
-            ? 'Editor’s selection'
-            : 'Archive digest')
-      : page.returning
-        ? 'While you were away'
-        : 'Morning Chronicle'
-  const frames = new Map<number, World>()
-  const heading = `<div class="kicker">${date}</div><div class="sheet"><h1>Providence Gazette</h1>
-    <div class="dateline"><span>${story ? 'Through year ' + until : 'Years ' + (since + 1) + ' – ' + until}</span> ${story || edition ? button('away', 'While away') : ''} ${button('live', 'Live atlas ↗')}</div>${issueBar}`
-  if (story)
-    return {
-      frames,
-      issue: null,
-      html: heading + (await storyPage(page, read, frame, records, latest)) + '</div>',
-    }
   const [past, end] = await Promise.all([frame(since), frame(until)])
   const population = (w: World) => w.towns.reduce((sum, t) => sum + t.pop, 0)
   const changed = end.towns.filter((t) => past.towns[t.id].realm !== t.realm)
-  const selected: Story[] = editionPlan
-    ? editionPlan.leads.map((id) => {
-        const lead = records.find((e) => e.id === id)
-        return {
-          lead,
-          story: lead.story,
-          events: records.filter((e) => e.story === lead.story),
-          personal: false,
-        }
-      })
-    : headlines(records, edition ? new Set() : new Set(interests.keys()))
-  const reporting = new Map(editions.flatMap((d) => d.articles ?? []).map((a) => [a.id, a]))
-  const [first, ...more]: Dispatch[] = selected.map((story) => {
-    const article = reporting.get(story.lead.id)
-    if (!article?.sentences.every((line) => story.events.some((e) => e.id === line.event))) return story
-    return { ...story, article }
+  const [first, ...more]: Dispatch[] = editionPlan.leads.map((id) => {
+    const lead = records.find((e) => e.id === id)
+    const events = records.filter((e) => e.story === lead.story)
+    const article = editionPlan.articles?.find((a) => a.id === id)
+    if (article?.sentences.every((line) => events.some((e) => e.id === line.event)))
+      return { lead, events, article }
+    return { lead, events }
   })
   let front =
     '<p class="quiet">No major turning points in these years. The town registers remain open below.</p>'
@@ -354,15 +337,6 @@ export async function gazette(page: Page, read: Read, frame: Frame, latest: numb
     const town = end.towns[target.site]
     watch = `<h3>What to watch</h3><p>Who will hold ${record(until, 'town:' + town.id, town.name)} next winter? ${record(until, 'realm:' + town.realm, end.realms[town.realm].name)} holds the town in year ${until}.</p>`
   }
-  const older = Math.floor(until / period) * period
-  const shelf = edition
-    ? ''
-    : editions
-        .map((d) =>
-          button('edition:' + d.year, 'Year ' + d.year + (d.articles?.length ? ' · ' + penName : '')),
-        )
-        .join(' ') + (older && !editions.length ? button('edition:' + older, 'Year ' + older) : '')
-  const extra = more.slice(3).filter((s) => s.personal)
   const former = census(past)[0][0],
     dominant = census(end)[0][0]
   const faith =
@@ -388,17 +362,15 @@ export async function gazette(page: Page, read: Read, frame: Frame, latest: numb
 
   return {
     frames,
-    issue: edition ? { since, until } : null,
+    issue: { until },
     html:
-      heading +
+      heading(date, 'Years ' + (since + 1) + ' – ' + until) +
+      issueBar +
       `
     <div class="tally">${button('year:' + since, 'Year ' + since)} to ${button('year:' + until, 'year ' + until)} · Population ${signed(population(end) - population(past))} · ${changed.length ? changed.length + (changed.length === 1 ? ' town has' : ' towns have') + ' a different allegiance' : 'No net change in town allegiances'}</div>
-    ${!edition && start > since ? `<p>Headlines cover the latest 500 years. ${button('window:' + start, 'Earlier years ›')}</p>` : ''}
-    ${edition ? '' : subscriptions()}
     <div class="columns"><div>${front}${watch}</div><div class="briefs">${more.slice(0, 2).map(brief).join('')}${plates ? '<div class="plates">' + plates + '</div>' : ''}${more.slice(2, 3).map(brief).join('')}</div></div>
-    ${extra.length ? '<h3>More from your follows</h3>' + extra.map((s) => button('story:' + s.lead.id, 'Year ' + s.lead.year + ' · ' + s.lead.title)).join('<br>') : ''}
     ${faith}${trade}
-    ${shelf ? '<div class="press-tools"><b>Morning Chronicle</b> ' + shelf + '</div>' : ''}
+    ${subscriptions()}
     <details><summary>Town registers and source events · ${records.length}</summary>${changed.map((t) => record(until, 'town:' + t.id, t.name + ' · ' + end.realms[t.realm].name)).join(' · ')}
     <ol>${records.map(chapter).join('')}</ol></details></div>`,
   }

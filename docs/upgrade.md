@@ -11,7 +11,7 @@ These are observations from the running local world. The source distribution sta
 * [Faiths](http://127.0.0.1:8791/?view=faiths) shows a population-weighted census. Open a faith to see its doctrine, book, clergy and congregations. Open a town to see who received credit for a sign. [How a schism starts](religion.md)
 * [Realms](http://127.0.0.1:8791/?view=realms) lets you follow a court, inspect its government and open portraits of rulers and heirs. A defeated ruler's child can inherit a grievance. Trade can create a defensive alliance. [What survives succession](courts.md)
 * [Pantheon](http://127.0.0.1:8791/?view=gods) tracks vows and negotiations. Gods can challenge a priest's interpretation and sacrifice a turn to negotiate grain relief. [What a promise costs](strategy.md)
-* **Catch up** compares the towns and largest faith when you left with those you find on return. It gives a followed court priority and traces a chain of causes. Filter the chronicle by **Belief**, **Courts and families** or **Divine affairs** to follow one strand.
+* Each **Gazette** issue compares towns and the largest faith over its publication interval. Select **Read the story** to trace a chain of causes. Filter the chronicle by **Belief**, **Courts and families** or **Divine affairs** to follow one strand.
 
 ## Three centuries on demand
 
@@ -36,7 +36,7 @@ Run `node second-age.js 24 1000 docs/second-age.json`. Seeds 1 through 24 each r
 | Divine agreements | 294 accepted, 36 breached, 223 emergency releases of grain |
 | Vows that reached a verdict | 948 kept, 348 missed |
 
-A six-world pilot produced 1,863 changes of dynasty in 3,000 years. Assemblies can now reelect incumbents, but the full run still produced 14,241 dynasty entries, about 59 per century across the map. The samples have different durations, so that comparison gives no clean estimate of the effect of reelection. The morning recap favors causally linked events. Frequent turnover can still dominate the unfiltered chronicle. High religious mixing also deserves scrutiny. Most towns keep a substantial minority. We have no spectator study showing that these rates improve attachment.
+A six-world pilot produced 1,863 changes of dynasty in 3,000 years. Assemblies can now reelect incumbents, but the full run still produced 14,241 dynasty entries, about 59 per century across the map. The samples have different durations, so that comparison gives no clean estimate of the effect of reelection. The Gazette favors causally linked events. Frequent turnover can still dominate the unfiltered chronicle. High religious mixing also deserves scrutiny. Most towns keep a substantial minority. We have no spectator study showing that these rates improve attachment.
 
 ## Continuity and limits
 

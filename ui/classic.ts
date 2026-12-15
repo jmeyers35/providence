@@ -216,12 +216,6 @@ $('#more').onclick = () => {
 function render() {
   const t = w.towns[id],
     realm = w.realms[t.realm]
-  try {
-    const key = 'providence-' + w.seed
-    const last = localStorage.getItem(key)
-    if (last === null) localStorage.setItem(key, String(w.year))
-    $('#recap').classList.toggle('new', last !== null && Number(last) < w.year)
-  } catch {}
   $('#place').textContent = t.name
   $('#realm').textContent = realm.name + ' · ' + t.market.specialty
   townSelector.value = String(id)

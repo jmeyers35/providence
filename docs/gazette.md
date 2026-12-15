@@ -1,6 +1,6 @@
 # The Providence Gazette
 
-Open **Gazette** beside Atlas to read the latest issue. The clock publishes on years 10, 20, 30 and so on. Each issue covers the ten years ending on its publication date. **Catch up** uses your last visit and follows, so two readers can see different recaps of the same issue.
+Open **Gazette** beside Atlas to read the latest issue. The clock publishes on years 10, 20, 30 and so on. Each issue covers the ten years ending on its publication date. Use the year picker to open older issues. Links to the people, places and stories you follow appear below the articles.
 
 ## Preview the paper locally
 

@@ -4,7 +4,7 @@
 
 Providence runs continuously, even when no one is watching. Use `npm run mirror` to preview the live world at the local links below. Use `npm start` for a separate local history.
 
-The [Atlas](http://127.0.0.1:8791/) is the landing page. Choose **Find** or press `/` to search the selected year's towns, realms, gods, faiths and court records, plus up to 500 years of events. Enter a year to jump back in time. **Back** retraces your steps, including the map position. **Catch up** opens the recap. On a phone, expand the panel to read longer stories.
+The [Atlas](http://127.0.0.1:8791/) is the landing page. Choose **Find** or press `/` to search the selected year's towns, realms, gods, faiths and court records, plus up to 500 years of events. Enter a year to jump back in time. **Back** retraces your steps, including the map position. On a phone, expand the panel to read longer stories.
 
 [Open the town survey](http://127.0.0.1:8791/classic.html) to explore the same world in a pixel-art window. Use the mini map to change towns or click the graph title to cycle measures. The map, census, flag color and bulletin come from the live archive. Streets and buildings illustrate the town. Run `node inspect-classic.mjs` with the local server running to check this view.
 
@@ -14,13 +14,13 @@ Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy
 
 ## Providence Gazette
 
-Choose [**Gazette**](http://127.0.0.1:8791/?view=gazette) next to Atlas. An issue comes out every ten years, or 50 minutes at normal speed. Use the year picker to browse past issues. **Catch up** covers the years since your last visit and opens automatically when you return home. The first recap covers 96 years.
+Choose [**Gazette**](http://127.0.0.1:8791/?view=gazette) next to Atlas. An issue comes out every ten years, or 50 minutes at normal speed. Use the year picker to browse past issues.
 
 **Read the story** traces the sources in order. **Back** restores your place. **Live atlas** returns to the present. [Preview an Inkling issue and compare publication intervals](docs/gazette.md).
 
 With `npm run mirror`, open the [year 210 edition](http://127.0.0.1:8791/?edition=210) or [Vael's banner through year 228](http://127.0.0.1:8791/?story=357&until=228). Ulan petitioned Vael in year 180. The shrine recorded the answer in year 204. Compare Vael's words about Kelmar with where the banner went, then choose **What if they abstained?** The browser verifies the recorded interval before trying two hypothetical alternatives. A fresh local history has its own events.
 
-Follow a story, mortal, god, house, faith or realm from its record. Your follows and last visit stay in this browser. A link in the following list reopens the dated record, even after a succession. Long absences compare both endpoints and page through the news 500 years at a time.
+Follow a story, mortal, god, house, faith or realm from its record. Your follows stay in this browser. Near the bottom of each issue, select a follow to reopen a dated record or read a story through the present.
 
 Read [Mali Crow’s prophecy](http://127.0.0.1:8791/?year=150&event=195), check [Rill’s grain reserves](http://127.0.0.1:8791/ledger.html?until=153&town=1&metric=reserve&year=153), then visit [the schism in Rill](http://127.0.0.1:8791/?year=153&event=206). These links follow the public archive. A fresh local simulation has its own events.
 
@@ -40,7 +40,7 @@ The [TypeScript spectator interface](ui) loads the same [Wasm module](public/wor
 
 Install Node 24 or 25. Run `npm ci` to install the tools and compile the interface, then `npm start` to use the engine's ranked choices. The repository includes the compiled Rust module. Stop with Control-C. To use a language model locally, see [the model guide](docs/models.md). A server already running on port 8791 must be stopped before starting another on that port.
 
-One year elapses every five minutes. The clock persists in SQLite. The first 128 years come from a reproducible simulation. An existing database resumes its own history. Close the tab and return after several years. Large, uninterrupted visits can accumulate many records. The recap compares both endpoints and lists up to the latest 500 years. Use the chronicle for earlier dates.
+One year elapses every five minutes. The clock persists in SQLite. The first 128 years come from a reproducible simulation. An existing database resumes its own history. Browse earlier issues of the Gazette or scroll back through the chronicle to see what happened.
 
 ## Verify
 
@@ -57,6 +57,6 @@ After editing Rust, run `npm run wasm` to rebuild the tracked module. Run `npm t
 
 The 24 towns can change hands, learn, convert and lose people. They cannot yet found new towns. Each of the 17 smaller settlements can establish a new realm. Five agricultural discoveries eventually run out. Faiths keep branching and dynasties rise and fall. See [congregations and schisms](docs/religion.md), [families and politics](docs/courts.md) and [divine strategy](docs/strategy.md).
 
-The town survey, atlas and ledger share the same desktop interface. Select **Catch up** on the opening screen for your recap. Annual state transitions live in `rust/src/annual.rs`, with seeded geography in `rust/src/terrain.rs`. The archive owns time, snapshots and recorded decisions. `server.js` and `worker.js` host it. The client draws the terrain and reads history. The server never renders maps.
+The town survey, atlas and ledger share the same desktop interface. Annual state transitions live in `rust/src/annual.rs`, with seeded geography in `rust/src/terrain.rs`. The archive owns time, snapshots and recorded decisions. `server.js` and `worker.js` host it. The client draws the terrain and reads history. The server never renders maps.
 
 Keep the private `data/` folder on your machine. It can contain an API key, the live database and local model weights. Distribute the source archive instead of sharing the working folder.

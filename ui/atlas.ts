@@ -76,15 +76,12 @@ let head: World,
   layer = 'realms',
   scene: Scene = { name: 'home' },
   group = 'All events',
-  awaySince: number,
   playing = false,
   requestId = 0,
-  preview: number,
-  awayYear: number
+  preview: number
 const events = new Map<number, ChronicleEvent>(),
   frames = new Map<number, World>()
-let paper: Page,
-  seenRecap = false
+let paper: Page
 function floorYear() {
   let id = world.serial
   while (id > 0 && events.has(id)) id--
@@ -112,11 +109,6 @@ async function range(since: number, until: number) {
 function notice(text = '') {
   $('#notice').textContent = text
   $('#notice').hidden = !text
-}
-function remember() {
-  try {
-    localStorage.setItem('providence-' + head.seed, String(head.year))
-  } catch {}
 }
 function hover(id: number | null, x: number, y: number) {
   const tip = $('#tip')
@@ -480,7 +472,7 @@ function render(keep = false) {
       : screens[scene.name]('id' in scene ? scene.id : undefined)
   panel.scrollTop = keep ? pos : 0
   const tab =
-    dialog.open && paper?.edition
+    dialog.open && paper && !paper.story
       ? 'gazette'
       : ['faiths', 'rite'].includes(scene.name)
         ? 'faiths'
@@ -641,16 +633,10 @@ function about() {
   ])}
   <p>Larger towns have more people. Gold crowns mark capitals. Select a town on the map for its people and trade. Choose Towns to see its streets. Use Find or press / to look up names, events or years.</p>
   <p>Open a chronicle entry to trace its causes. Drag the timeline or choose the year to travel back. Go live returns to the present.</p>
-  <p>Follow a story, person, god, realm, house or faith to put its news first in Catch up. This browser remembers your choice and last visit.</p>
+  <p>Open Gazette to browse past issues. Follow a story, person, god, realm, house or faith to save a link in the Gazette on this browser.</p>
   <p>Divine records mark decisions made by a model or by instinct. Both follow the same rules.</p>`)
 }
-async function away(saved?: Page) {
-  const previous = awayYear != null && awayYear < head.year
-  const page = saved ?? {
-    since: previous ? awayYear : Math.max(0, head.year - 96),
-    until: head.year,
-    returning: previous,
-  }
+async function openPaper(page: Page) {
   const ticket = ++requestId
   show('<h1>Reading the archives…</h1>')
   const { html, frames, issue } = await gazette(page, get, frame, head.year)
@@ -675,10 +661,6 @@ async function away(saved?: Page) {
   )
   ;(focus ?? $<HTMLButtonElement>('.close')).focus({ preventScroll: true })
   dialog.scrollTop = page.scroll ?? 0
-  if (!page.edition && !page.story) {
-    seenRecap = true
-    $('#recap').classList.remove('new')
-  }
 }
 function paperView() {
   if (!dialog.open || !paper) return null
@@ -699,7 +681,7 @@ async function go(command: string) {
   if (!map) return
   if (name === 'subscribe' || name === 'follow') {
     toggle(world, arg, name === 'follow' ? id : undefined)
-    if (dialog.open && paper) return away(paperView())
+    if (dialog.open && paper) return openPaper(paperView())
     render(true)
     return
   }
@@ -756,13 +738,12 @@ async function go(command: string) {
   }
   if (name === 'gazette' || name === 'edition') {
     const until = name === 'gazette' ? head.year : id
-    return away({ since: 0, until, edition: true })
+    return openPaper({ until })
   }
-  if (name === 'window') return away({ since: paper.since, until: id, returning: true })
-  if (name === 'earlier') return away({ ...paper, before: id, scroll: 0 })
+  if (name === 'earlier') return openPaper({ ...paper, before: id, scroll: 0 })
   if (name === 'story' || name === 'latest') {
     const until = name === 'latest' ? head.year : (paper?.until ?? world.year)
-    return away({ since: Math.max(0, until - 96), until, story: id })
+    return openPaper({ until, story: id })
   }
   if (name === 'year') {
     scene = { name: 'home' }
@@ -814,7 +795,6 @@ async function go(command: string) {
       navigate('year:' + Number($<HTMLInputElement>('#year').value)).catch(failed)
     }
   } else if (name === 'info') about()
-  else if (name === 'away') await away()
   else if (name === 'filter') {
     if (!arg)
       return show(
@@ -933,15 +913,13 @@ async function navigate(command: string) {
   const name = command.split(':')[0]
 
   if (!dialog.open) paper = null
-  if (['gazette', 'edition', 'story', 'latest', 'window', 'earlier'].includes(name)) {
+  if (['gazette', 'edition', 'story', 'latest', 'earlier'].includes(name)) {
     saveView()
     await go(command)
     if (dialog.open && paper) {
-      const url = paper.edition
-        ? './?edition=' + paper.until
-        : paper.story
-          ? './?story=' + paper.story + '&until=' + paper.until
-          : viewUrl()
+      const url = paper.story
+        ? './?story=' + paper.story + '&until=' + paper.until
+        : './?edition=' + paper.until
       history.pushState({ fromAtlas: true }, '', url)
       saveView()
     }
@@ -977,7 +955,7 @@ async function restoreView(saved: SavedView) {
   map.restore(saved.position)
   panel.scrollTop = saved.scroll
   if (saved.search) await find(saved.search)
-  if (saved.paper) await away(saved.paper)
+  if (saved.paper) await openPaper(saved.paper)
 }
 dialog.addEventListener('close', () => {
   if (!dialog.open && map && document.querySelector('nav [data-do="gazette"].active')) render(true)
@@ -1005,7 +983,6 @@ async function poll() {
   const response = await fetch('/api/world', { headers, cache: 'no-store' })
   if (response.status === 304) {
     notice()
-    awaySince = null
     return
   }
   if (!response.ok) throw Error('Cannot load world')
@@ -1013,17 +990,7 @@ async function poll() {
   notice()
   if (!head) {
     head = world = put(next)
-    try {
-      readFollows(head)
-      const value = localStorage.getItem('providence-' + head.seed)
-      if (
-        value !== null &&
-        Number.isInteger(Number(value)) &&
-        Number(value) >= 0 &&
-        Number(value) < head.year
-      )
-        awayYear = Number(value)
-    } catch {}
+    readFollows(head)
     const params = new URLSearchParams(location.search)
     const year = Number(params.get('year'))
     if (params.has('year') && Number.isInteger(year) && year >= 0 && year <= head.year) {
@@ -1050,7 +1017,7 @@ async function poll() {
     const edition = Number(params.get('edition')),
       story = Number(params.get('story')),
       until = Number(params.get('until') ?? head.year)
-    if (params.get('view') === 'gazette') await go('gazette')
+    if (['gazette', 'away'].includes(params.get('view'))) await go('gazette')
     else if (edition >= period && edition <= head.year && Number.isInteger(edition))
       await go('edition:' + edition)
     else if (
@@ -1060,8 +1027,7 @@ async function poll() {
       until >= 0 &&
       until <= head.year
     )
-      await away({ since: Math.max(0, until - 96), until, story })
-    else if (params.get('view') === 'away' || (!params.size && awayYear != null)) await go('away')
+      await openPaper({ until, story })
     if (params.get('view') === 'faiths') await go('faiths')
     if (params.get('view') === 'gods') await go('gods')
     if (params.get('view') === 'realms') await go('realms')
@@ -1096,10 +1062,6 @@ async function poll() {
     }
   } else if (next.year > head.year) {
     const current = world === head
-    if ((awaySince != null && awaySince < next.year) || next.year - head.year > 1) {
-      awayYear = awaySince ?? head.year
-      seenRecap = false
-    }
     head = put(next)
     ticks()
     if (current) {
@@ -1107,9 +1069,6 @@ async function poll() {
       render(true)
     }
   }
-  if (!seenRecap && awayYear != null && awayYear < head.year) $('#recap').classList.add('new')
-  awaySince = null
-  remember()
 }
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)))
 document.addEventListener('click', (e) => {
@@ -1138,10 +1097,8 @@ addEventListener('resize', () => {
   if (head) ticks()
 })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    awaySince = head?.year
-    stop()
-  } else poll().catch(failed)
+  if (document.hidden) stop()
+  else poll().catch(failed)
 })
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return

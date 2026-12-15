@@ -77,8 +77,7 @@ body header nav {
 body header nav button,
 body header nav a,
 header .actions button,
-header .actions a,
-header #recap {
+header .actions a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -104,7 +103,6 @@ header nav .active:after {
 }
 body header :is(button, a):hover,
 body header #about:hover,
-body header #recap:hover,
 body header nav .active:hover {
   background: var(--navy);
   color: white;
@@ -115,23 +113,6 @@ header .actions {
 }
 header .actions #date {
   padding: 0 7px;
-}
-header #recap.new:after {
-  background: #ed5726;
-  width: 7px;
-  height: 7px;
-  border: 1px solid #252523;
-  content: '';
-  display: block;
-}
-header #recap span {
-  display: inline;
-}
-header #recap svg {
-  display: none;
-}
-header #recap:not(.new):after {
-  display: none;
 }
 header [data-do='info']:not(.brand) {
   font: bold 15px var(--sans);
@@ -152,8 +133,7 @@ select:focus-visible {
 }
 @media (max-width: 900px) {
   body header nav button,
-  body header nav a,
-  header #recap {
+  body header nav a {
     font-size: 13px;
     padding: 0 6px;
   }
@@ -184,8 +164,7 @@ select:focus-visible {
     font-size: 13px;
   }
   body header nav button,
-  body header nav a,
-  header #recap {
+  body header nav a {
     font-size: clamp(11px, 3.3vw, 14px);
     padding: 0 4px;
     height: 26px;
@@ -236,17 +215,6 @@ body header .actions #find {
 body header .actions #find:hover {
   background: #e1f2ff;
 }
-body header #recap {
-  background: var(--navy);
-  color: #fff;
-  box-shadow:
-    inset 1px 1px #667eae,
-    inset -1px -1px #070f23;
-  height: 26px;
-}
-body header #recap:hover {
-  background: #294c99;
-}
 body header .actions #about,
 body header .actions [data-do='info'] {
   font: bold 15px var(--sans);
@@ -278,8 +246,7 @@ body header .actions [data-do='info']:hover {
     gap: 3px;
   }
   body header nav > :is(a, button),
-  body header .actions #find,
-  body header #recap {
+  body header .actions #find {
     padding: 0 5px;
     font-size: 13px;
   }
@@ -308,8 +275,7 @@ body header .actions [data-do='info']:hover {
     background: var(--paper);
     font-weight: bold;
   }
-  body header .actions #find,
-  body header #recap {
+  body header .actions #find {
     font-size: 13px;
     padding: 0 7px;
   }
@@ -324,8 +290,7 @@ body header .actions [data-do='info']:hover {
     font-size: 14px;
     gap: 4px;
   }
-  body header .actions #find,
-  body header #recap {
+  body header .actions #find {
     padding: 0 4px;
   }
   #find canvas {
