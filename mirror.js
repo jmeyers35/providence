@@ -1,4 +1,5 @@
 import { Historian, snapshotSpacing } from './historian.js'
+import { Lorebook } from './lorebook.js'
 import { database } from './database.js'
 
 export function mirror() {
@@ -7,6 +8,7 @@ export function mirror() {
   db.sql('CREATE TABLE history(year INTEGER PRIMARY KEY,events TEXT)')
   db.sql('CREATE TABLE snapshots(year INTEGER PRIMARY KEY,state TEXT)')
   const historian = new Historian(db.sql)
+  const lorebook = new Lorebook(db.sql)
   let pending = Promise.resolve()
   async function sync(origin, until) {
     const get = async (path) => {
@@ -33,16 +35,22 @@ export function mirror() {
       for (const [year, events] of history) db.sql('INSERT INTO history VALUES(?,?)', year, events)
       for (const w of snapshots) db.sql('INSERT INTO snapshots VALUES(?,?)', w.year, JSON.stringify(w))
       historian.index(head, previous)
+      lorebook.open(head.year)
     })
     previous = head
   }
   return async (request) => {
     const result = await fetch(request)
     const url = new URL(request.url)
-    if (result.status !== 404 || url.pathname !== '/api/gazette' || request.method !== 'GET')
+    if (
+      result.status !== 404 ||
+      !['/api/gazette', '/api/lorebook'].includes(url.pathname) ||
+      request.method !== 'GET'
+    )
       return result
     pending = pending.catch(() => {}).then(() => sync(url.origin, url.searchParams.get('until')))
     await pending
+    if (url.pathname === '/api/lorebook') return lorebook.read(url.searchParams)
     return historian.read(url.searchParams, previous.year)
   }
 }

@@ -70,7 +70,7 @@
     <path fill="#152d73" d="M0 0H340V36H0Z"/>
     <text class="bar" x="14" y="25">World · Durable Object</text>
     <text x="14" y="66">One year every 5 minutes</text>
-    <text x="14" y="94">Archive, clock and call budget</text>
+    <text x="14" y="94">Archive, clock and token totals</text>
   </g>
   <g transform="translate(400 309)">
     <rect class="core" width="340" height="121"/>

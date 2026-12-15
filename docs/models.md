@@ -17,7 +17,7 @@ Each row pairs one 100-year simulation with instinct alone on the same seed. All
 
 The [first trial](truncated.json) recorded ten responses, all cut off at 384 tokens, and was interrupted. Another in-flight request may have incurred a charge. The second trial increased the limit to 1,536 and asked the model to respond immediately. Those changes were simultaneous. [The Serving documentation](https://tinker-docs.thinkingmachines.ai/tinker/serving/features/) says “none” still allows reasoning and JSON schema enforcement is unavailable. The application discards private reasoning.
 
-The complete century used 8,762 reported input tokens and 13,321 output tokens. At [uncached prices](https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/) the estimate is **$0.007975**. The ten earlier responses add about $0.00274. The combined recorded estimate is **$0.01071**, before any discounts, taxes or unrecorded usage. This is not a verified bill. A month matching the complete trial's mean at 52 calls per day would cost about $0.78. Read [the capacity plan](capacity.md) for ceilings and tradeoffs.
+The complete century used 8,762 reported input tokens and 13,321 output tokens. At [uncached prices](https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/) the estimate is **$0.007975**. The ten earlier responses add about $0.00274. The combined recorded estimate is **$0.01071**, before any discounts, taxes or unrecorded usage. This is not a verified bill. Read [the capacity plan](capacity.md) for request frequency and costs.
 
 ## Run locally without paid inference
 
@@ -37,4 +37,4 @@ The child process loads the model for each council, then releases it. If the opt
 
 The local setup command `./enable-tinker` prompts for a key without echoing it. The file is plain text readable by its owner. If it already exists, do not enter the key again. Start a single server with `PROV_WATCH_TINKER=1 npm start` to activate paid decisions. Stop it with Control-C and restart with the free settings above to disable paid inference. Both commands use the same clock and history. See [the deployment guide](runtime.md) for Cloudflare secrets.
 
-The standalone trial and the live server are separate. Run `node inkling-trial.js` to replay the existing tape with no calls. The explicit `--paid` option fills missing trial entries using the local key only. It never repeats a recorded turn. A complete trial is 16 calls outside the server budget. Preserve the original recording. The browser and regression tests depend on it.
+The standalone trial and the live server are separate. Run `node inkling-trial.js` to replay the existing tape with no calls. The explicit `--paid` option fills missing trial entries using the local key only. It never repeats a recorded turn. A complete trial is 16 calls independent of the live server. Preserve the original recording. The browser and regression tests depend on it.

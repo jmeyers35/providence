@@ -47,7 +47,7 @@ export class World extends DurableObject {
   async alarm() {
     const storage = this.ctx.storage
     // A fresh alarm survives a crash or a model timeout.
-    await storage.setAlarm(Date.now() + 60000)
+    await storage.setAlarm(Date.now() + 90000)
     const due = await this.archive.advance(Date.now(), 8)
     await storage.setAlarm(Math.max(Date.now() + 100, due))
   }
@@ -60,7 +60,8 @@ export default {
       path !== '/api/world' &&
       path !== '/api/events' &&
       path !== '/api/ledger' &&
-      path !== '/api/gazette'
+      path !== '/api/gazette' &&
+      path !== '/api/lorebook'
     )
       return new Response(null, { status: 404 })
     if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })

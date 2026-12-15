@@ -29,6 +29,14 @@ export function sprite(canvas: HTMLCanvasElement) {
     box(8, 4, 4, 4, black)
     box(9, 4, 2, 6, red)
     box(8, 5, 4, 2, red)
+  } else if (art === 'lorebook') {
+    box(1, 0, 14, 16, black)
+    box(2, 1, 12, 11, '#973227')
+    box(4, 1, 1, 11, gold)
+    box(7, 3, 5, 5, gold)
+    box(8, 4, 3, 3, red)
+    box(3, 13, 11, 2, white)
+    box(10, 13, 2, 3, red)
   } else if (art === 'gazette') {
     box(0, 4, 16, 11, black)
     box(1, 5, 2, 9, '#919eaa')
@@ -114,7 +122,7 @@ export function sprite(canvas: HTMLCanvasElement) {
     if (art === 'in') box(5, 3, 2, 6, black)
   }
 }
-export function menu(page: 'atlas' | 'ledger' | 'classic') {
+export function menu(page: 'atlas' | 'ledger' | 'classic' | 'lorebook') {
   const params = new URLSearchParams(location.search)
   if (['sample', 'trial', 'study', 'palette'].some((k) => params.has(k))) {
     history.replaceState(null, '', page === 'atlas' ? './?view=atlas' : location.pathname)
@@ -126,6 +134,7 @@ export function menu(page: 'atlas' | 'ledger' | 'classic') {
   const links = [
     ['home', 'Atlas', './', 'atlas', 'World map and chronicle'],
     ['gazette', 'Gazette', './?view=gazette', 'gazette', 'Read the latest issue'],
+    ['lorebook', 'Lorebook', './lorebook.html', 'lorebook', 'Read the history of Providence'],
     ['classic', 'Towns', './classic.html', 'keep', 'Explore a live town and its census'],
     ['realms', 'Realms', './?view=realms', 'flag', 'Rulers, dynasties and territories'],
     ['faiths', 'Faiths', './?view=faiths', 'books', 'Religions, temples and teachings'],
@@ -137,6 +146,7 @@ export function menu(page: 'atlas' | 'ledger' | 'classic') {
     .map(([key, title, url, image, hint]) => {
       const attrs = `title="${hint}"${key === page ? ' class="active" aria-current="page"' : ''}`
       const label = art(image) + title
+      if (key === 'lorebook') return `<a href="${url}" ${attrs}>${label}</a>`
       if (atlas) return `<button data-do="${key}" ${attrs}>${label}</button>`
       if (ledger && key !== 'classic' && key !== 'gazette')
         return `<button data-page="${key === 'home' ? '' : key}" ${attrs}>${label}</button>`

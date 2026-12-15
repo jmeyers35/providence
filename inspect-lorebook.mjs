@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { chromium } from 'playwright-core'
+
+const base = process.env.ATLAS_URL ?? 'http://127.0.0.1:8791'
+mkdirSync('artifacts', { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  for (const width of [1366, 390]) {
+    const p = await browser.newPage({ viewport: { width, height: 900 } })
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    p.setDefaultTimeout(20000)
+    await p.goto(base + '/?view=atlas')
+    await p.waitForSelector('#panel .event')
+    await p.getByRole('link', { name: 'Lorebook' }).click()
+    await p.waitForSelector('article h1')
+    await p.evaluate(() => document.fonts.ready)
+    assert.equal(await p.innerText('h1'), 'The road out of Tern')
+    await p.screenshot({ path: 'artifacts/lorebook-' + width + '.png', fullPage: true })
+    assert.equal(await p.locator('#contents').evaluate((el) => el.open), width > 760)
+    await p.click('a[rel="next"]')
+    await p.waitForSelector('h1')
+    assert.equal(await p.innerText('h1'), 'Who sent the rain?')
+    await p.reload()
+    await p.waitForSelector('h1')
+    if (width <= 760) await p.click('#contents summary')
+    await p.click('#contents a[href="?chapter=64"]')
+    await p.click('sup a[href="#note-2"]')
+    const link = p.locator('#note-2 a').first()
+    await link.waitFor()
+    assert.equal(await link.getAttribute('href'), './?year=6&event=6')
+    await link.click()
+    await p.waitForSelector('#panel h1')
+    assert.match(await p.innerText('#panel'), /Eira teaches Tern/)
+    await p.goBack()
+    await p.waitForSelector('article h1')
+    if (process.env.LIVE_HISTORY) {
+      await p.goto(base + '/lorebook.html?chapter=256')
+      await p.waitForSelector('h1')
+      assert.equal(await p.innerText('h1'), 'The banner at Rill')
+      assert.equal(await p.locator('a[href="./?year=204&event=357"]').count(), 1)
+    }
+    for (const size of [320, 360, 390, 761, 901, 1061, 1221, 1351]) {
+      await p.setViewportSize({ width: size, height: 900 })
+      const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      assert.equal(overflow, 0, 'Overflow at ' + size)
+    }
+    assert.deepEqual(errors, [])
+    console.log('Lorebook verified at', width)
+    await p.close()
+  }
+} finally {
+  await browser.close()
+}

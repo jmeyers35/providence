@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 umask 077
 mkdir -p data
 echo "Enables paid Tinker Serving for this local world at its next council."
-echo "52 calls/day at most. Saved in data/tinker.key on this computer."
+echo "No daily call limit. The key stays in data/tinker.key on this computer."
 read -r -s -p "Paste Tinker API key, or press Return to cancel: " secret
 echo
 if [[ -z "$secret" ]]; then exit 1; fi

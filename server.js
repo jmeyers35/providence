@@ -35,7 +35,7 @@ async function local() {
           } catch (error) {
             if (error.code !== 'ENOENT') throw error
           }
-          if (!key) return (choice.edition ? serving : fallback)?.(choice)
+          if (!key) return (choice.edition || choice.lore ? serving : fallback)?.(choice)
           return inkling({ PROV_LLM: 'inkling', PROV_TINKER_KEY: key })(choice)
         }
       : null

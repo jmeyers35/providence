@@ -17,7 +17,7 @@ function readRows(sql, condition, ...args) {
   }))
 }
 
-function coverage(sql, since, until) {
+export function coverage(sql, since, until) {
   return readRows(sql, 'c.year>? AND c.year<=? ORDER BY c.year,c.id', since, until)
 }
 

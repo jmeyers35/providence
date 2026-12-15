@@ -59,7 +59,7 @@ test('SQLite restart retains accepted actions, replays between snapshots and cat
   assert.equal(calls, 1)
 })
 
-test('Clock retries, quota, and a failed model preserve mortal agency', async (t) => {
+test('Failed decisions use local policy without cutting off later councils', async (t) => {
   const db = database(':memory:')
   t.after(() => db.close())
   let calls = 0
@@ -74,7 +74,8 @@ test('Clock retries, quota, and a failed model preserve mortal agency', async (t
     0,
   )
   for (let i = 1; i <= 350; i++) await a.advance(i * 1000)
-  assert.equal(calls, 52)
+  assert(calls > 52)
+  const beforeCatchup = calls
   const state = await read(a)
   assert.equal(state.year, 478)
   assert.ok(state.gods.every((g) => g.memory.every((m) => m.source === 'instinct')))
@@ -82,7 +83,7 @@ test('Clock retries, quota, and a failed model preserve mortal agency', async (t
   assert.equal(inkling({ PROV_LLM: 'inkling' }), null)
   await a.advance(86400000)
   await a.advance(86400000)
-  assert.equal(calls, 52)
+  assert.equal(calls, beforeCatchup)
 })
 
 test('Spectators cannot mutate time or request unbounded replay', async (t) => {

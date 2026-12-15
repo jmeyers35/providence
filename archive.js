@@ -1,9 +1,9 @@
 import { Historian, snapshotSpacing } from './historian.js'
+import { Lorebook } from './lorebook.js'
 import { writeEdition } from './newsroom.js'
 import { create, batch, cleanDecision, awaken } from './public/engine.js'
 import { proposal, tick, replayState } from './public/kernel.js'
 
-const callsPerDay = 52
 const seed = 714
 
 // Both adapters provide synchronous SQLite rows and atomic transactions.
@@ -58,6 +58,8 @@ export class Archive {
       this.divine = initial.oracle.since
       this.historian = new Historian(sql)
       this.historian.recover(initial)
+      this.lorebook = new Lorebook(sql)
+      this.lorebook.open(initial.year)
     })
   }
 
@@ -105,15 +107,18 @@ export class Archive {
     return this.sql('SELECT due FROM head')[0].due
   }
 
-  reserve(year, now, attempts = 1) {
+  claimDecision(year, now) {
     const day = Math.floor(now / 86400000)
-    return this.atomic(() => {
-      const budget = this.sql('SELECT * FROM budget')[0]
-      const used = day > budget.day ? 0 : budget.used
-      if (year <= budget.year || used + attempts > callsPerDay) return false
-      this.sql('UPDATE budget SET year=?,day=?,used=?', year, Math.max(day, budget.day), used + attempts)
-      return true
-    })
+    return (
+      this.sql(
+        `UPDATE budget SET year=?, used=CASE WHEN day<? THEN 1 ELSE used+1 END, day=max(day,?)
+       WHERE id=1 AND year<? RETURNING year`,
+        year,
+        day,
+        day,
+        year,
+      ).length > 0
+    )
   }
 
   async advance(now = Date.now(), limit = 128) {
@@ -125,7 +130,7 @@ export class Archive {
     // Only the current year may call the model. Never send a backlog after downtime.
     if (this.decide && count === 1) {
       const choice = proposal(row.state)
-      if (choice && this.reserve(row.year + 1, now)) {
+      if (choice && this.claimDecision(row.year + 1, now)) {
         try {
           awaitedDecision = true
           const decision = cleanDecision(choice, await this.decide(choice))
@@ -135,7 +140,7 @@ export class Archive {
         }
       }
     }
-    let candidates
+    let candidates, writeLore
     const due = this.atomic(() => {
       const [latest] = this.sql(
         awaitedDecision ? 'SELECT year, due, state FROM head' : 'SELECT year, due FROM head',
@@ -154,20 +159,27 @@ export class Archive {
         JSON.parse(row.state),
         this.editor && count === 1,
       )
+      writeLore =
+        this.editor && count === 1 && !awaitedDecision && !candidates && (row.year + 1) % 6 === 1
       const due = row.due + count * this.interval
       this.sql('UPDATE head SET year=?,due=?,state=?', row.year + count, due, state)
       return due
     })
     if (candidates) {
       let plan
-      if (this.reserve(row.year + count, now, 2)) {
-        try {
-          plan = await writeEdition(row.year + count, candidates, this.editor)
-        } catch {
-          console.warn('Historian unavailable. Publishing digest.')
-        }
+      try {
+        plan = await writeEdition(row.year + count, candidates, this.editor)
+      } catch {
+        console.warn('Historian unavailable. Publishing digest.')
       }
       this.historian.publish(row.year + count, candidates, plan)
+    }
+    if (writeLore) {
+      try {
+        await this.lorebook.extend(row.year + 1, this.editor)
+      } catch {
+        console.warn('Lorebook unavailable. Retrying on a later turn.')
+      }
     }
     return due
   }
@@ -209,6 +221,7 @@ export class Archive {
         tape: this.tape(start, until),
       })
     }
+    if (pathname === '/api/lorebook') return this.lorebook.read(searchParams)
     if (pathname === '/api/gazette') return this.historian.read(searchParams, head.year)
     if (pathname === '/api/events') {
       const until = number('until', head.year)

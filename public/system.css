@@ -236,12 +236,12 @@ body header .actions [data-do='info']:hover {
     padding: 0 6px;
   }
 }
-@media (max-width: 1140px) {
+@media (max-width: 1220px) {
   body header nav > :is(a, button) canvas {
     display: none;
   }
 }
-@media (max-width: 980px) {
+@media (max-width: 1060px) {
   body header .actions {
     gap: 3px;
   }
@@ -266,7 +266,7 @@ body header .actions [data-do='info']:hover {
   }
   body header nav > :is(button, a) {
     flex: 1 1 auto;
-    font-size: clamp(11px, 3.45vw, 14px);
+    font-size: clamp(10px, 2.95vw, 14px);
     padding: 0;
     height: 28px;
   }
