@@ -30,10 +30,25 @@ try {
   await page.waitForFunction(() => document.querySelector('#date').textContent === 'Year 128', null, {
     timeout: 4000,
   })
+  await page.locator('#map').evaluate((canvas) => {
+    const ctx = canvas.getContext('2d')
+    const draw = ctx.fillText.bind(ctx)
+    canvas.labels = new Set()
+    ctx.fillText = (text, ...args) => {
+      canvas.labels.add(text)
+      draw(text, ...args)
+    }
+  })
   await page.mouse.move(790, 192)
   await page.waitForSelector('#tip:not([hidden])', { timeout: 2500 })
+  const labels = await page.locator('#map').evaluate((canvas) => [...canvas.labels])
+  assert(labels.includes('SOLUN'), 'Expected SOLUN at the capital of Avelon')
+  assert(labels.includes('Capital of Avelon'))
+  assert.match(await page.innerText('#tip'), /Solun · Capital of Avelon/)
   await page.mouse.click(790, 192)
   await page.waitForSelector('[data-do="realm:0"]', { timeout: 3000 })
+  assert.equal(await page.innerText('#panel .row h3'), 'Capital of Avelon')
+  assert.match(await page.innerText('#panel .row p'), /^Ruled by /)
   await page.mouse.move(1130, 78)
   await open('/?trial=inkling')
   assert.equal(new URL(page.url()).search, '?view=atlas')
