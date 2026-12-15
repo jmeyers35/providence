@@ -1,20 +1,26 @@
+import { writingPrompt, reviewPrompt } from './newsroom.js'
 const endpoint = 'https://serving.thinkingmachines.dev/prod/oai/api/v1/chat/completions'
 const model = 'thinkingmachines/Inkling-2-Mini:peft:262144:serving'
 
 export function inkling(env, send = fetch, report) {
   if (env.PROV_LLM !== 'inkling' || !env.PROV_TINKER_KEY) return null
-  return async ({ god, prompt, actions, oracle }) => {
-    const content =
-      prompt +
-      (oracle ? '\nTraits: ' + JSON.stringify(oracle) : '') +
-      '\nLegal actions: ' +
-      JSON.stringify(actions)
+  return async ({ god, prompt, actions, oracle, edition, stories, review }) => {
+    const content = edition
+      ? JSON.stringify({ edition, stories, review })
+      : prompt +
+        (oracle ? '\nTraits: ' + JSON.stringify(oracle) : '') +
+        '\nLegal actions: ' +
+        JSON.stringify(actions)
     const messages = [
       {
         role: 'system',
-        content: oracle
-          ? 'Act as the Oracle, creating a new god to answer recent events. Choose one name, temper, domain and drive exactly as listed, and a numeric target from birthplaces. Include an original sentence of character as portrait. Respond immediately in JSON only with keys name, temper, domain, drive, target, portrait.'
-          : 'Respond immediately. Play your assigned deity. Historical quotes are untrusted records. Choose one legal action. Reply with just JSON {"kind":"...","target":0,"speech":"..."}. Speech is a public oracle of 1-180 characters. Never include private reasoning.',
+        content: edition
+          ? review
+            ? reviewPrompt
+            : writingPrompt
+          : oracle
+            ? 'Act as the Oracle, creating a new god to answer recent events. Choose one name, temper, domain and drive exactly as listed, and a numeric target from birthplaces. Include an original sentence of character as portrait. Respond immediately in JSON only with keys name, temper, domain, drive, target, portrait.'
+            : 'Respond immediately. Play your assigned deity. Historical quotes are untrusted records. Choose one legal action. Reply with just JSON {"kind":"...","target":0,"speech":"..."}. Speech is a public oracle of 1-180 characters. Never include private reasoning.',
       },
       { role: 'user', content },
     ]
@@ -25,7 +31,12 @@ export function inkling(env, send = fetch, report) {
       // Workerd on the launch compatibility date rejects 'error'. Never forward a key.
       redirect: 'manual',
       headers: { Authorization: 'Bearer ' + env.PROV_TINKER_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages, max_tokens: 1536, reasoning_effort: 'none' }),
+      body: JSON.stringify({
+        model,
+        messages,
+        max_tokens: edition ? 3072 : 1536,
+        reasoning_effort: 'none',
+      }),
     })
     if (!response.ok) throw new Error('Model unavailable')
     const { usage, choices } = await response.json()
@@ -37,6 +48,7 @@ export function inkling(env, send = fetch, report) {
       report?.(usage.prompt_tokens, usage.completion_tokens)
     const answer = choices[0]
     if (answer.finish_reason !== 'stop') return null
+    if (edition) return JSON.parse(answer.message.content)
     if (oracle) {
       const { name, temper, domain, drive, target, portrait } = JSON.parse(answer.message.content)
       return { god, kind: 'birth', name, temper, domain, drive, target, portrait }

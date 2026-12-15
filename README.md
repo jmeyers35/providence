@@ -12,7 +12,15 @@ Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for prayers, rivalries and
 
 Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy, follow grain loans and compare winters. [See how to read the charts](docs/ledger.md) and [the five experimental scenarios](docs/markets-measured.md).
 
-Watch one world grow older, then see what happened in your absence. Open [the live atlas](http://127.0.0.1:8791/?view=atlas) in the same browser on return. Choose **Realms**, select a court and choose **Follow** to give its history priority in **Catch up**. Preferences and the last visit stay in that browser. On a first visit, the recap covers the latest 96 years. Spectators cannot change the world.
+## Providence Gazette
+
+Choose [**Gazette**](http://127.0.0.1:8791/?view=gazette) next to Atlas. An issue comes out every ten years, or 50 minutes at normal speed. Use the year picker to browse past issues. **Catch up** covers the years since your last visit and opens automatically when you return home. The first recap covers 96 years.
+
+**Read the story** traces the sources in order. **Back** restores your place. **Live atlas** returns to the present. [Preview an Inkling issue and compare publication intervals](docs/gazette.md).
+
+With `npm run mirror`, open the [year 210 edition](http://127.0.0.1:8791/?edition=210) or [Vael's banner through year 228](http://127.0.0.1:8791/?story=357&until=228). Ulan petitioned Vael in year 180. The shrine recorded the answer in year 204. Compare Vael's words about Kelmar with where the banner went, then choose **What if they abstained?** The browser verifies the recorded interval before trying two hypothetical alternatives. A fresh local history has its own events.
+
+Follow a story, mortal, god, house, faith or realm from its record. Your follows and last visit stay in this browser. A link in the following list reopens the dated record, even after a succession. Long absences compare both endpoints and page through the news 500 years at a time.
 
 Read [Mali Crow’s prophecy](http://127.0.0.1:8791/?year=150&event=195), check [Rill’s grain reserves](http://127.0.0.1:8791/ledger.html?until=153&town=1&metric=reserve&year=153), then visit [the schism in Rill](http://127.0.0.1:8791/?year=153&event=206). These links follow the public archive. A fresh local simulation has its own events.
 
@@ -36,7 +44,7 @@ One year elapses every five minutes. The clock persists in SQLite. The first 128
 
 ## Verify
 
-After editing Rust, run `npm run wasm` to rebuild the tracked module. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-navigation.mjs`, `node inspect-society.mjs`, `node inspect-ledger.mjs` `node inspect-heavens.mjs` and `node inspect-classic.mjs` for the desktop and mobile checks. Set `LIVE_HISTORY=1` when testing the mirror to include checks for specific recorded events. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
+After editing Rust, run `npm run wasm` to rebuild the tracked module. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-navigation.mjs`, `node inspect-society.mjs`, `node inspect-ledger.mjs` `node inspect-heavens.mjs` and `node inspect-classic.mjs` for the desktop and mobile checks. Set `LIVE_HISTORY=1` when testing the mirror to include checks for specific recorded events. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `node inspect-gazette.mjs` to check the paper, including the recorded story on the mirror with `LIVE_HISTORY=1`. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
 
 * [Runtime, recovery and deployment](docs/runtime.md)
 * [Cloudflare capacity and Tinker pricing](docs/capacity.md)

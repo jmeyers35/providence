@@ -1,0 +1,146 @@
+[
+  {
+    "year": 132,
+    "decision": {
+      "god": 0,
+      "kind": "rain",
+      "target": 21,
+      "speech": "Leave your jars beneath the eaves tonight."
+    }
+  },
+  {
+    "year": 138,
+    "decision": {
+      "god": 1,
+      "kind": "claim",
+      "target": 16,
+      "speech": "Vael waits at Voss to claim the granary and ban banners and curses here."
+    }
+  },
+  {
+    "year": 144,
+    "decision": {
+      "god": 2,
+      "kind": "claim",
+      "target": 15,
+      "speech": "Ione, I am the chosen one. Bring Mirea of Doran to its second farming discovery. Site 21, 0/2 discoveries."
+    }
+  },
+  {
+    "year": 150,
+    "decision": {
+      "god": 0,
+      "kind": "claim",
+      "target": 1,
+      "speech": "Offer to share a granary and ban banners and curses here, to keep Rill fed for 46 years."
+    }
+  },
+  {
+    "year": 156,
+    "decision": {
+      "god": 1,
+      "kind": "claim",
+      "target": 10,
+      "speech": "Vael challenges the priests of The Seven Lamps in Nera. Eira claim at Rill affinity 0, Vael claim at Nera affinity 0, Ione claim at Arden affinity 0."
+    }
+  },
+  {
+    "year": 162,
+    "decision": {
+      "god": 2,
+      "kind": "claim",
+      "target": 0,
+      "speech": "Read the sign again. Your priests have mistaken its author."
+    }
+  },
+  {
+    "year": 174,
+    "decision": {
+      "god": 0,
+      "kind": "gift",
+      "target": 1,
+      "speech": "I send first fruits to Rill; let Veyra’s grain keep the forgotten fed."
+    }
+  },
+  {
+    "year": 180,
+    "decision": {
+      "god": 1,
+      "kind": "banner",
+      "target": 19,
+      "speech": "Kelmar raises the banner; the neighbors bow to the conquering sign."
+    }
+  },
+  {
+    "year": 186,
+    "decision": {
+      "god": 2,
+      "kind": "teach",
+      "target": 18,
+      "speech": "Ilia: keep the fragile knowledge alive—reach the second farming discovery, and remember the grain others forget."
+    }
+  },
+  {
+    "year": 192,
+    "decision": {
+      "god": 3,
+      "kind": "rain",
+      "target": 2,
+      "speech": "Thyra's Aster shall drink the tide's mercy; Kelmar keeps its old rites."
+    }
+  },
+  {
+    "year": 198,
+    "decision": {
+      "god": 0,
+      "kind": "rain",
+      "target": 17,
+      "speech": "Rain soft on Voss; let the stores breathe and the fields remember plenty."
+    }
+  },
+  {
+    "year": 204,
+    "decision": {
+      "god": 1,
+      "kind": "banner",
+      "target": 1,
+      "speech": "By Vael's oath, lift the banner: the frontier bows, Kelmar endures, and humiliation becomes conquest."
+    }
+  },
+  {
+    "year": 210,
+    "decision": {
+      "god": 2,
+      "kind": "teach",
+      "target": 21,
+      "speech": "Mirea learns; its grain keeps fragile memory alive."
+    }
+  },
+  {
+    "year": 216,
+    "decision": {
+      "god": 3,
+      "kind": "rain",
+      "target": 2,
+      "speech": "Aster drinks the tide; Kelmar keeps its oath."
+    }
+  },
+  {
+    "year": 222,
+    "decision": {
+      "god": 0,
+      "kind": "rain",
+      "target": 17,
+      "speech": "Rain for the waiting fields of Voss; let hunger end before winter."
+    }
+  },
+  {
+    "year": 228,
+    "decision": {
+      "god": 1,
+      "kind": "banner",
+      "target": 19,
+      "speech": "By Vael’s seal, Kelmar’s banner rises over Durn; let the frontier bend, not break."
+    }
+  }
+]

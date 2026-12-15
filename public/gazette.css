@@ -1,0 +1,236 @@
+.index dialog:has(.sheet) {
+  max-width: min(880px, 96vw);
+  max-height: 93dvh;
+}
+.index dialog article:has(.sheet) {
+  padding: 15px 15px 4px;
+}
+.index .sheet {
+  margin: 0 -11px;
+  background: #fbf5db;
+  color: #28251f;
+  padding: 16px 24px;
+  box-shadow: var(--sunken);
+  overflow-wrap: anywhere;
+  font:
+    17px/1.3 Georgia,
+    serif;
+}
+.index .sheet h1 {
+  font:
+    bold clamp(30px, 5.6vw, 60px)/1 Georgia,
+    serif;
+  text-align: center;
+  letter-spacing: -0.055em;
+  margin: 0 0 10px;
+}
+.sheet .dateline,
+.sheet .press-tools,
+.sheet .plates {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.sheet .dateline {
+  border-block: 4px double;
+  padding: 5px 0;
+  justify-content: space-between;
+  font: bold 13px monospace;
+  text-transform: uppercase;
+}
+.sheet .press-tools {
+  margin: 12px 0;
+  font: 14px var(--sans);
+}
+.sheet .tally {
+  font: 14px/1.5 var(--sans);
+  text-align: center;
+  margin: 10px 0;
+}
+.sheet .columns {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 22px;
+  border-block: 1px solid;
+  padding: 16px 0;
+}
+.sheet .briefs:not(:empty) {
+  border-left: 1px solid #918876;
+  padding-left: 18px;
+}
+.sheet .brief + .brief {
+  border-top: 1px solid #918876;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.sheet .woodcut {
+  float: right;
+  width: 38px;
+  image-rendering: pixelated;
+  margin: 0 0 5px 10px;
+}
+.sheet .lead .woodcut {
+  width: 58px;
+}
+.index .sheet h2 {
+  font:
+    bold 36px/1.02 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  margin: 6px 0 12px;
+}
+.index .sheet h3 {
+  font:
+    bold 21px/1.1 Georgia,
+    serif;
+  color: inherit;
+  margin: 10px 0 6px;
+}
+.index .sheet p,
+.sheet li {
+  font:
+    17px/1.36 Georgia,
+    serif;
+  margin: 7px 0;
+  color: inherit;
+}
+.index .sheet .brief p {
+  font-size: 15px;
+}
+.sheet ul,
+.sheet ol {
+  padding-left: 20px;
+}
+.sheet .byline,
+.sheet figcaption,
+.sheet summary {
+  font: 13px/1.6 var(--sans);
+  margin-top: 12px;
+}
+.index .sheet small {
+  color: #893527;
+  text-transform: uppercase;
+  font: bold 12px monospace;
+  letter-spacing: 0.06em;
+}
+.index .sheet .ink {
+  display: inline;
+  font: inherit;
+  color: #183973;
+  width: auto;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.index .sheet .ink:hover {
+  background: #ffdf88;
+  color: #171613;
+}
+.index .sheet button:focus-visible,
+.index .sheet summary:focus-visible {
+  outline: 3px solid #b22d1c;
+  outline-offset: 2px;
+}
+.sheet .plates {
+  justify-content: center;
+  margin: 14px 0;
+  border-bottom: 1px solid;
+}
+.sheet figure {
+  margin: 0 0 14px;
+  font: 13px var(--sans);
+  text-align: center;
+  flex: 1;
+  min-width: 105px;
+  max-width: 270px;
+}
+.sheet canvas[data-map] {
+  width: 100%;
+  display: block;
+  border: 2px solid #464438;
+  image-rendering: pixelated;
+  margin: 6px 0;
+}
+.sheet figcaption {
+  margin: 0;
+}
+.sheet #comparison:not(:empty) {
+  padding: 10px;
+  border: 2px dotted #864432;
+  background: #fff9ea;
+}
+.index .subscription {
+  margin: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 650px) {
+  .index .sheet {
+    padding: 12px;
+  }
+  .sheet .columns {
+    display: block;
+  }
+  .sheet .briefs:not(:empty) {
+    border: 0;
+    border-top: 2px solid;
+    margin-top: 12px;
+    padding: 12px 0 0;
+  }
+  .sheet .lead .woodcut {
+    width: 40px;
+  }
+  .index .sheet h2 {
+    font-size: 28px;
+  }
+  .sheet .dateline {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .index .sheet p,
+  .sheet li {
+    font-size: 16px;
+  }
+}
+.sheet .issues {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  font: bold 13px var(--sans);
+  padding: 10px 0;
+  border-bottom: 1px solid #918876;
+}
+.sheet .issues select {
+  background: #fffff6;
+  box-shadow: var(--sunken);
+  color: var(--ink);
+  padding: 5px 8px;
+  font: inherit;
+}
+.index .sheet .issues .bordered {
+  font-size: 13px;
+  padding: 6px;
+}
+.index .sheet .article-copy small {
+  color: #244467;
+  letter-spacing: 0;
+}
+@media (max-width: 500px) {
+  .sheet .issues {
+    gap: 5px;
+  }
+  .sheet .issues span {
+    flex: 0 0 100%;
+    text-align: center;
+  }
+}

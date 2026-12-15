@@ -3,11 +3,11 @@
   "name": "providence-atlas",
   "main": "worker.js",
   "workers_dev": true,
-  "vars": { "PROV_LLM": "inkling" },
+  "vars": { "PROV_LLM": "inkling", "PROV_HISTORIAN": "1" },
   "compatibility_date": "2026-04-01",
   "build": {
     "command": "node seed-worker.js",
-    "watch_dir": ["public", "archive.js", "seed-worker.js", "worker.js", "inference.js"],
+    "watch_dir": ["public", "archive.js", "historian.js", "newsroom.js", "seed-worker.js", "worker.js", "inference.js"],
   },
   "assets": { "directory": "./public" },
   "durable_objects": { "bindings": [{ "name": "WORLD", "class_name": "World" }] },

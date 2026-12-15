@@ -29,6 +29,15 @@ export function sprite(canvas: HTMLCanvasElement) {
     box(8, 4, 4, 4, black)
     box(9, 4, 2, 6, red)
     box(8, 5, 4, 2, red)
+  } else if (art === 'gazette') {
+    box(0, 4, 16, 11, black)
+    box(1, 5, 2, 9, '#919eaa')
+    box(3, 1, 13, 14, black)
+    box(4, 2, 11, 12, white)
+    box(5, 3, 9, 2, red)
+    box(5, 6, 4, 5, blue)
+    for (const y of [6, 8, 10]) box(10, y, 4, 1, black)
+    box(5, 12, 9, 1, black)
   } else if (art === 'find') {
     for (let x = 0; x < 12; x++)
       for (let y = 0; y < 12; y++) {
@@ -116,6 +125,7 @@ export function menu(page: 'atlas' | 'ledger' | 'classic') {
 
   const links = [
     ['home', 'Atlas', './', 'atlas', 'World map and chronicle'],
+    ['gazette', 'Gazette', './?view=gazette', 'gazette', 'Read the latest issue'],
     ['classic', 'Towns', './classic.html', 'keep', 'Explore a live town and its census'],
     ['realms', 'Realms', './?view=realms', 'flag', 'Rulers, dynasties and territories'],
     ['faiths', 'Faiths', './?view=faiths', 'books', 'Religions, temples and teachings'],
@@ -128,7 +138,7 @@ export function menu(page: 'atlas' | 'ledger' | 'classic') {
       const attrs = `title="${hint}"${key === page ? ' class="active" aria-current="page"' : ''}`
       const label = art(image) + title
       if (atlas) return `<button data-do="${key}" ${attrs}>${label}</button>`
-      if (ledger && key !== 'classic')
+      if (ledger && key !== 'classic' && key !== 'gazette')
         return `<button data-page="${key === 'home' ? '' : key}" ${attrs}>${label}</button>`
       return `<a href="${url}" ${attrs} ${key === 'ledger' ? 'id="ledger"' : ''}>${label}</a>`
     })

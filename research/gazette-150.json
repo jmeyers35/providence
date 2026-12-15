@@ -1,0 +1,220 @@
+{
+  "responses": [
+    {
+      "packet": {
+        "edition": 150,
+        "stories": [
+          {
+            "id": 189,
+            "records": [
+              {
+                "id": 189,
+                "year": 148,
+                "title": "Bread runs out in Ilia",
+                "facts": "The grain stores fell 36% short of a full ration for every household."
+              },
+              {
+                "id": 190,
+                "year": 148,
+                "title": "Ilia falls to Thalos",
+                "facts": "Cassia of House Vale took Ilia from Doran. The campaign began in Orva."
+              },
+              {
+                "id": 196,
+                "year": 150,
+                "title": "Orinth and Thalos swear an oath",
+                "facts": "Vala sent 753 rations to Ilia. Cassia promised mutual defense in return."
+              }
+            ]
+          },
+          {
+            "id": 183,
+            "records": [
+              {
+                "id": 183,
+                "year": 145,
+                "title": "Edra falls to Orinth",
+                "facts": "Vala of House Stone took Edra from Kelmar. The campaign began in Nera."
+              }
+            ]
+          },
+          {
+            "id": 176,
+            "records": [
+              {
+                "id": 176,
+                "year": 141,
+                "title": "Nera divides over the sign",
+                "facts": "Vala ruled Nera. Idis Rush founded Readers of Nera after the priests of Vael condemned the teaching as heresy. Hang a new bell for every household that has fled."
+              }
+            ]
+          },
+          {
+            "id": 184,
+            "records": [
+              {
+                "id": 184,
+                "year": 146,
+                "title": "Doran and Kelmar swear an oath",
+                "facts": "Joen sent 372 rations to Belis. Lina promised mutual defense in return."
+              }
+            ]
+          }
+        ]
+      },
+      "reply": [
+        {
+          "id": 189,
+          "headline": "Ilia short of grain rations",
+          "sentences": [
+            {
+              "event": 189,
+              "text": "Ilia's grain stores fell 36% short of a full ration for every household."
+            },
+            {
+              "event": 190,
+              "text": "Cassia of House Vale took Ilia from Doran, and the campaign began in Orva."
+            },
+            {
+              "event": 196,
+              "text": "Vala sent 753 rations to Ilia, and Cassia promised mutual defense in return."
+            }
+          ]
+        },
+        {
+          "id": 183,
+          "headline": "Edra taken by Orinth",
+          "sentences": [
+            {
+              "event": 183,
+              "text": "Vala of House Stone took Edra from Kelmar, and the campaign began in Nera."
+            }
+          ]
+        },
+        {
+          "id": 176,
+          "headline": "Nera divided over a teaching",
+          "sentences": [
+            {
+              "event": 176,
+              "text": "Vala ruled Nera, and Idis Rush founded Readers of Nera after the priests of Vael condemned the teaching as heresy."
+            }
+          ]
+        },
+        {
+          "id": 184,
+          "headline": "Doran and Kelmar swear an oath",
+          "sentences": [
+            {
+              "event": 184,
+              "text": "Joen sent 372 rations to Belis, and Lina promised mutual defense in return."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "packet": {
+        "edition": 150,
+        "review": [
+          {
+            "id": 189,
+            "headline": "Ilia short of grain rations",
+            "sentences": [
+              {
+                "event": 189,
+                "text": "Ilia's grain stores fell 36% short of a full ration for every household."
+              },
+              {
+                "event": 190,
+                "text": "Cassia of House Vale took Ilia from Doran, and the campaign began in Orva."
+              },
+              {
+                "event": 196,
+                "text": "Vala sent 753 rations to Ilia, and Cassia promised mutual defense in return."
+              }
+            ],
+            "records": [
+              {
+                "id": 189,
+                "year": 148,
+                "title": "Bread runs out in Ilia",
+                "facts": "The grain stores fell 36% short of a full ration for every household."
+              },
+              {
+                "id": 190,
+                "year": 148,
+                "title": "Ilia falls to Thalos",
+                "facts": "Cassia of House Vale took Ilia from Doran. The campaign began in Orva."
+              },
+              {
+                "id": 196,
+                "year": 150,
+                "title": "Orinth and Thalos swear an oath",
+                "facts": "Vala sent 753 rations to Ilia. Cassia promised mutual defense in return."
+              }
+            ]
+          },
+          {
+            "id": 183,
+            "headline": "Edra taken by Orinth",
+            "sentences": [
+              {
+                "event": 183,
+                "text": "Vala of House Stone took Edra from Kelmar, and the campaign began in Nera."
+              }
+            ],
+            "records": [
+              {
+                "id": 183,
+                "year": 145,
+                "title": "Edra falls to Orinth",
+                "facts": "Vala of House Stone took Edra from Kelmar. The campaign began in Nera."
+              }
+            ]
+          },
+          {
+            "id": 176,
+            "headline": "Nera divided over a teaching",
+            "sentences": [
+              {
+                "event": 176,
+                "text": "Vala ruled Nera, and Idis Rush founded Readers of Nera after the priests of Vael condemned the teaching as heresy."
+              }
+            ],
+            "records": [
+              {
+                "id": 176,
+                "year": 141,
+                "title": "Nera divides over the sign",
+                "facts": "Vala ruled Nera. Idis Rush founded Readers of Nera after the priests of Vael condemned the teaching as heresy. Hang a new bell for every household that has fled."
+              }
+            ]
+          },
+          {
+            "id": 184,
+            "headline": "Doran and Kelmar swear an oath",
+            "sentences": [
+              {
+                "event": 184,
+                "text": "Joen sent 372 rations to Belis, and Lina promised mutual defense in return."
+              }
+            ],
+            "records": [
+              {
+                "id": 184,
+                "year": 146,
+                "title": "Doran and Kelmar swear an oath",
+                "facts": "Joen sent 372 rations to Belis. Lina promised mutual defense in return."
+              }
+            ]
+          }
+        ]
+      },
+      "reply": [
+        189,
+        176
+      ]
+    }
+  ]
+}

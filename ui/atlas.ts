@@ -1,9 +1,11 @@
+import { gazette, illustrate, hypothetical, readFollows, follow, toggle, type Page } from './gazette.js'
+import { period } from './chronicle.js'
 import type { World, Town, ChronicleEvent } from './engine.js'
 import './browser.js'
 import { directoryFor, matches } from './finder.js'
 import { menu } from './desktop.js'
 import { heaven, divinity, sanctuary, church } from './heavens.js'
-import { court, biography, temple, directory, rite, plan, pacts, census } from './society.js'
+import { court, biography, temple, directory, rite, plan, pacts } from './society.js'
 import { generate } from './engine.js'
 import { mount } from './map.js'
 import { icon, seal, category, crest } from './art.js'
@@ -26,6 +28,7 @@ type SavedView = {
   position: ReturnType<typeof map.position>
   scroll: number
   search?: SearchState
+  paper?: Page
 }
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)
 const escape = (s: unknown) =>
@@ -80,7 +83,7 @@ let head: World,
   awayYear: number
 const events = new Map<number, ChronicleEvent>(),
   frames = new Map<number, World>()
-let follow: number,
+let paper: Page,
   seenRecap = false
 function floorYear() {
   let id = world.serial
@@ -231,7 +234,8 @@ function kingdom(id: number) {
  ])}
  ${court(world, r)}
  ${friends.length ? '<p>' + friends.join(' · ') + '</p>' : ''}
- ${action('follow:' + id, icon(follow === id ? 'check' : 'moon') + (follow === id ? 'Following ' + r.name : 'Follow ' + r.name))}
+ ${follow(world, 'realm:' + id, r.name, 'realm:' + id)}
+ ${follow(world, 'house:' + id + ':' + r.dynasty, 'House ' + r.dynasty, 'realm:' + id)}
  ${
    r.lineage.length
      ? '<details><summary>Recent rulers</summary>' +
@@ -321,6 +325,12 @@ function religions() {
 function tradition(name: string) {
   heading('Faiths', 'book', 'faiths')
   return (
+    follow(
+      world,
+      'faith:' + (world.faiths?.[name]?.origin?.id ?? name),
+      name,
+      'rite:' + encodeURIComponent(name),
+    ) +
     rite(world, name) +
     church(world, name) +
     '<h4>Signs and conversions</h4>' +
@@ -338,7 +348,12 @@ function tradition(name: string) {
 function life(id: number) {
   const p = world.people?.[id]
   heading('Court record', 'castle', p ? 'realm:' + p.realm : 'realms')
-  return biography(world, id)
+  return (
+    (p
+      ? follow(world, 'person:' + id, p.name, 'person:' + id) +
+        follow(world, 'house:' + p.realm + ':' + p.house, 'House ' + p.house, 'person:' + id)
+      : '') + biography(world, id)
+  )
 }
 function pantheon() {
   heading('Gods of the Pantheon', 'sun')
@@ -366,6 +381,7 @@ function deity(id: number) {
   const g = world.gods[id]
   heading(g.name, 'sun', 'gods')
   return (
+    follow(world, 'god:' + (g.uid ?? g.id), g.name, 'god:' + id) +
     divinity(world, g) +
     (g.portrait ? '<blockquote>' + escape(g.portrait) + '</blockquote>' : '') +
     '<h4>' +
@@ -411,7 +427,7 @@ function detail(id: number) {
     .sort((a, b) => a.id - b.id)
   return (
     `<div class="feature"><div class="bar">${seal(e.type)}<small>Year ${e.year} · ${category(e.type)} ${e.source ? ' · ' + e.source : ''}</small></div>
- <h1>${escape(e.title)}</h1><p>${escape(e.text)}</p><div class="bar">${action('town:' + e.site, icon('pin') + world.towns[e.site].name)}${action('watch:' + id, icon('play') + 'Replay')}
+ <h1>${escape(e.title)}</h1><p>${escape(e.text)}</p><div class="bar">${action('town:' + e.site, icon('pin') + world.towns[e.site].name)}${action('watch:' + id, icon('play') + 'Replay')}${action('story:' + id, 'Read story')}
  ${world.economy && e.year >= world.economy.since && ['market', 'trade', 'famine', 'drought', 'prophecy', 'alliance', 'dispute'].includes(e.type) ? action('ledger:' + e.site + ',' + e.year, icon('ledger') + 'Ledger') : ''}
  ${world.people?.[e.person] ? action('person:' + e.person, world.people[e.person].name) : ''}
  ${e.faith && world.faiths?.[e.faith] ? action('rite:' + encodeURIComponent(e.faith), e.faith) : ''}
@@ -463,13 +479,16 @@ function render(keep = false) {
       ? tradition(scene.id)
       : screens[scene.name]('id' in scene ? scene.id : undefined)
   panel.scrollTop = keep ? pos : 0
-  const tab = ['faiths', 'rite'].includes(scene.name)
-    ? 'faiths'
-    : ['realm', 'realms', 'person'].includes(scene.name)
-      ? 'realms'
-      : ['god', 'gods'].includes(scene.name)
-        ? 'gods'
-        : 'home'
+  const tab =
+    dialog.open && paper?.edition
+      ? 'gazette'
+      : ['faiths', 'rite'].includes(scene.name)
+        ? 'faiths'
+        : ['realm', 'realms', 'person'].includes(scene.name)
+          ? 'realms'
+          : ['god', 'gods'].includes(scene.name)
+            ? 'gods'
+            : 'home'
   document.querySelectorAll<HTMLButtonElement>('nav button').forEach((b) => {
     const active = b.dataset.do === tab
     b.classList.toggle('active', active)
@@ -530,6 +549,7 @@ async function play(end = head.year) {
   if (run === playId) stop()
 }
 function show(html: string) {
+  paper = null
   $('article').innerHTML = html
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
@@ -621,103 +641,53 @@ function about() {
   ])}
   <p>Larger towns have more people. Gold crowns mark capitals. Select a town on the map for its people and trade. Choose Towns to see its streets. Use Find or press / to look up names, events or years.</p>
   <p>Open a chronicle entry to trace its causes. Drag the timeline or choose the year to travel back. Go live returns to the present.</p>
-  <p>Follow a realm to put its stories first in Catch up. This browser remembers your choice and last visit.</p>
+  <p>Follow a story, person, god, realm, house or faith to put its news first in Catch up. This browser remembers your choice and last visit.</p>
   <p>Divine records mark decisions made by a model or by instinct. Both follow the same rules.</p>`)
 }
-async function away() {
-  const end = head
-  const previous = awayYear != null && awayYear < end.year ? awayYear : null
-  const since = previous ?? Math.max(0, end.year - 96)
-  show('<h1>Reading the archives…</h1>')
-  const [past, records] = await Promise.all([
-    frame(since),
-    range(Math.max(since, end.year - 500), end.year),
-  ])
-  if (!dialog.open) return
-  const changed = end.towns.filter((t) => t.realm !== past.towns[t.id].realm)
-  const delta = total(end.towns) - total(past.towns)
-  const split = records.filter((e) => e.type === 'schism').length
-  const born = records.filter((e) => e.type === 'founding').length
-  const dominant = census(end)[0],
-    former = census(past)[0]
-  const religiousChange =
-    dominant[0] !== former[0]
-      ? '<p>' + dominant[0] + ' overtook ' + former[0] + ' as the largest faith.</p>'
-      : ''
-  const priority = [
-    'death',
-    'birth',
-    'fading',
-    'bond',
-    'deceit',
-    'command',
-    'letter',
-    'prayer',
-    'miracle',
-    'church',
-    'schism',
-    'founding',
-    'market',
-    'dispute',
-    'pact',
-    'reform',
-    'alliance',
-    'revolt',
-    'dynasty',
-    'prophecy',
-    'war',
-    'divine',
-    'faith',
-    'trade',
-    'famine',
-    'invention',
-    'crown',
-    'migration',
-    'plague',
-    'drought',
-  ]
-  const personal = records.filter(
-    (e) => follow != null && (e.realm === follow || e.to === follow || e.partner === follow),
-  )
-  const lead = [...(personal.length ? personal : records)].sort(
-    (a, b) =>
-      Number(!!b.cause) - Number(!!a.cause) ||
-      priority.indexOf(a.type) - priority.indexOf(b.type) ||
-      b.year - a.year,
-  )[0]
-  let chain: ChronicleEvent[] = []
-  if (lead) {
-    let cursor = lead
-    while (cursor && chain.length < 5) {
-      chain.unshift(cursor)
-      if (cursor.cause && !events.has(cursor.cause)) await range(cursor.causeYear - 1, cursor.causeYear)
-      cursor = events.get(cursor.cause)
-    }
+async function away(saved?: Page) {
+  const previous = awayYear != null && awayYear < head.year
+  const page = saved ?? {
+    since: previous ? awayYear : Math.max(0, head.year - 96),
+    until: head.year,
+    returning: previous,
   }
-  if (!dialog.open) return
-  show(`<div class="kicker">Years ${since} to ${end.year}</div><h1>${previous != null ? 'While you were away' : 'The last ' + (end.year - since) + ' years'}</h1>
- ${facts([
-   ['Population change', (delta > 0 ? '+' : '') + num(delta)],
-   ['New allegiances', changed.length + ' of ' + end.towns.length],
- ])}
- ${
-   changed.length
-     ? '<p>' +
-       changed
-         .slice(0, 4)
-         .map((t) => t.name + ' now belongs to ' + end.realms[t.realm].name)
-         .join('. ') +
-       '.</p>'
-     : ''
- }
- ${religiousChange}
- ${end.economy && end.year > end.economy.since ? '<h4>Markets</h4><p>' + num(end.towns.reduce((a, t) => a + t.market.exports, 0)) + ' silver in trade this year. ' + records.filter((e) => e.kind === 'default').length + ' defaults in the records below.</p>' + action('ledger', icon('ledger') + 'Market ledger') : ''}
- ${split || born ? '<p>' + [split ? split + ' religious split' + (split === 1 ? '' : 's') : '', born ? born + ' new realm' + (born === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') + ' in the records below.</p>' : ''}
- ${follow != null ? '<h4>' + end.realms[follow].name + ' · Following</h4><p>' + personal.length + ' entries. Population changed from ' + num(total(past.towns.filter((t) => t.realm === follow))) + ' to ' + num(total(end.towns.filter((t) => t.realm === follow))) + '.</p>' : ''}
- ${chain.length ? '<h4>A story to follow</h4>' + chain.map(eventButton).join('') : ''}
- <h4>${end.year - since > 500 ? 'Latest 500 years' : 'Other records'}</h4>${list(records.filter((e) => !chain.includes(e)))}`)
-  seenRecap = true
-  $('#recap').classList.remove('new')
+  const ticket = ++requestId
+  show('<h1>Reading the archives…</h1>')
+  const { html, frames, issue } = await gazette(page, get, frame, head.year)
+  if (!dialog.open || ticket !== requestId) return
+  show(html)
+  paper = issue ? { ...page, ...issue } : page
+  if (issue) {
+    const picker = $<HTMLSelectElement>('#issue')
+    picker.onchange = () => navigate('edition:' + picker.value).catch(failed)
+    render(true)
+  }
+  illustrate(dialog, frames)
+  if (page.expanded && $('article details')) $<HTMLDetailsElement>('article details').open = true
+  if (
+    page.compared &&
+    $('#comparison') &&
+    dialog.querySelector('[data-do="compare:' + page.compared + '"]')
+  )
+    await go('compare:' + page.compared)
+  const focus = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button[data-do]')).find(
+    (b) => b.dataset.do === page.focus,
+  )
+  ;(focus ?? $<HTMLButtonElement>('.close')).focus({ preventScroll: true })
+  dialog.scrollTop = page.scroll ?? 0
+  if (!page.edition && !page.story) {
+    seenRecap = true
+    $('#recap').classList.remove('new')
+  }
+}
+function paperView() {
+  if (!dialog.open || !paper) return null
+  return {
+    ...paper,
+    expanded: $<HTMLDetailsElement>('article details')?.open,
+    scroll: dialog.scrollTop,
+    focus: document.activeElement instanceof HTMLElement ? document.activeElement.dataset.do : null,
+  }
 }
 async function go(command: string) {
   const [name, arg] = command.split(':')
@@ -727,6 +697,27 @@ async function go(command: string) {
     $('.map-menu>button').setAttribute('aria-expanded', 'false')
   }
   if (!map) return
+  if (name === 'subscribe' || name === 'follow') {
+    toggle(world, arg, name === 'follow' ? id : undefined)
+    if (dialog.open && paper) return away(paperView())
+    render(true)
+    return
+  }
+  if (name === 'compare') {
+    const container = $('#comparison')
+    container.textContent = 'Checking the recorded years…'
+    try {
+      const result = await hypothetical(arg, get)
+      if (container.isConnected) {
+        container.innerHTML = result
+        paper.compared = arg
+        container.scrollIntoView({ block: 'nearest' })
+      }
+    } catch {
+      container.textContent = 'Could not verify the recorded replay. No comparison made.'
+    }
+    return
+  }
   if (dialog.open) dialog.close()
   if (name === 'expand') {
     const reading = $('main').classList.toggle('reading')
@@ -751,6 +742,28 @@ async function go(command: string) {
   clearTimeout(preview)
   const ticket = ++requestId
   if (name === 'find') return find()
+  if (name === 'record') {
+    const [year, encoded] = arg.split(',')
+    const target = decodeURIComponent(encoded)
+    if (target === 'ledger') {
+      location.href = 'ledger.html?until=' + Number(year)
+      return
+    }
+    const next = await frame(+year)
+    if (ticket !== requestId) return
+    world = next
+    return go(target)
+  }
+  if (name === 'gazette' || name === 'edition') {
+    const until = name === 'gazette' ? head.year : id
+    return away({ since: 0, until, edition: true })
+  }
+  if (name === 'window') return away({ since: paper.since, until: id, returning: true })
+  if (name === 'earlier') return away({ ...paper, before: id, scroll: 0 })
+  if (name === 'story' || name === 'latest') {
+    const until = name === 'latest' ? head.year : (paper?.until ?? world.year)
+    return away({ since: Math.max(0, until - 96), until, story: id })
+  }
   if (name === 'year') {
     scene = { name: 'home' }
     map.reset()
@@ -787,13 +800,7 @@ async function go(command: string) {
     }
     return go('event:' + key)
   }
-  if (name === 'follow') {
-    follow = follow === id ? null : id
-    try {
-      localStorage.setItem('follow-' + head.seed, JSON.stringify(follow))
-    } catch {}
-    render(true)
-  } else if (name === 'layer') {
+  if (name === 'layer') {
     layer = arg
     $('#layerName').textContent = layers[layer]
     render(true)
@@ -905,6 +912,7 @@ function saveView() {
             }
           : null,
       scroll: panel.scrollTop,
+      paper: paperView(),
     },
     '',
   )
@@ -924,7 +932,22 @@ async function navigate(command: string) {
   if (!map) return
   const name = command.split(':')[0]
 
-  if (!Object.hasOwn(screens, name) && !['entry', 'visit', 'live', 'year'].includes(name))
+  if (!dialog.open) paper = null
+  if (['gazette', 'edition', 'story', 'latest', 'window', 'earlier'].includes(name)) {
+    saveView()
+    await go(command)
+    if (dialog.open && paper) {
+      const url = paper.edition
+        ? './?edition=' + paper.until
+        : paper.story
+          ? './?story=' + paper.story + '&until=' + paper.until
+          : viewUrl()
+      history.pushState({ fromAtlas: true }, '', url)
+      saveView()
+    }
+    return
+  }
+  if (!Object.hasOwn(screens, name) && !['entry', 'visit', 'live', 'year', 'record'].includes(name))
     return go(command)
   const prior = scene
   saveView()
@@ -954,7 +977,11 @@ async function restoreView(saved: SavedView) {
   map.restore(saved.position)
   panel.scrollTop = saved.scroll
   if (saved.search) await find(saved.search)
+  if (saved.paper) await away(saved.paper)
 }
+dialog.addEventListener('close', () => {
+  if (!dialog.open && map && document.querySelector('nav [data-do="gazette"].active')) render(true)
+})
 addEventListener('popstate', (e) => restoreView(e.state).catch(failed))
 function failed(e: unknown) {
   console.error(e)
@@ -987,10 +1014,15 @@ async function poll() {
   if (!head) {
     head = world = put(next)
     try {
-      const saved = JSON.parse(localStorage.getItem('follow-' + head.seed))
-      if (Number.isInteger(saved) && head.realms[saved]) follow = saved
+      readFollows(head)
       const value = localStorage.getItem('providence-' + head.seed)
-      if (value !== null && Number(value) < head.year) awayYear = Number(value)
+      if (
+        value !== null &&
+        Number.isInteger(Number(value)) &&
+        Number(value) >= 0 &&
+        Number(value) < head.year
+      )
+        awayYear = Number(value)
     } catch {}
     const params = new URLSearchParams(location.search)
     const year = Number(params.get('year'))
@@ -1015,7 +1047,21 @@ async function poll() {
       history.replaceState(null, '', viewUrl())
       await go('find')
     }
-    if (params.get('view') === 'away') await go('away')
+    const edition = Number(params.get('edition')),
+      story = Number(params.get('story')),
+      until = Number(params.get('until') ?? head.year)
+    if (params.get('view') === 'gazette') await go('gazette')
+    else if (edition >= period && edition <= head.year && Number.isInteger(edition))
+      await go('edition:' + edition)
+    else if (
+      Number.isSafeInteger(story) &&
+      story > 0 &&
+      Number.isInteger(until) &&
+      until >= 0 &&
+      until <= head.year
+    )
+      await away({ since: Math.max(0, until - 96), until, story })
+    else if (params.get('view') === 'away' || (!params.size && awayYear != null)) await go('away')
     if (params.get('view') === 'faiths') await go('faiths')
     if (params.get('view') === 'gods') await go('gods')
     if (params.get('view') === 'realms') await go('realms')

@@ -23,6 +23,7 @@ export class World extends DurableObject {
     this.archive = new Archive(
       {
         genesis,
+        editor: env.PROV_HISTORIAN === '1' ? inkling(env, fetch, report) : null,
         sql: (query, ...params) => [...storage.sql.exec(query, ...params)],
         atomic: (fn) => storage.transactionSync(fn),
       },
@@ -55,7 +56,12 @@ export class World extends DurableObject {
 export default {
   fetch(request, env) {
     const path = new URL(request.url).pathname
-    if (path !== '/api/world' && path !== '/api/events' && path !== '/api/ledger')
+    if (
+      path !== '/api/world' &&
+      path !== '/api/events' &&
+      path !== '/api/ledger' &&
+      path !== '/api/gazette'
+    )
       return new Response(null, { status: 404 })
     if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })
     return env.WORLD.getByName('providence').fetch(request)

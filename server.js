@@ -24,10 +24,9 @@ const mime = {
 async function local() {
   const filename = process.env.PROVIDENCE_DB || 'data/providence.sqlite'
   mkdirSync(dirname(filename), { recursive: true })
-  const fallback = process.env.PROV_LOCAL_MODEL
-    ? (await import('./local-model.js')).localDecide
-    : inkling(process.env)
-  const decide =
+  const serving = inkling(process.env)
+  const fallback = process.env.PROV_LOCAL_MODEL ? (await import('./local-model.js')).localDecide : serving
+  const watched =
     process.env.PROV_WATCH_TINKER === '1'
       ? async (choice) => {
           let key
@@ -36,11 +35,15 @@ async function local() {
           } catch (error) {
             if (error.code !== 'ENOENT') throw error
           }
-          if (!key) return fallback?.(choice)
+          if (!key) return (choice.edition ? serving : fallback)?.(choice)
           return inkling({ PROV_LLM: 'inkling', PROV_TINKER_KEY: key })(choice)
         }
-      : fallback
-  const archive = new Archive(database(filename), Number(process.env.YEAR_MS || 300000), decide)
+      : null
+  const archive = new Archive(
+    { ...database(filename), editor: process.env.PROV_HISTORIAN === '1' ? (watched ?? serving) : null },
+    Number(process.env.YEAR_MS || 300000),
+    watched ?? fallback,
+  )
 
   async function tick() {
     try {
@@ -56,7 +59,11 @@ async function local() {
   return (request) => archive.read(request)
 }
 const mirror = process.argv.includes('--mirror')
-const read = mirror ? (request) => fetch(request) : await local()
+const read = mirror
+  ? (await import('./mirror.js')).mirror()
+  : process.argv.includes('--gazette-trial')
+    ? await (await import('./research/historian.js')).preview()
+    : await local()
 
 const port = Number(process.env.PORT || 8791)
 const server = createServer(async (req, res) => {
