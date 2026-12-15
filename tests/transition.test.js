@@ -1,9 +1,19 @@
 import '../load-kernel.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { compare } from '../public/compare.js'
 import { Archive } from '../archive.js'
 import { database } from '../database.js'
-import { create, choices, step, upgrade, awaken } from '../public/engine.js'
+import {
+  create,
+  choices,
+  step,
+  upgrade,
+  awaken,
+  advance,
+  enableDiplomacy,
+  readLedger,
+} from '../public/engine.js'
 
 test('A mid-cycle upgrade preserves the old archive, decisions, head, budget and deadline across a restart', async (t) => {
   const db = database(':memory:')
@@ -31,6 +41,7 @@ test('A mid-cycle upgrade preserves the old archive, decisions, head, budget and
   for (let y = 0; y < 133; y++) assert.deepEqual(JSON.parse(a.replay(y)), expected[y])
   const now = JSON.parse(a.replay(133))
   assert.equal(now.epoch, 133)
+  assert.equal(now.diplomacy, 133)
   assert.equal(now.version, 2)
   assert.deepEqual(now.events, before.events)
   assert.deepEqual(
@@ -42,7 +53,7 @@ test('A mid-cycle upgrade preserves the old archive, decisions, head, budget and
   assert.equal(db.sql('SELECT used FROM budget')[0].used, 1)
   const again = new Archive(db, 1000, null, 5000)
   assert.deepEqual(JSON.parse(again.replay(133)), now)
-  const direct = awaken(before)
+  const direct = enableDiplomacy(before)
   await again.advance(150000)
   for (let y = 134; y <= 193; y++) {
     step(direct)
@@ -66,4 +77,32 @@ test('Version two records can be restored between every model turn', () => {
     loaded = JSON.parse(JSON.stringify(loaded))
   }
   assert.deepEqual(loaded, w)
+})
+
+test('Ledger and counterfactual replay cross the diplomacy boundary after an old council', async (t) => {
+  const db = database(':memory:')
+  t.after(db.close)
+  const old = new Archive(db, 1000, null, 0)
+  const w = awaken(advance(create(714), 128))
+  db.sql('UPDATE snapshots SET state=? WHERE year=128', JSON.stringify(w))
+  old.append(w, 10, [])
+  db.sql('UPDATE head SET state=?,year=?', JSON.stringify(w), w.year)
+  const archive = new Archive(db, 1000, null, 0)
+  await archive.advance(12000)
+  const get = (path) => archive.read(new Request('http://test/api/' + path))
+  assert.equal(get('world?year=137').headers.get('etag'), '"714-137-v4"')
+  assert.equal(get('world?year=138').headers.get('etag'), '"714-138-v5"')
+  const packet = await get('ledger?start=137&until=150').json()
+  const events = await get('events?since=137&until=150').json()
+  const end = await get('world').json()
+  assert.equal(packet.diplomacy, 138)
+  assert.equal(packet.initial.diplomacy, undefined)
+  const act = events.find((e) => e.year === 138 && e.speech)
+  assert.equal(compare(packet, events, end, act.id).eventId, act.id)
+  assert.deepEqual(
+    readLedger(packet)
+      .slice(1)
+      .flatMap((r) => r.events),
+    events,
+  )
 })

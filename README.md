@@ -10,6 +10,8 @@ The [Atlas](http://127.0.0.1:8791/) is the landing page. Choose **Find** or pres
 
 Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for prayers, rivalries and the next Oracle. Read about [the Oracle and mortality trials](docs/oracle.md).
 
+In the Pantheon, choose a god and open **Private letters**. A request for rain can bring two gods together against a stronger rival. Open a promise to trace [the bargain and its consequences](docs/voices.md#promises-of-rain).
+
 Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy, follow grain loans and compare winters. [See how to read the charts](docs/ledger.md) and [the five experimental scenarios](docs/markets-measured.md).
 
 ## Lorebook

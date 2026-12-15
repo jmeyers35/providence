@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { replay } from './public/engine.js'
+import { replay, enableDiplomacy } from './public/engine.js'
 import './load-kernel.js'
 const origin = process.env.ATLAS_URL ?? 'https://providence-atlas.jacobmeyers065.workers.dev'
 const get = async (path) => {
@@ -20,7 +20,11 @@ console.log(
 )
 const start = Math.max(w.oracle.since, w.year - 60)
 const { initial, tape } = await (await get('ledger?start=' + start + '&until=' + w.year)).json()
-assert.deepEqual(replay(initial, tape), w)
+if (w.diplomacy > start) {
+  const boundary = w.diplomacy - start
+  enableDiplomacy(replay(initial, tape.slice(0, boundary)))
+  assert.deepEqual(replay(initial, tape.slice(boundary)), w)
+} else assert.deepEqual(replay(initial, tape), w)
 const log = await (await get('events?since=' + start + '&until=' + w.year)).json()
 assert.deepEqual(
   log.slice(-Math.min(log.length, w.events.length)),

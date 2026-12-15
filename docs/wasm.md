@@ -11,7 +11,7 @@ Run `npm ci` with Node 24 or 25. It compiles [the spectator UI](../ui) with Type
 | Request | Result |
 |---|---|
 | `generate`, `create` | Seeded sites or a complete initial world |
-| `upgrade`, `industrialize`, `awaken` | A world with the specified rules enabled |
+| `upgrade`, `industrialize`, `awaken`, `diplomacy` | A world with the specified rules enabled |
 | `choice`, `valid`, `cleanDecision` | A legal menu, validation result or normalized proposal |
 | `step`, `advance` | State after one year with proposals or a run of autonomous years |
 | `batch` | Final state, ordered annual events and snapshots at the requested spacing |
@@ -34,17 +34,19 @@ Rust bindings for Cloudflare would still need separate Node and browser adapters
 
 Run `npm test` and `node verify-morning.js`. The [pinned traces](../tests/wasm.test.js) cover creation and every year through 640. Each annual hash includes proposals, channel 2 weather draws and the entire serialized world, including event order, IDs and causes. Seed 714 uses recorded decisions after year 128. Seeds 1 and 42 upgrade in stages. The hashes came from [the original engine](https://github.com/jmeyers35/providence/tree/eafdd7360f9bca3018c50ddb259bf3c834382abe).
 
-For a direct comparison, export the [last hybrid revision](https://github.com/jmeyers35/providence/tree/0def22221341b14d6fbb464e1a2369786602d305) outside the application. The benchmark requires Chrome.
+To rehearse the diplomacy upgrade, export the last revision before diplomacy into a temporary directory.
 
 ```sh
 previous=$(mktemp -d)
-git archive 0def22221341b14d6fbb464e1a2369786602d305 | tar -x -C "$previous"
+git archive 1a9e960 | tar -x -C "$previous"
 node verify-migration.js "$previous"
 node verify-migration.js "$previous" https://providence-atlas.jacobmeyers065.workers.dev
 npm run deploy -- --dry-run
 ```
 
-[The rehearsal](../verify-migration.js) uses an in-memory database. Without a URL it uses the recorded tape. With a URL it reconstructs history from read-only public responses and checks the head and events. Private production deadlines and budget counters are unavailable, so the test supplies known values. At year 268, all 521 events and 22 recorded decisions matched. An interruption before committing year 270 consumed exactly one mock reservation. Restart and rollback to the previous code agreed through year 278. The object name, schema and migration tags are unchanged. This exercise never writes to the hosted world.
+[The rehearsal](../verify-migration.js) uses an in-memory database. The first command tests recorded decisions. The URL variant rebuilds a copy of a pre-diplomacy public world from read-only responses. It supplies local deadlines and budget counters. Both checks compare historical years, interrupt a mock decision before commit, and verify recovery without a second request.
+
+The archive records the last year under the old rules in `world.diplomacy`. The boundary snapshot gains that field. Earlier snapshots and all previous decisions stay unchanged. The next turn uses the new rules. Ledger packets carry the boundary so browser replay and counterfactuals apply it at the same point. To roll back, restore the pre-upgrade backup with its matching engine. Older engines cannot replay new bargains.
 
 ## Local CPU and capacity
 
@@ -69,6 +71,8 @@ The browser's linear memory fell from 18.56 to 7.13 MiB and server linear memory
 At 72,000 current polls, 10,000 historical reads and 288 alarms a day, projected local object CPU fell from 96.37 to 64.20 seconds with a warm instance. Reloading before every alarm gives 96.44 and 64.43 seconds. Both versions returned 401,576 SQL rows and changed 585 in the projection. [Capacity planning](capacity.md) includes other operational costs.
 
 ### Reproduce the performance comparison
+
+Run these commands in revision `59845c8` to compare the same simulation rules on both sides. The benchmark requires Chrome.
 
 ```sh
 baseline=$(mktemp -d)

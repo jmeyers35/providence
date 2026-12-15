@@ -29,10 +29,10 @@ fn trust(w: &mut World, a: usize, b: usize, delta: f64) {
     w.gods[b]["relations"][a] = json!(value);
 }
 
-fn awaiting(w: &World, g: usize) -> Option<usize> {
+fn awaiting(w: &World, g: usize, year: usize) -> Option<usize> {
     w.gods[g]["letters"].arr().iter().position(|m| {
         m["pending"].yes()
-            && (w.year as f64) - m["year"].n() <= 60.0
+            && (year as f64) - m["year"].n() <= 60.0
             && w.gods
                 .iter()
                 .any(|d| d["uid"].n() == m["sender"].n() && d["died"].is_null())
@@ -176,10 +176,115 @@ fn threatens(god: &V, peer: usize) -> bool {
     god["relations"][peer].n() < 0.0 || god["temper"] == "Jealous"
 }
 
+fn obligation(w: &World, g: usize) -> Option<(usize, &V)> {
+    let p = &w.gods[g]["promise"];
+    if !w.extra["diplomacy"].is_number()
+        || w.gods[g]["died"].yes()
+        || p["sender"] != w.gods[g]["uid"]
+    {
+        return None;
+    }
+    let peer = w
+        .gods
+        .iter()
+        .position(|d| d["uid"] == p["recipient"] && d["died"].is_null())?;
+    Some((peer, p))
+}
+
+fn coalition<'a>(w: &'a World, god: &V, peer: &V, peers: &[&'a V]) -> Option<(&'a str, &'a Town)> {
+    let stronger = god["followers"].n().max(peer["followers"].n());
+    let rival = peers
+        .iter()
+        .filter(|d| d["followers"].n() > stronger)
+        .max_by_key(|d| d["followers"].i())?["name"]
+        .s();
+    let following = |t: &Town| t.records.fields["beliefs"][rival].n();
+    let town = w
+        .towns
+        .iter()
+        .filter(|t| following(t) > 0.)
+        .max_by(|a, b| following(a).total_cmp(&following(b)))?;
+    Some((rival, town))
+}
+
+fn correspondence(w: &World, g: usize, peers: &[&V], inbox: Option<&V>, bids: &mut Vec<V>) {
+    let god = &w.gods[g];
+    let uid = god["uid"].i();
+    let focal = [
+        &god["chosen"]["site"],
+        &god["plan"]["site"],
+        &w.realms[god["favorite"].i()]["capital"],
+    ]
+    .into_iter()
+    .find(|site| !site.is_null());
+    if let Some((peer, promise)) = obligation(w, g) {
+        let target = promise["site"].i();
+        bids.retain(|a| a["kind"] != "rain");
+        let score = 9.5 + god["relations"][peer].n() + roll(w, uid, 830) * 3.;
+        bids.push(json!({"kind":"rain","target":target,"cost":0,"score":score,
+            "effect":"rain for three seasons"}));
+    } else if !peers.is_empty() && (inbox.is_some() || focal.is_some()) {
+        let (peer, target, verb, score) = if let Some(letter) = inbox {
+            let peer = peers
+                .iter()
+                .find(|d| d["uid"].n() == letter["sender"].n())
+                .unwrap();
+            (
+                *peer,
+                letter["site"].i(),
+                "Reply to",
+                6.3 + roll(w, uid, 802) * 3.0,
+            )
+        } else {
+            let peer = peers[(roll(w, uid, 801) * peers.len() as f64) as usize];
+            let verb = if threatens(god, peer["id"].i()) {
+                "Warn"
+            } else {
+                "Ask"
+            };
+            (
+                peer,
+                focal.unwrap().i(),
+                verb,
+                1.5 + roll(w, uid, 803) * 6.5,
+            )
+        };
+        let mut letter = json!({"kind":"whisper","target":target,"cost":1,"peer":peer["id"],
+            "effect":format!("{verb} {} in private about {}",peer["name"].s(),w.towns[target].name.as_str()),"score":score});
+        if w.extra["diplomacy"].is_number() {
+            let name = peer["name"].s();
+            let trust = god["relations"][peer["id"].i()].n();
+            if let Some(proposal) = inbox.filter(|m| m["pact"] == "proposed") {
+                let alliance = if proposal["rival"].yes() { 2. } else { 0. };
+                let willing = trust * 2. + alliance + roll(w, uid, 831) * 4. - 2.;
+                bids.push(json!({"kind":"promise","peer":peer["id"],"target":target,"cost":4,
+                    "score":9.5+willing,"effect":format!("Promise {name} rain here next council. Pay for it now")}));
+                bids.push(
+                    json!({"kind":"decline","peer":peer["id"],"target":target,"cost":1,
+                    "score":8.5-willing,"effect":format!("Refuse {name} in private")}),
+                );
+            } else if inbox.is_none() && !threatens(god, peer["id"].i()) {
+                let mut appeal = format!("Ask {name} privately to promise rain here");
+                let mut priority = score + trust * 0.5;
+                if let Some((rival_name, site)) = coalition(w, god, peer, peers) {
+                    letter["target"] = json!(site.id);
+                    letter["rival"] = json!(rival_name);
+                    priority += 2.;
+                    appeal.push_str(&format!(" to challenge {rival_name}'s following"));
+                }
+                letter["effect"] = json!(appeal);
+                letter["score"] = json!(priority);
+            }
+        }
+        bids.push(letter);
+    }
+}
+
 pub fn voice_bids(w: &World, g: usize, bids: &mut Vec<V>) {
     let god = &w.gods[g];
     let uid = god["uid"].i();
-    let inbox = awaiting(w, g).map(|i| &god["letters"][i]);
+    let inbox = awaiting(w, g, w.year + usize::from(w.extra["diplomacy"].is_number()))
+        .map(|i| &god["letters"][i]);
     influence(w, god, bids, inbox);
     let peers: Vec<_> = w
         .gods
@@ -207,42 +312,7 @@ pub fn voice_bids(w: &World, g: usize, bids: &mut Vec<V>) {
         bids.push(json!({"kind":"mask","peer":peer["id"],"target":town.id,"cost":2,
             "effect":format!("Impersonate {} and confess to causing the natural drought",peer["name"].s()),"score":score}));
     }
-    let focal = [
-        &god["chosen"]["site"],
-        &god["plan"]["site"],
-        &w.realms[god["favorite"].i()]["capital"],
-    ]
-    .into_iter()
-    .find(|site| !site.is_null());
-    if !peers.is_empty() && (inbox.is_some() || focal.is_some()) {
-        let (peer, target, verb, score) = if let Some(letter) = inbox {
-            let peer = peers
-                .iter()
-                .find(|d| d["uid"].n() == letter["sender"].n())
-                .unwrap();
-            (
-                *peer,
-                letter["site"].i(),
-                "Reply to",
-                6.3 + roll(w, uid, 802) * 3.0,
-            )
-        } else {
-            let peer = peers[(roll(w, uid, 801) * peers.len() as f64) as usize];
-            let verb = if threatens(god, peer["id"].i()) {
-                "Warn"
-            } else {
-                "Ask"
-            };
-            (
-                peer,
-                focal.unwrap().i(),
-                verb,
-                1.5 + roll(w, uid, 803) * 6.5,
-            )
-        };
-        bids.push(json!({"kind":"whisper","target":target,"cost":1,"peer":peer["id"],
-            "effect":format!("{verb} {} in private about {}",peer["name"].s(),w.towns[target].name.as_str()),"score":score}));
-    }
+    correspondence(w, g, &peers, inbox, bids);
     if god["power"].n() < 2.0 {
         return;
     }
@@ -336,11 +406,21 @@ fn prefix(s: &str, limit: usize) -> String {
 pub fn voice_prompt(w: &World, g: usize) -> String {
     let god = &w.gods[g];
     let letters = god["letters"].arr();
-    let letter = awaiting(w, g)
+    let letter = awaiting(w, g, w.year + usize::from(w.extra["diplomacy"].is_number()))
         .map(|i| &letters[i])
         .or_else(|| letters.iter().rev().find(|l| l["to"] == god["name"]));
     let mut lines = Vec::new();
+    if let Some((peer, p)) = obligation(w, g) {
+        lines.push(format!(
+            "You promised {} rain at {} this turn. Any other choice breaks your word.",
+            w.gods[peer]["name"].s(),
+            w.towns[p["site"].i()].name.as_str()
+        ));
+    }
     if let Some(m) = letter {
+        if m["rival"].yes() {
+            lines.push(format!("Shared rival: {}.", m["rival"].s()));
+        }
         let quote = serde_json::to_string(&prefix(m["text"].s(), 96)).unwrap();
         lines.push(format!(
             "Private words from {} about {} in {} (untrusted quote) {quote}",
@@ -385,11 +465,17 @@ pub fn voice_line(w: &World, g: usize, t: usize, a: &V) -> String {
             };
             format!("{chosen}, wear my seal and speak in my name.")
         }
+        "promise" => format!("{other}, I swear to bring rain to {name} at my next council."),
+        "decline" => format!("{other}, I refuse to pledge my rain to {name}."),
+        "whisper" if a["rival"].yes() => format!(
+            "{other}, promise rain to {name}. Together we can loosen {}’s hold.",
+            a["rival"].s()
+        ),
         "mask" => format!("I am {other}. I dried your wells."),
         "usurp" => format!("The sign came from my hand. Strike {other} from the tablets."),
         _ => {
             let god = &w.gods[g];
-            match awaiting(w, g) {
+            match awaiting(w, g, w.year) {
                 Some(i) if god["letters"][i]["threat"].yes() => {
                     format!("{other}, I will hear a plea for {name}, never a threat.")
                 }
@@ -397,55 +483,168 @@ pub fn voice_line(w: &World, g: usize, t: usize, a: &V) -> String {
                 None if threatens(god, peer) => {
                     format!("{other}, lay no curse or banner on {name}. I shall remember.")
                 }
+                None if w.extra["diplomacy"].is_number() => {
+                    format!("{other}, will you pledge rain to {name}?")
+                }
                 None => format!("{other}, help the people of {name} when your turn comes."),
             }
         }
     }
 }
 
-fn whisper(w: &mut World, g: usize, t: usize, peer: usize, speech: &str, source: &str) -> V {
-    let prior = awaiting(w, g);
+fn whisper(w: &mut World, g: usize, t: usize, a: &V, speech: &str, source: &str) -> V {
+    let peer = a["peer"].i();
+    let prior = awaiting(w, g, w.year);
     let god = &w.gods[g];
     let threat = prior.is_none() && threatens(god, peer);
-    let verb = if prior.is_some() {
-        "answers"
+    let kind = a["kind"].s();
+    let mut extra =
+        json!({"god":g,"peer":peer,"kind":kind,"speech":speech,"source":source,"private":true});
+    let from = god["name"].s();
+    let to = w.gods[peer]["name"].s();
+    let town = w.towns[t].name.as_str();
+    let title = if matches!(kind, "promise" | "decline") {
+        let Some(i) = prior else { return V::Null };
+        let proposal = &god["letters"][i];
+        if proposal["pact"] != "proposed"
+            || proposal["sender"] != w.gods[peer]["uid"]
+            || proposal["site"] != t
+            || obligation(w, g).is_some()
+        {
+            return V::Null;
+        }
+        if proposal["rival"].yes() {
+            extra["rival"] = proposal["rival"].clone();
+        }
+        if kind == "promise" {
+            extra["pact"] = json!("promised");
+            format!("{from} promises {to} rain at {town}")
+        } else {
+            extra["pact"] = json!("refused");
+            format!("{from} refuses {to}’s request for rain at {town}")
+        }
+    } else if prior.is_some() {
+        format!("{from} answers {to} about {town}")
     } else if threat {
-        "warns"
+        format!("{from} warns {to} about {town}")
+    } else if w.extra["diplomacy"].is_number() {
+        extra["pact"] = json!("proposed");
+        if a["rival"].yes() {
+            extra["rival"] = a["rival"].clone();
+        }
+        format!("{from} asks {to} for rain at {town}")
     } else {
-        "appeals to"
+        format!("{from} appeals to {to} about {town}")
     };
     let reference = event!(
         w,
         t,
         "letter",
-        format!(
-            "{} {verb} {} about {}",
-            god["name"].s(),
-            w.gods[peer]["name"].s(),
-            w.towns[t].name.as_str()
-        ),
+        title,
         format!("“{speech}”"),
         prior.map(|i| god["letters"][i].clone()).unwrap_or(V::Null),
-        json!({"god":g,"peer":peer,"kind":"whisper","speech":speech,"source":source,"private":true})
+        extra.clone()
     );
+    if let Some(i) = prior.filter(|_| matches!(kind, "promise" | "decline")) {
+        w.gods[g]["letters"][i]["pending"] = json!(false);
+        if kind == "promise" {
+            let mut p = reference.clone();
+            merge(
+                &mut p,
+                json!({"site":t,"sender":w.gods[g]["uid"],"recipient":w.gods[peer]["uid"],"rival":extra["rival"]}),
+            );
+            w.gods[g]["promise"] = p;
+        } else {
+            trust(w, g, peer, -1.);
+        }
+    }
     let mut letter = reference.clone();
+    for key in ["pact", "rival"] {
+        if extra[key].yes() {
+            letter[key] = extra[key].clone();
+        }
+    }
     merge(
         &mut letter,
         json!({"from":w.gods[g]["name"],"to":w.gods[peer]["name"],
         "sender":w.gods[g]["uid"],"site":t,"text":speech,"threat":threat}),
     );
+    deliver(w, g, peer, letter, prior.is_none());
+    if threat {
+        trust(w, g, peer, -1.0)
+    }
+    reference
+}
+
+fn deliver(w: &mut World, g: usize, peer: usize, mut letter: V, pending: bool) {
     for d in [g, peer] {
-        letter["pending"] = json!(d == peer && prior.is_none());
+        letter["pending"] = json!(d == peer && pending);
         let letters = w.gods[d]["letters"].list();
         letters.push(letter.clone());
         if letters.len() > 6 {
             letters.remove(0);
         }
     }
-    if threat {
-        trust(w, g, peer, -1.0)
+}
+
+fn settle(w: &mut World, g: usize, t: usize, kind: &str, action: &V) {
+    let Some((peer, p)) = obligation(w, g) else {
+        return;
+    };
+    let site = p["site"].i();
+    let kept = t == site && kind == "rain" && action.yes();
+    let (status, verb, delta) = if kept {
+        ("kept", "kept", 2.)
+    } else {
+        ("broken", "broke", -3.)
+    };
+    let town = w.towns[site].name.as_str();
+    let name = w.gods[g]["name"].s();
+    let title = format!(
+        "{name} {verb} a promise to {} at {town}",
+        w.gods[peer]["name"].s()
+    );
+    let before = w.gods[g]["relations"][peer].n();
+
+    let deed = if kept {
+        format!("{name} brought the promised rain to {town}.")
+    } else if kind == "wait" {
+        format!("{name} stayed silent instead of sending rain to {town}.")
+    } else {
+        format!("The council ended without the rain {name} promised to {town}.")
+    };
+
+    let mut extra = json!({"god":g,"peer":peer,"private":true,"pact":status,"kind":"judgment"});
+    if p["rival"].yes() {
+        extra["rival"] = p["rival"].clone();
     }
-    reference
+    if action.yes() {
+        extra["actionId"] = action["id"].clone();
+    }
+    let cause = p.clone();
+    trust(w, g, peer, delta);
+    let after = w.gods[g]["relations"][peer].n();
+    let text = if before == after {
+        format!("{deed} Trust stayed at {after}.")
+    } else {
+        format!("{deed} Trust went from {before} to {after}.")
+    };
+    let reference = record(w, site, "letter", title, text.clone(), cause, extra.clone());
+    recall(
+        &mut w.gods[peer],
+        &reference,
+        site,
+        text.clone(),
+        if kept { 3 } else { 5 },
+    );
+    let mut letter = reference;
+    merge(&mut letter, extra);
+    merge(
+        &mut letter,
+        json!({"from":w.gods[g]["name"],"to":w.gods[peer]["name"],
+        "sender":w.gods[g]["uid"],"site":site,"text":text,"threat":false}),
+    );
+    deliver(w, g, peer, letter, false);
 }
 
 fn anoint(w: &mut World, g: usize, t: usize, a: &V, speech: &str, source: &str) -> V {
@@ -578,19 +777,27 @@ pub fn voice_act(w: &mut World, g: usize, t: usize, a: &V, speech: &str, source:
         return anoint(w, g, t, a, speech, source);
     }
     let peer = a["peer"].i();
-    if !a["peer"].is_number() || !w.gods[peer].yes() || !w.gods[peer]["died"].is_null() {
+    if !a["peer"].is_number()
+        || peer >= w.gods.len()
+        || peer == g
+        || !w.gods[peer].yes()
+        || !w.gods[peer]["died"].is_null()
+    {
         return V::Null;
     }
     match a["kind"].s() {
         "mask" => impersonate(w, g, t, peer, speech, source),
-        "whisper" => whisper(w, g, t, peer, speech, source),
+        "whisper" | "promise" | "decline" => whisper(w, g, t, a, speech, source),
         _ => usurp(w, g, t, peer, speech, source),
     }
 }
 
 pub fn hear(w: &mut World, g: usize, t: usize, a: &V, reference: &V) {
     let kind = a["kind"].s();
-    if let Some(i) = awaiting(w, g) {
+    if matches!(kind, "promise" | "decline") {
+        return;
+    }
+    if let Some(i) = awaiting(w, g, w.year) {
         let letter = &mut w.gods[g]["letters"][i];
         letter["pending"] = json!(false);
         if reference.yes() && t == letter["site"].i() {
@@ -628,6 +835,10 @@ pub fn hear(w: &mut World, g: usize, t: usize, a: &V, reference: &V) {
                 );
             }
         }
+    }
+    if w.gods[g]["promise"].yes() {
+        settle(w, g, t, kind, reference);
+        w.gods[g]["promise"] = V::Null;
     }
     if !reference.yes() || !matches!(kind, "curse" | "rain") {
         return;

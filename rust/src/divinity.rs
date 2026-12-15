@@ -144,7 +144,11 @@ fn prompt(w: &World, id: usize, actions: &[V]) -> String {
         lines.push(strategy::strategy_prompt(w, id))
     }
     for d in w.gods.iter().filter(|d| !d["died"].yes()) {
-        let last = d["memory"].arr().last();
+        let last = d["memory"].arr().iter().rev().find(|m| {
+            !w.extra["diplomacy"].is_number()
+                || d["id"] == id
+                || !matches!(m["kind"].s(), "whisper" | "promise" | "decline")
+        });
         let (kind, town) = last.map_or(("silent", "none"), |m| {
             (m["kind"].s(), w.towns[m["site"].i()].name.as_str())
         });
@@ -184,6 +188,7 @@ fn prompt(w: &World, id: usize, actions: &[V]) -> String {
         events
             .iter()
             .skip(events.len().saturating_sub(3))
+            .filter(|e| !w.extra["diplomacy"].is_number() || !e["private"].yes())
             .map(|e| e["title"].s().to_string()),
     );
     let limit = if w.extra["version"] == 2 { 1550 } else { 1100 };
@@ -252,7 +257,9 @@ fn speech(w: &World, id: usize, t: usize, a: &V) -> String {
         return line.to_owned();
     }
     let lines = match kind {
-        "whisper" | "anoint" | "usurp" | "mask" => return voices::voice_line(w, id, t, a),
+        "whisper" | "promise" | "decline" | "anoint" | "usurp" | "mask" => {
+            return voices::voice_line(w, id, t, a)
+        }
         "command" => return "I give you this law. Let your children remember it.".into(),
         "gift" => return format!("Witness the work of {}.", w.gods[id]["name"].s()),
         "rain" => [
@@ -327,7 +334,9 @@ pub fn intervene(w: &mut World, c: &V, d: &V) {
         history.remove(0);
     }
     let reference = match kind {
-        "whisper" | "anoint" | "usurp" | "mask" => voices::voice_act(w, id, i, a, &line, source),
+        "whisper" | "promise" | "decline" | "anoint" | "usurp" | "mask" => {
+            voices::voice_act(w, id, i, a, &line, source)
+        }
         "command" => temples::temple_act(w, id, i, a, &line, source),
         "gift" => oracle::gift(w, id, i, a, &line, source),
         "wait" => V::Null,

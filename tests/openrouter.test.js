@@ -58,6 +58,8 @@ test('OpenRouter requires a local key, protects it, and maps legal action pairs 
   assert.equal(birth.target, 3)
   assert.equal(await decide({ ...choice, prompt: 'a'.repeat(4096) }), null)
   assert.equal(calls.length, 2)
+  assert.match(calls[0].messages[0].content, /whisper, promise and decline .* in private/)
+  assert.doesNotMatch(calls[1].messages[0].content, /private letters/)
   for (const body of calls) {
     assert.equal(body.model, 'z-ai/glm-5.3-flash')
     assert.deepEqual(body.provider.max_price, { prompt: 0.15, completion: 0.5 })
