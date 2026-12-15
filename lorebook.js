@@ -2,7 +2,7 @@ import { coverage } from './historian.js'
 import { opening } from './opening-lore.js'
 import { writeChapter } from './lore-writer.js'
 
-const span = 64
+export const chapterYears = 100
 
 function citations(sql, chapter) {
   const ids = new Set(chapter.paragraphs.flatMap((p) => p.events))
@@ -30,7 +30,7 @@ export class Lorebook {
     this.sql = sql
     sql('CREATE TABLE IF NOT EXISTS lore (until INTEGER PRIMARY KEY, chapter TEXT NOT NULL)')
     sql(
-      "CREATE VIEW IF NOT EXISTS published_lore AS SELECT * FROM lore WHERE chapter->>'author'='Inkling'",
+      "CREATE VIEW IF NOT EXISTS published_lore_v3 AS SELECT * FROM lore WHERE chapter->>'author' IN ('Inkling','GLM 5.3','Gemini 4 Neon')",
     )
   }
 
@@ -46,27 +46,39 @@ export class Lorebook {
   open(year) {
     for (const { checksum, ...chapter } of opening) {
       if (chapter.until > year) break
-      if (this.sql('SELECT 1 FROM published_lore WHERE until=?', chapter.until).length) continue
+      if (
+        this.sql(
+          "SELECT 1 FROM published_lore_v3 WHERE until>=? AND chapter->>'since'<=? LIMIT 1",
+          chapter.since,
+          chapter.until,
+        ).length
+      )
+        continue
       if (fingerprint(citations(this.sql, chapter)) !== checksum) break
       this.publish(chapter)
     }
   }
 
   async extend(year, editor) {
-    // An older save may have a later Inkling chapter beyond a gap in the opening.
-    const [{ until: start, chapter: previous }] = this.sql(
-      `SELECT until,chapter FROM (SELECT 0 AS until,NULL AS chapter UNION ALL SELECT until,chapter FROM published_lore)
-       WHERE until + ? NOT IN (SELECT until FROM published_lore) ORDER BY until LIMIT 1`,
-      span,
+    // Follow actual chapter boundaries. A hole before a published chapter may be shorter.
+    const [{ start, next }] = this.sql(
+      `WITH bounds AS (
+         SELECT 0 AS until, 0 AS since
+         UNION ALL SELECT until, chapter->>'since' FROM published_lore_v3
+       ), gaps AS (
+         SELECT until AS start, lead(since) OVER (ORDER BY until) AS next FROM bounds
+       )
+       SELECT start, next FROM gaps WHERE next IS NULL OR next > start + 1 ORDER BY start LIMIT 1`,
     )
-    const until = start + span
+    const until = Math.min(start + chapterYears, next == null ? Infinity : next - 1)
     if (until > year) return
+    const [previous] = this.sql('SELECT chapter FROM published_lore_v3 WHERE until=?', start)
     const chapter = await writeChapter(
       {
         since: start + 1,
         until,
         records: coverage(this.sql, start, until),
-        previous: previous && JSON.parse(previous),
+        previous: previous && JSON.parse(previous.chapter),
       },
       editor,
     )
@@ -78,12 +90,15 @@ export class Lorebook {
     const value = params.get('chapter')
     if (value !== null && (!/^\d+$/.test(value) || !Number.isSafeInteger(+value) || +value < 1))
       return Response.json({ error: 'Invalid chapter' }, { status: 400 })
-    const [row] = this.sql('SELECT chapter FROM published_lore WHERE until=?', Number(value ?? span))
+    const [row] =
+      value === null
+        ? this.sql('SELECT chapter FROM published_lore_v3 ORDER BY until LIMIT 1')
+        : this.sql('SELECT chapter FROM published_lore_v3 WHERE until=?', Number(value))
     if (!row && value !== null) return Response.json({ error: 'Chapter unavailable' }, { status: 404 })
     if (!row) return Response.json({ contents: [], chapter: null, sources: [] })
     const chapter = JSON.parse(row.chapter)
     const contents = this.sql(
-      "SELECT chapter->>'since' AS since,until,chapter->>'title' AS title FROM published_lore ORDER BY until",
+      "SELECT chapter->>'since' AS since,until,chapter->>'title' AS title FROM published_lore_v3 ORDER BY until",
     )
     const sources = citations(this.sql, chapter).map(({ id, year, title }) => ({ id, year, title }))
     return Response.json({ contents, chapter, sources })

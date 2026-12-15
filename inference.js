@@ -1,16 +1,25 @@
 import { writingPrompt, reviewPrompt } from './newsroom.js'
-import { chapterPrompt, chapterReviewPrompt } from './lore-writer.js'
+import { chapterPrompt, chapterReviewPrompt, chapterCheck } from './lore-writer.js'
 const endpoint = 'https://serving.thinkingmachines.dev/prod/oai/api/v1/chat/completions'
 const loreModel = 'thinkingmachines/Inkling-2-Small:peft:262144:serving'
 const model = 'thinkingmachines/Inkling-2-Mini:peft:262144:serving'
 
 export function inkling(env, send = fetch, report) {
   if (env.PROV_LLM !== 'inkling' || !env.PROV_TINKER_KEY) return null
+  return chat(endpoint, env.PROV_TINKER_KEY, send, report, ({ lore }) => ({
+    model: lore ? loreModel : model,
+    reasoning_effort: 'none',
+  }))
+}
+
+export function chat(endpoint, key, send, report, route) {
   return async ({ god, prompt, actions, oracle, edition, stories, lore, review }) => {
     let system, content
-    if (edition || lore) {
-      const [draft, check] = lore ? [chapterPrompt, chapterReviewPrompt] : [writingPrompt, reviewPrompt]
-      system = review ? check : draft
+    if (lore && review) {
+      system = chapterReviewPrompt + ' Respond only with JSON {"approved":true} or {"approved":false}.'
+      content = JSON.stringify({ review: chapterCheck(lore, review) })
+    } else if (edition || lore) {
+      system = lore ? chapterPrompt : review ? reviewPrompt : writingPrompt
       content = JSON.stringify({ edition, stories, lore, review })
     } else {
       system = oracle
@@ -22,8 +31,9 @@ export function inkling(env, send = fetch, report) {
         '\nLegal actions: ' +
         JSON.stringify(actions)
     }
+    const { instruction, decode, ...params } = route({ actions, oracle, edition, stories, lore, review })
     const messages = [
-      { role: 'system', content: system },
+      { role: 'system', content: instruction ?? system },
       { role: 'user', content },
     ]
     const limit = lore ? 32768 : 4096
@@ -33,15 +43,14 @@ export function inkling(env, send = fetch, report) {
       signal: AbortSignal.timeout(lore ? 120000 : 25000),
       // Workerd on the launch compatibility date rejects 'error'. Never forward a key.
       redirect: 'manual',
-      headers: { Authorization: 'Bearer ' + env.PROV_TINKER_KEY, 'Content-Type': 'application/json' },
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: lore ? loreModel : model,
+        ...params,
         messages,
         max_tokens: lore ? 16384 : edition ? 3072 : 1536,
-        reasoning_effort: 'none',
       }),
     })
-    if (!response.ok) throw new Error('Model unavailable')
+    if (!response.ok) throw new Error('Model unavailable, HTTP ' + response.status)
     const { usage, choices } = await response.json()
     if (
       usage &&
@@ -51,12 +60,14 @@ export function inkling(env, send = fetch, report) {
       report?.(usage.prompt_tokens, usage.completion_tokens)
     const answer = choices[0]
     if (answer.finish_reason !== 'stop') return null
-    if (edition || lore) return JSON.parse(answer.message.content)
+    const raw = JSON.parse(answer.message.content)
+    const reply = decode ? decode(raw) : raw
+    if (edition || lore) return reply
     if (oracle) {
-      const { name, temper, domain, drive, target, portrait } = JSON.parse(answer.message.content)
+      const { name, temper, domain, drive, target, portrait } = reply
       return { god, kind: 'birth', name, temper, domain, drive, target, portrait }
     }
-    const { kind, target, speech } = JSON.parse(answer.message.content)
+    const { kind, target, speech } = reply
     return { god, kind, target, speech }
   }
 }

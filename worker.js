@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import genesis from './artifacts/genesis.json'
 import { Archive } from './archive.js'
 import { inkling } from './inference.js'
+import { openrouter } from './openrouter.js'
 
 import wasm from './public/world.wasm'
 import { install } from './public/kernel.js'
@@ -20,15 +21,20 @@ export class World extends DurableObject {
         input,
         output,
       )
+    const key = env.OPENROUTER_API_KEY?.trim()
+    const model =
+      env.PROV_LLM === 'openrouter' && key
+        ? openrouter(key, fetch, env.PROV_LORE_MODEL, report)
+        : inkling(env, fetch, report)
     this.archive = new Archive(
       {
         genesis,
-        editor: env.PROV_HISTORIAN === '1' ? inkling(env, fetch, report) : null,
+        editor: env.PROV_HISTORIAN === '1' ? model : null,
         sql: (query, ...params) => [...storage.sql.exec(query, ...params)],
         atomic: (fn) => storage.transactionSync(fn),
       },
       Number(env.YEAR_MS || 300000),
-      inkling(env, fetch, report),
+      model,
     )
   }
 

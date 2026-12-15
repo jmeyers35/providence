@@ -32,8 +32,20 @@ test('Inkling sees a dated selection across the chapter and reviews the prose ag
   assert.equal(calls.length, 2)
   const [write, check] = calls
   assert.notEqual(write.system, check.system)
-  assert.deepEqual(check.review, draft)
-  assert.deepEqual(write.lore, check.lore)
+  assert.equal(check.lore, undefined)
+  assert.equal(check.review.title, draft.title)
+  assert.equal(check.review.paragraphs.length, draft.paragraphs.length)
+  for (const [i, { text, events }] of draft.paragraphs.entries()) {
+    assert.deepEqual(check.review.paragraphs[i], {
+      paragraph: i + 1,
+      text,
+      records: events.map((id) => {
+        const { year, title, facts, cause } = write.lore.records.find((e) => e.id === id)
+        return { id, year, evidence: (title + '. ' + facts).trim(), ...(cause != null && { cause }) }
+      }),
+    })
+  }
+  assert.doesNotMatch(JSON.stringify(check.review), /Serreis was born|coverage|minimum/)
   assert.deepEqual(write.lore.previous, { title: 'The Oracle', ending: 'Serreis was born.' })
   const selected = write.lore.records
   assert(selected.length < records.length)

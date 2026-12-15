@@ -6,6 +6,8 @@ import { dirname, extname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Archive } from './archive.js'
 import { inkling } from './inference.js'
+import { openrouter } from './openrouter.js'
+import { routerKey } from './router-key.js'
 import { database } from './database.js'
 
 const root = fileURLToPath(new URL('./public/', import.meta.url))
@@ -21,9 +23,11 @@ const mime = {
   '.ico': 'image/x-icon',
   '.json': 'application/json',
 }
-async function local() {
-  const filename = process.env.PROVIDENCE_DB || 'data/providence.sqlite'
-  mkdirSync(dirname(filename), { recursive: true })
+async function providers(routed) {
+  if (routed) {
+    const decide = openrouter(await routerKey(), fetch, process.env.PROV_LORE_MODEL)
+    return { decide, editor: process.env.PROV_HISTORIAN === '0' ? null : decide }
+  }
   const serving = inkling(process.env)
   const fallback = process.env.PROV_LOCAL_MODEL ? (await import('./local-model.js')).localDecide : serving
   const watched =
@@ -39,10 +43,22 @@ async function local() {
           return inkling({ PROV_LLM: 'inkling', PROV_TINKER_KEY: key })(choice)
         }
       : null
+  return {
+    decide: watched ?? fallback,
+    editor: process.env.PROV_HISTORIAN === '1' ? (watched ?? serving) : null,
+  }
+}
+
+async function local() {
+  const routed = process.env.PROV_LLM === 'openrouter'
+  const { decide, editor } = await providers(routed)
+  const filename =
+    process.env.PROVIDENCE_DB || (routed ? 'data/openrouter.sqlite' : 'data/providence.sqlite')
+  mkdirSync(dirname(filename), { recursive: true })
   const archive = new Archive(
-    { ...database(filename), editor: process.env.PROV_HISTORIAN === '1' ? (watched ?? serving) : null },
+    { ...database(filename), editor },
     Number(process.env.YEAR_MS || 300000),
-    watched ?? fallback,
+    decide,
   )
 
   async function tick() {

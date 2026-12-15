@@ -64,25 +64,76 @@ test('A later live turn retries rejected lore without charging reads or replay',
   const start = () => new Archive({ ...db, editor }, 1000, null, 0)
   const a = start()
   await a.advance(64000)
+  await a.advance(65000)
+  await a.advance(100000)
   const b = start()
   assert.equal((await read(b)).contents.length, 2)
   assert.equal(calls.length, 0)
-  await b.advance(65000)
+  await b.advance(101000)
   assert.equal(calls.length, 2)
   assert.equal(calls[0].previous.title, 'Bread and Banners')
-  assert(calls[0].records.every((e) => e.year >= 129 && e.year <= 192))
-  assert.equal(b.read(request('?chapter=192')).status, 404)
+  assert(calls[0].records.every((e) => e.year >= 129 && e.year <= 228))
+  assert.equal(calls[0].records.length, 36)
+  assert.deepEqual(
+    calls[0].coverage.map((r) => [r.since, r.until, r.minimum]),
+    [
+      [129, 153, 2],
+      [154, 178, 2],
+      [179, 203, 2],
+      [204, 228, 2],
+      [129, 136, 1],
+      [221, 228, 1],
+    ],
+  )
+  assert.equal(b.read(request('?chapter=228')).status, 404)
   approve = true
-  await b.advance(70000)
-  await b.advance(71000)
-  const page = await read(b, '?chapter=192')
+  await b.advance(106000)
+  await b.advance(107000)
+  const page = await read(b, '?chapter=228')
   assert.equal(page.chapter.author, 'Inkling')
   assert.equal(page.sources.length, 8)
   const c = start()
-  assert.deepEqual(await read(c, '?chapter=192'), page)
+  assert.deepEqual(await read(c, '?chapter=228'), page)
   c.replay(186)
-  await c.advance(71000)
+  await c.advance(107000)
+  await c.advance(196000)
+  await c.advance(197000) // Eligible turn in year 325, three years short.
+  await c.advance(199000)
   assert.equal(calls.length, 4)
+  await c.advance(202000)
+  await c.advance(203000) // Year 331 is the first eligible turn after 328.
+  assert.equal(calls.length, 6)
+  assert.equal(calls[4].since, 229)
+  assert.equal(calls[4].until, 328)
+  assert.equal(calls[4].previous.title, 'The harvest')
+  assert.deepEqual(
+    (await read(c)).contents.map((c) => c.until),
+    [64, 128, 228, 328],
+  )
+})
+
+test('A century can open a book and survives startup alongside later legacy chapters', async (t) => {
+  const db = database(':memory:')
+  t.after(() => db.close())
+  const archive = new Archive({ ...db, genesis: recordedOpening() }, 1000, null, 0)
+  db.sql('DELETE FROM lore WHERE until<=128')
+  const editor = ({ lore, review }) => (review ? { approved: true } : chapterDraft(lore))
+  await archive.lorebook.extend(99, () => assert.fail('Century is incomplete'))
+  await archive.lorebook.extend(100, editor)
+  const first = await read(archive)
+  assert.equal(first.chapter.since, 1)
+  assert.equal(first.chapter.until, 100)
+  const resumed = new Archive(db, 1000, null, 0)
+  assert.deepEqual(await read(resumed), first)
+  await resumed.lorebook.extend(228, editor)
+  assert.deepEqual(
+    (await read(resumed)).contents.map((e) => [e.since, e.until]),
+    [
+      [1, 100],
+      [101, 128],
+      [129, 192],
+    ],
+  )
 })
 
 test('A changed source stops the opening before the first mismatched chapter', async (t) => {
@@ -144,4 +195,16 @@ test('A later Inkling chapter leaves a mismatched opening eligible for a new dra
   })
   assert.equal((await read(resumed, '?chapter=128')).chapter.title, 'A different harvest')
   assert.deepEqual((await read(resumed, '?chapter=192')).chapter, later)
+  await resumed.advance(64000)
+  await resumed.lorebook.extend(291, () => assert.fail('Century is incomplete'))
+  await resumed.lorebook.extend(292, ({ lore, review }) => {
+    assert.equal(lore.since, 193)
+    assert.equal(lore.until, 292)
+    assert.equal(lore.previous.title, later.title)
+    return review ? { approved: true } : chapterDraft(lore)
+  })
+  assert.deepEqual(
+    (await read(resumed)).contents.map((e) => e.until),
+    [64, 128, 192, 292],
+  )
 })

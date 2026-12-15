@@ -1,5 +1,7 @@
 # Which decisions benefit from a model?
 
+See [OpenRouter candidates by role](openrouter.md) for the December 2026 writing and decision review, monthly costs and proposed comparison.
+
 The engine sets prices, legal targets and the effects of each action. The god chooses one offer, including the option to keep its power. The model can depart from the highest-ranked choice and address mortals. It cannot supply its own consequences. A public utterance can be inaccurate. Look at the effect after the quotation to see what happened.
 
 ## Recorded trials

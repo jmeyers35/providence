@@ -108,7 +108,12 @@ export async function writeEdition(edition, candidates, editor, { includeBriefs 
     return digest(candidates)
   const articles = review
     .filter((a) => approved.includes(a.id))
-    .map(({ id, headline, sentences }) => ({ id, headline, sentences }))
+    .map(({ id, headline, sentences }) => ({
+      id,
+      headline,
+      sentences,
+      ...(editor.articleAuthor && { author: editor.articleAuthor }),
+    }))
   if (!articles.length) return digest(candidates)
   return { editor: 'writer', leads: digest(candidates).leads, articles }
 }
