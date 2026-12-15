@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Providence · Lorebook</title>
+    <link rel="icon" href="eye.svg" />
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="desktop.css" />
+    <link rel="stylesheet" href="lorebook.css" />
+    <script type="module" src="lorebook.js"></script>
+  </head>
+  <body>
+    <header></header>
+    <main>
+      <div class="bar">
+        <canvas aria-hidden="true" data-art="lorebook"></canvas>
+        Providence Lorebook
+        <span id="position"></span>
+      </div>
+      <div id="status" role="status">Opening the Lorebook…</div>
+      <div class="book">
+        <details id="contents" hidden>
+          <summary>Contents</summary>
+          <ol></ol>
+        </details>
+        <article hidden>
+          <svg viewBox="0 0 176 27" aria-hidden="true" shape-rendering="crispEdges">
+            <defs>
+              <g id="pine">
+                <path fill="#162e39" d="M0 0h1v2h1v2h1v1H2v1h1v2h1v1H1v2H0V9h-3V8h1V6h1V5h-1V4h1V2h1Z" />
+                <path fill="#42604f" d="M0 2h1v2H0v1h-1V4h1ZM0 6h1v1H0v1h-1V7h1Z" />
+              </g>
+              <g id="tower">
+                <path fill="#343046" d="M0 0h2v1h1V0h2v1h1V0h2v4H7v10H1V4H0Z" />
+                <path fill="#e6ac70" d="M1 2h6v1H1ZM2 4h3v9H2Z" />
+                <path fill="#343046" d="M3 5h1v2H3ZM3 9h1v2H3Z" />
+              </g>
+            </defs>
+            <path fill="#eea667" d="M0 0h176v27H0Z" />
+            <path fill="#ffcf7f" d="M0 7h34V6h13V5h16v2h56V4h7V3h13v2h7v2h30v20H0Z" />
+            <circle fill="#fff6cd" cx="111" cy="12" r="9" />
+            <path
+              fill="#ba7769"
+              d="M0 6h12V4h9v3h6v3h6v2h11V9h6V7h5v3h7v2h6v3h28v-2h6v-2h6v3h6v2h11v-3h8v-3h8V8h6V6h5V4h9v3h15v20H0Z"
+            />
+            <path fill="#625470" d="M0 10h29v4h12v3h22v-2h8v-2h12v4h35v1h10v-3h15v-3h19V8h14v19H0Z" />
+            <path fill="#ffcd79" d="M44 20h92v7H44Z" />
+            <path fill="#ce7852" d="M54 22h45v1H54Zm23 3h26v1H77Zm43-4h12v1h-12Zm-7 3h14v1h-14Z" />
+            <path fill="#343046" d="M73 13h24v8H73ZM83 1h1v9h-1Z" />
+            <path fill="#aa3129" d="M84 1h7v1h-2v1h2v1h-7Z" />
+            <use href="#tower" x="80" y="6" />
+            <use href="#tower" x="70" y="10" />
+            <use href="#tower" x="90" y="10" />
+            <path
+              fill="#2b4947"
+              d="M0 13h22v3h8v2h13v2h15v-2h13v1h19v1h14v1H85v1H67v1H45v2h15v2H0Zm176 2h-26v2h-7v2h-10v2h8v2h-12v2h-11v2h58Z"
+            />
+            <use href="#pine" x="4" y="4" />
+            <use href="#pine" x="12" y="7" />
+            <use href="#pine" x="21" y="10" />
+            <use href="#pine" x="36" y="15" />
+            <use href="#pine" x="155" y="14" />
+            <use href="#pine" x="162" y="9" />
+            <use href="#pine" x="171" y="2" />
+            <path
+              fill="#162e39"
+              d="M0 14h10v3h8v3h7v2h15v2h7v2h16v1H0Zm176-3h-7v6h-4v2h-4v4h-11v2h-12v2h38Z"
+            />
+          </svg>
+          <section></section>
+        </article>
+      </div>
+    </main>
+  </body>
+</html>

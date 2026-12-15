@@ -12,6 +12,14 @@ Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for prayers, rivalries and
 
 Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy, follow grain loans and compare winters. [See how to read the charts](docs/ledger.md) and [the five experimental scenarios](docs/markets-measured.md).
 
+## Lorebook
+
+New to Providence? Open the [Lorebook](http://127.0.0.1:8791/lorebook.html) beside Gazette. Start with **The road out of Tern**. Doran sent two armies down the road to Mares. Seven years after the second campaign, families took the same road to find bread.
+
+Each chapter covers 64 years. Choose a chapter in **Contents** or read straight through with **Next chapter**. Select a footnote to open the records behind that paragraph, then choose a record to see the world that year.
+
+The public history has four opening chapters through year 256. A fresh local world shares the first two. The [Historian](docs/runtime.md#lorebook) adds new chapters when Inkling is enabled.
+
 ## Providence Gazette
 
 Choose [**Gazette**](http://127.0.0.1:8791/?view=gazette) next to Atlas. An issue comes out every ten years, or 50 minutes at normal speed. Use the year picker to browse past issues.
@@ -44,7 +52,7 @@ One year elapses every five minutes. The clock persists in SQLite. The first 128
 
 ## Verify
 
-After editing Rust, run `npm run wasm` to rebuild the tracked module. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-navigation.mjs`, `node inspect-society.mjs`, `node inspect-ledger.mjs` `node inspect-heavens.mjs` and `node inspect-classic.mjs` for the desktop and mobile checks. Set `LIVE_HISTORY=1` when testing the mirror to include checks for specific recorded events. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `node inspect-gazette.mjs` to check the paper, including the recorded story on the mirror with `LIVE_HISTORY=1`. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
+After editing Rust, run `npm run wasm` to rebuild the tracked module. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-navigation.mjs`, `node inspect-society.mjs`, `node inspect-ledger.mjs` `node inspect-heavens.mjs` and `node inspect-classic.mjs` for the desktop and mobile checks. Set `LIVE_HISTORY=1` when testing the mirror to include checks for specific recorded events. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `node inspect-lorebook.mjs` to check chapter navigation and source links. Run `node inspect-gazette.mjs` to check the paper, including the recorded story on the mirror with `LIVE_HISTORY=1`. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
 
 * [Runtime, recovery and deployment](docs/runtime.md)
 * [Cloudflare capacity and Tinker pricing](docs/capacity.md)
