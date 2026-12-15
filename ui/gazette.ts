@@ -43,7 +43,7 @@ const button = (command: string, text: string, style = 'ink') =>
 const signed = (n: number) => (n > 0 ? '+' : '') + n.toLocaleString('en-US')
 const visit = (e: ChronicleEvent, text = 'Year ' + e.year + ' · ' + e.title) =>
   button('visit:' + e.year + ',' + e.id, text, 'ink event')
-const storageKey = (w: World) => 'gazette-' + w.seed
+const storageKey = (w: World) => 'gazette-' + w.seed + (w.oracle?.since === 0 ? '-from-zero' : '')
 export function readFollows(w: World) {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey(w)))
@@ -51,7 +51,7 @@ export function readFollows(w: World) {
       for (const item of saved)
         if (item && typeof item.key === 'string' && typeof item.command === 'string')
           interests.set(item.key, item)
-    } else {
+    } else if (w.oracle?.since !== 0) {
       const id = JSON.parse(localStorage.getItem('follow-' + w.seed))
       if (Number.isInteger(id) && w.realms[id])
         interests.set('realm:' + id, {
@@ -272,16 +272,26 @@ export function illustrate(container: HTMLElement, frames: Map<number, World>) {
   })
 }
 export async function gazette(page: Page, read: Read, frame: Frame, latest: number) {
-  const packet: Paper = await read(
-    page.story ? 'gazette?until=' + page.until : 'gazette?edition=' + page.until,
-  )
-  const { records, editions, years, next, since, until } = packet
   const frames = new Map<number, World>()
   const heading = (
     date: string,
     range: string,
   ) => `<div class="kicker">${date}</div><div class="sheet"><h1>Providence Gazette</h1>
     <div class="dateline"><span>${range}</span> ${button('live', 'Live atlas ↗')}</div>`
+  if (!page.story && page.until < period)
+    return {
+      frames,
+      issue: null,
+      html:
+        heading('Morning Chronicle', 'Year ' + page.until) +
+        `<p>The first issue comes out in year ${period}. Follow events in the Chronicle until then.</p>` +
+        subscriptions() +
+        '</div>',
+    }
+  const packet: Paper = await read(
+    page.story ? 'gazette?until=' + page.until : 'gazette?edition=' + page.until,
+  )
+  const { records, editions, years, next, since, until } = packet
   if (page.story)
     return {
       frames,

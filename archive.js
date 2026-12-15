@@ -6,6 +6,15 @@ import { proposal, tick, replayState } from './public/kernel.js'
 
 const seed = 714
 
+// A new public timeline starts with all current systems active and no simulated years.
+export function freshGenesis() {
+  const world = awaken(create(seed))
+  return {
+    history: JSON.stringify([{ year: 0, events: JSON.stringify(world.events), decisions: '[]' }]),
+    snapshots: JSON.stringify([{ year: 0, state: JSON.stringify(world) }]),
+  }
+}
+
 // Both adapters provide synchronous SQLite rows and atomic transactions.
 export class Archive {
   constructor({ sql, atomic, genesis, editor }, interval, decide, now = Date.now()) {
@@ -59,7 +68,7 @@ export class Archive {
       this.historian = new Historian(sql)
       this.historian.recover(initial)
       this.lorebook = new Lorebook(sql)
-      this.lorebook.open(initial.year)
+      if (this.divine !== 0) this.lorebook.open(initial.year)
     })
   }
 

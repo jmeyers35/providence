@@ -3,7 +3,12 @@
   "name": "providence-atlas",
   "main": "worker.js",
   "workers_dev": true,
-  "vars": { "PROV_LLM": "openrouter", "PROV_LORE_MODEL": "neon", "PROV_HISTORIAN": "1" },
+  "vars": {
+    "PROV_WORLD": "providence-v2",
+    "PROV_LLM": "openrouter",
+    "PROV_LORE_MODEL": "neon",
+    "PROV_HISTORIAN": "1"
+  },
   "compatibility_date": "2026-04-01",
   "build": {
     "command": "node seed-worker.js",

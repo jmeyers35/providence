@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Archive } from '../archive.js'
+import { Archive, freshGenesis } from '../archive.js'
 import { database } from '../database.js'
 import { inkling } from '../inference.js'
 
@@ -15,6 +15,38 @@ const oracle = (content, reason = 'stop') =>
     choices: [{ finish_reason: reason, message: { content: JSON.stringify(content) } }],
   })
 const fake = { PROV_LLM: 'inkling', PROV_TINKER_KEY: 'mock' }
+
+test('New hosted worlds start at zero with current rules and resume their own clock', async (t) => {
+  const db = database(':memory:')
+  t.after(() => db.close())
+  const start = () => new Archive({ ...db, genesis: freshGenesis() }, 1000, null, 0)
+  const a = start()
+  const initial = await read(a)
+  assert.equal(initial.year, 0)
+  assert.equal(initial.seed, 714)
+  assert.equal(initial.epoch, 0)
+  assert.equal(initial.economy.since, 0)
+  assert.equal(initial.oracle.since, 0)
+  assert.deepEqual(initial.events, [])
+  assert.deepEqual((await read(a, 'ledger')).tape, [])
+  assert.deepEqual((await read(a, 'gazette')).editions, [])
+  assert.deepEqual((await read(a, 'lorebook')).contents, [])
+  assert.equal(a.due(), 1000)
+  await a.advance(1000)
+  assert.equal((await read(a)).year, 1)
+  await a.advance(10000)
+  assert.equal((await read(a, 'gazette?edition=latest')).until, 10)
+  await a.advance(101000)
+  const saved = await read(a)
+  const b = start()
+  assert.equal(saved.year, 101)
+  assert.deepEqual(await read(b), saved)
+  assert.deepEqual(await read(b, 'world?year=0'), initial)
+  assert.deepEqual(JSON.parse(b.replay(101)), saved)
+  assert.equal(b.due(), 102000)
+  assert.deepEqual((await read(b, 'lorebook')).contents, [])
+  assert.equal(b.sql('SELECT count(*) AS n FROM history')[0].n, 102)
+})
 
 test('SQLite restart retains accepted actions, replays between snapshots and catches up once', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'providence-'))

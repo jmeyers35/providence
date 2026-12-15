@@ -8,9 +8,13 @@ import wasm from './public/world.wasm'
 import { install } from './public/kernel.js'
 install(wasm)
 
+const activeWorld = (env) => env.PROV_WORLD || 'providence'
+
 export class World extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
+    // An alarm from a retired timeline must leave its database and clock alone.
+    if (!ctx.id.equals(env.WORLD.idFromName(activeWorld(env)))) return
     const storage = ctx.storage
     storage.sql.exec(
       'CREATE TABLE IF NOT EXISTS inference (id INTEGER PRIMARY KEY, calls INTEGER, input INTEGER, output INTEGER)',
@@ -39,6 +43,7 @@ export class World extends DurableObject {
   }
 
   async fetch(request) {
+    if (!this.archive) return new Response(null, { status: 410 })
     const storage = this.ctx.storage
     if ((await storage.getAlarm()) === null) await storage.setAlarm(this.archive.due())
     const response = this.archive.read(request)
@@ -51,6 +56,7 @@ export class World extends DurableObject {
   }
 
   async alarm() {
+    if (!this.archive) return
     const storage = this.ctx.storage
     // A fresh alarm survives a crash or a model timeout.
     await storage.setAlarm(Date.now() + 90000)
@@ -71,6 +77,6 @@ export default {
     )
       return new Response(null, { status: 404 })
     if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })
-    return env.WORLD.getByName('providence').fetch(request)
+    return env.WORLD.getByName(activeWorld(env)).fetch(request)
   },
 }

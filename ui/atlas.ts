@@ -501,11 +501,15 @@ function render(keep = false) {
 }
 function ticks() {
   time.max = String(head.year)
+  if (!head.year) {
+    $('#ticks').innerHTML = '<span style="left:0%">0</span>'
+    return
+  }
   const count = time.offsetWidth < 350 ? 3 : time.offsetWidth < 600 ? 5 : 8
   const unit = Math.pow(10, Math.floor(Math.log10(head.year / count)))
-  const spacing = Math.ceil(head.year / count / unit) * unit
+  const spacing = Math.max(1, Math.ceil(head.year / count / unit) * unit)
   let marks = ''
-  for (let i = 0; i <= head.year; i += spacing / 5) {
+  for (let i = 0; i <= head.year; i += spacing < 5 ? spacing : spacing / 5) {
     const label = i % spacing === 0
     marks += `<span style="left:${(i / head.year) * 100}%" class="${label ? '' : 'minor'}">${label ? i : ''}</span>`
   }
@@ -919,7 +923,9 @@ async function navigate(command: string) {
     if (dialog.open && paper) {
       const url = paper.story
         ? './?story=' + paper.story + '&until=' + paper.until
-        : './?edition=' + paper.until
+        : paper.until < period
+          ? './?view=gazette'
+          : './?edition=' + paper.until
       history.pushState({ fromAtlas: true }, '', url)
       saveView()
     }
@@ -1060,6 +1066,8 @@ async function poll() {
       else if (params.has('town') && world.towns[Number(params.get('town'))])
         await go('town:' + Number(params.get('town')))
     }
+  } else if (next.year < head.year || next.seed !== head.seed) {
+    location.reload()
   } else if (next.year > head.year) {
     const current = world === head
     head = put(next)

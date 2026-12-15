@@ -203,12 +203,16 @@ $('#metric').onclick = $<HTMLCanvasElement>('#graph').onclick = () => {
 }
 function bulletin() {
   const e = w.events.at(-1 - story)
-  if (!e) return
+  $<HTMLButtonElement>('#more').disabled = w.events.length < 2
+  if (!e) {
+    $('#news').textContent = 'Waiting for the first dispatch.'
+    return
+  }
   $<HTMLAnchorElement>('#news').textContent = 'Y' + e.year + ' • ' + e.title + ' — ' + e.text
   $<HTMLAnchorElement>('#news').href = './?year=' + e.year + '&event=' + e.id
 }
 $('#more').onclick = () => {
-  if (w) {
+  if (w?.events.length) {
     story = (story + 1) % w.events.length
     bulletin()
   }

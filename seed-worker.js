@@ -1,19 +1,13 @@
 import './load-kernel.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { Archive } from './archive.js'
+import { Archive, freshGenesis } from './archive.js'
 import { database } from './database.js'
 import { DatabaseSync } from 'node:sqlite'
 import assert from 'node:assert/strict'
 
-// Build the opening chronicle from the same seed and engine as the local server.
-// An explicit offline export may replace genesis on the first production deploy.
-const db = database(':memory:')
-new Archive(db, 300000, null, 0)
+// Only a new Durable Object imports this opening. Existing timelines keep their own history.
 mkdirSync('artifacts', { recursive: true })
-let seed = {
-  history: JSON.stringify(db.sql('SELECT year,events,decisions FROM history')),
-  snapshots: JSON.stringify(db.sql('SELECT year,state FROM snapshots')),
-}
+let seed = freshGenesis()
 if (process.env.PROV_OPENING) {
   const origin = new DatabaseSync(process.env.PROV_OPENING, { readOnly: true })
   const head = origin.prepare('SELECT year,state FROM head').get()
@@ -37,4 +31,3 @@ if (process.env.PROV_OPENING) {
   check.close()
 }
 writeFileSync('artifacts/genesis.json', JSON.stringify(seed))
-db.close()

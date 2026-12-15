@@ -4,7 +4,7 @@ Run `npm ci` before the first start. It compiles the TypeScript in `ui/` into ig
 
 ## Public world
 
-The [public world](https://providence-atlas.jacobmeyers065.workers.dev/) runs on a SQLite Durable Object. The first deployment continued year 162 with all 241 prior events. Run `npm run mirror` to serve local assets against the read-only hosted API on port 8791. This leaves the local save untouched. Run `node verify-hosted.js` for a live parity check. The response header `X-Providence-Tokens` on `/api/world` totals hosted responses with usage metadata, including truncated ones. Responses missing usage and discounts can change the actual invoice.
+The [public world](https://providence-atlas.jacobmeyers065.workers.dev/) runs on a SQLite Durable Object. The active timeline `providence-v2` starts at year 0 with seed 714. Courts, markets, faiths and the Oracle are active from the beginning. The original `providence` database retains the earlier timeline. Run `npm run mirror` to serve local assets against the read-only hosted API on port 8791. This leaves the local save untouched. Run `node verify-hosted.js` for a live parity check. The response header `X-Providence-Tokens` on `/api/world` totals hosted responses with usage metadata, including truncated ones. Responses missing usage and discounts can change the actual invoice.
 
 ## Local
 
@@ -43,7 +43,7 @@ Only the publish step receives these credentials. Keep `OPENROUTER_API_KEY` on t
 
 ### Local preview and manual deployment
 
-Use a clean checkout and the Workers Free plan. The Worker serves files in `public/` directly. Only the four API paths address the SQLite Durable Object named `providence`.
+Use a clean checkout and the Workers Free plan. The Worker serves files in `public/` directly. The five API paths address the SQLite Durable Object selected by `PROV_WORLD`.
 
 1. Run `npm ci`.
 2. Run `npm run preview -- --local --var YEAR_MS:1000`. Open the local URL Wrangler prints.
@@ -51,7 +51,7 @@ Use a clean checkout and the Workers Free plan. The Worker serves files in `publ
 4. Run `npm run deploy -- --dry-run`. Check for a `WORLD` binding and the `World` class.
 5. Only after you authorize publication, sign in with `npx wrangler login` and run `npm run deploy`. Open the resulting site once to arm its clock. The one-second preview override stays local.
 
-The [custom build](https://developers.cloudflare.com/workers/wrangler/custom-builds/) generates the initial years in memory and writes `artifacts/genesis.json`. A new object imports those years in one transaction. By default the build uses seed 714. To continue a world on a new object, point `PROV_OPENING` at an offline SQLite backup during the first deployment. Only public history, recorded decisions, snapshots and a copy of the current state enter the bundle. The build checks each year's events against replay. Existing objects always keep their own database. The standalone local server has a separate clock. Keep the same binding, class, and object name across releases.
+The [custom build](https://developers.cloudflare.com/workers/wrangler/custom-builds/) generates the year-zero snapshot in memory and writes `artifacts/genesis.json`. A new object imports those years in one transaction. By default the build uses seed 714. To continue a world on a new object, point `PROV_OPENING` at an offline SQLite backup during the first deployment. Only public history, recorded decisions, snapshots and a copy of the current state enter the bundle. The build checks each year's events against replay. Existing objects always keep their own database. The standalone local server has a separate clock. Keep the same binding, class, and object name across releases.
 
 ## Inference settings
 
@@ -99,8 +99,12 @@ The Historian selects up to nine events about government, conflict, faith and da
 
 ## Recovery
 
+Keep the `WORLD` namespace, class and `PROV_WORLD=providence-v2` stable for normal releases. A different object name selects a separate database. The router never accepts an object name from a spectator. Old alarms check the object ID before opening SQLite and return without advancing time or scheduling another alarm. The first request to the active world starts its clock.
+
+The original object is named `providence`. Switching back to that object or deploying code from before the switch would resume its stored deadline and catch up missed time. For a read-only inspection use a saved copy of the public record instead. Keep the active object name and alarm guard in any rollback.
+
 Each batch commits its decisions, events, snapshots, head, and next absolute deadline together. Repeated callbacks compare the committed year before writing. A cold start catches up at most 128 years per pass locally or eight on Cloudflare. Each [alarm](https://developers.cloudflare.com/durable-objects/api/alarms/) installs a recovery alarm before it attempts inference, then schedules the next deadline. The first API request also restores a missing alarm.
 
-The archive snapshots every 32 years. Replays require the **same engine rules** that produced the stored actions. Preserve the corresponding code with backups. Before deploying changed rules, add a versioned replay path for old years or migrate the archive offline. This release can upgrade the original or court-era databases. It preserves each separate transition year for households and for markets. The first open adds the new fields and a snapshot at the last saved year, preserving the old decisions, call counters and next tick in a single transaction. Fresh databases switch at year 128. Replays before the transition use the original rules. The upgrade has no automatic downgrade or production backup export. See [the court transition](upgrade.md) and [the market transition](ledger.md).
+The archive snapshots every 32 years. Replays require the **same engine rules** that produced the stored actions. Preserve the corresponding code with backups. Before deploying changed rules, add a versioned replay path for old years or migrate the archive offline. This release can upgrade the original or court-era databases. It preserves each separate transition year for households and for markets. The first open adds the new fields and a snapshot at the last saved year, preserving the old decisions, call counters and next tick in a single transaction. Fresh standalone Node databases switch at year 128. The new public timeline starts with current rules at year 0. Replays before the transition use the original rules. The upgrade has no automatic downgrade or production backup export. See [the court transition](upgrade.md) and [the market transition](ledger.md).
 
 See [costs and capacity](capacity.md) for limits and measurements.
