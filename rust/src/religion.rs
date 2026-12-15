@@ -420,6 +420,9 @@ pub fn interpret(w: &mut World, site: usize, god: usize, omen: &V) {
         &reason,
         omen,
     );
+    if w.extra["pantheon"].is_number() && credit != w.gods[god]["name"].s() {
+        knowledge::investigate(w, site, omen, "mistake", god, None);
+    }
     if let Some(rival) = rival {
         if roll(w, site, 706) < 0.43 + w.towns[site].records.fields["beliefs"][&rival].n() * 0.5 {
             predict(w, site, &rival, omen);
@@ -596,6 +599,9 @@ fn judge_prophecy(w: &mut World, site: usize) {
         &mut branch,
         json!({"parent":parent,"founder":prophet,"founded":w.year,"seat":site,"origin":origin}),
     );
+    if w.extra["pantheon"].is_number() && w.extra["faiths"][faith]["lostPatron"].yes() {
+        branch["lostPatron"] = w.extra["faiths"][faith]["lostPatron"].clone();
+    }
     w.extra["faiths"][&name] = branch;
     blend(
         w,
@@ -712,6 +718,6 @@ pub fn faith_year(w: &mut World) {
     faiths
         .as_object_mut()
         .unwrap()
-        .retain(|name, _| held.contains(name.as_str()));
+        .retain(|name, faith| held.contains(name.as_str()) || faith["relic"].yes());
     w.extra["faiths"] = faiths;
 }

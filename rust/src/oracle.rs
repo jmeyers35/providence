@@ -135,7 +135,7 @@ pub fn consult(w: &World) -> V {
         values.rotate_left(offset);
         values
     };
-    let names: Vec<_> = options(STARTS.to_vec(), 4490)
+    let mut names: Vec<_> = options(STARTS.to_vec(), 4490)
         .iter()
         .filter_map(|a| {
             let id = STARTS.iter().position(|x| x == a).unwrap();
@@ -148,6 +148,13 @@ pub fn consult(w: &World) -> V {
         })
         .take(9)
         .collect();
+    if succession::enabled(w) && names.is_empty() {
+        let mut ordinal = w.extra["oracle"]["births"].i() + 1;
+        while w.extra["faiths"].get(format!("Aster{ordinal}")).is_some() {
+            ordinal += 1;
+        }
+        names.push(format!("Aster{ordinal}"));
+    }
     let mut ranks: Vec<_> = towns
         .iter()
         .map(|t| {
@@ -165,8 +172,16 @@ pub fn consult(w: &World) -> V {
         .map(|d| d.0)
         .filter(|&d| !living.iter().any(|g| g["domain"] == d))
         .collect();
+    let mut domains = options(vacant, 4494);
+    let pressures = w.extra["pantheon"].is_number().then(|| {
+        if succession::enabled(w) {
+            succession::rank(w, &mut domains)
+        } else {
+            "No historical ranking.".to_owned()
+        }
+    });
     let spec = json!({"name":names, "temper":options(TEMPERS.to_vec(), 4493),
-        "domain":options(vacant, 4494), "drive":options(DRIVES.to_vec(), 4495)});
+        "domain":domains, "drive":options(DRIVES.to_vec(), 4495)});
     let actions: Vec<_> = ranks.iter().take(4).map(|(t, _)| {
         let need = t.records.fields["temple"]["prayer"]["text"].as_str().unwrap_or_else(|| {
             if t.plague != 0 { "ill" } else if t.shortage.yes() { "hungry" } else { "seeking a patron" }
@@ -186,15 +201,20 @@ pub fn consult(w: &World) -> V {
         .collect::<Vec<_>>()
         .join(", ");
     let last = departed.last().map_or("none", |g| g["name"].s());
-    let events = w.events.as_slice();
-    let recent = events[events.len().saturating_sub(4)..]
-        .iter()
-        .filter(|e| !w.extra["diplomacy"].is_number() || !e["private"].yes())
-        .map(|e| e["title"].s())
-        .collect::<Vec<_>>()
-        .join(". ");
+    let context = if let Some(pressures) = pressures {
+        format!("Historical pressures: {pressures}")
+    } else {
+        let events = w.events.as_slice();
+        let recent = events[events.len().saturating_sub(4)..]
+            .iter()
+            .filter(|e| !w.extra["diplomacy"].is_number() || !e["private"].yes())
+            .map(|e| e["title"].s())
+            .collect::<Vec<_>>()
+            .join(". ");
+        format!("Recent events: {recent}")
+    };
     let prompt = format!(
-        "Year {}. Living gods: {found}. Last death: {last}. Recent events: {recent}",
+        "Year {}. Living gods: {found}. Last death: {last}. {context}",
         w.year + 1
     );
     json!({"god":-1, "oracle":spec, "prompt":prompt, "actions":actions})
@@ -318,21 +338,22 @@ pub fn birth(w: &mut World, c: &V, d: &V) -> usize {
     }
     let town = &w.towns[t];
     let title = format!("{name} awakens in {}", town.name.as_str());
-    let cause = first(&[
+    let mut cause = first(&[
         &town.shortage,
         &town.records.fields["infection"],
         &town.disaster,
     ]);
-    let reference = record(
-        w,
-        t,
-        "birth",
-        title,
-        text,
-        cause,
-        json!({"god":id, "uid":births+2, "source":source,"faith":name}),
-    );
+    let mut extra = json!({"god":id, "uid":births+2, "source":source,"faith":name});
+    if succession::enabled(w) {
+        succession::inherit(w, id, &mut text, &mut extra, &mut cause);
+    }
+    let disputed = extra["claimant"].yes();
+    let predecessor = extra["predecessor"].clone();
+    let reference = record(w, t, "birth", title, text, cause, extra);
     w.gods[id]["origin"] = reference.clone();
+    if let Some(key) = predecessor.as_str() {
+        w.extra["faiths"][key]["relic"]["birth"] = reference.clone();
+    }
     let mut faith = religion::tradition(
         name,
         doctrine,
@@ -349,7 +370,7 @@ pub fn birth(w: &mut World, c: &V, d: &V) -> usize {
         w,
         t,
         &json!({(name):1}),
-        0.18,
+        if disputed { 0.09 } else { 0.18 },
         "The first witnesses spread the new name.",
         &reference,
     );
@@ -510,10 +531,22 @@ fn die(w: &mut World, g: usize, t: usize) {
     }
     let god = &w.gods[g];
     let name = god["name"].s();
+    let mut extra = json!({"god":g,"uid":god["uid"],"faith":name});
+    if succession::enabled(w) {
+        extra["relic"] = god["signature"].clone();
+        pact_end.push_str(&format!(
+            " The relic of {} remains at {}. The power of {} lies dormant.",
+            god["signature"].s(),
+            w.towns[t].name,
+            god["domain"].s()
+        ));
+    }
     let mut departed = event!(w,t,"death",format!("The last breath of {name}"),
         format!("After {} years, {name} fell silent. {} worshippers remained across the faiths. Their rites endure.{pact_end}",year-god["born"].i(),god["followers"].n()),
-        if god["warning"].is_null() {god["origin"].clone()} else {god["warning"].clone()},
-        json!({"god":g,"uid":god["uid"],"faith":name}));
+        if god["warning"].is_null() {god["origin"].clone()} else {god["warning"].clone()},extra);
+    if succession::enabled(w) {
+        succession::vacate(w, g, t, &departed);
+    }
     let god = &w.gods[g];
     for k in ["name", "domain", "born", "died", "followers"] {
         departed[k] = god[k].clone();
@@ -524,12 +557,15 @@ fn die(w: &mut World, g: usize, t: usize) {
         dead.remove(0);
     }
     if w.gods.iter().all(|g| g["died"].yes()) {
-        w.extra["oracle"]["next"] = json!(year + 1);
+        w.extra["oracle"]["next"] = json!(year + if succession::enabled(w) { 6 } else { 1 });
     }
 }
 
 pub fn divine_year(w: &mut World) {
     worship(w);
+    if succession::enabled(w) {
+        succession::observe(w);
+    }
     let total: f64 = w.towns.iter().map(|t| t.pop).sum();
     let year = w.year as f64;
     for g in 0..w.gods.len() {

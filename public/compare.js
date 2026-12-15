@@ -1,20 +1,4 @@
-import {
-  step,
-  choices,
-  validDecision,
-  upgrade,
-  industrialize,
-  awaken,
-  enableDiplomacy,
-} from './engine.js'
-
-function year(world, decisions, packet) {
-  step(world, decisions)
-  if (world.year === packet.epoch) upgrade(world)
-  if (world.year === packet.markets) industrialize(world)
-  if (world.year === packet.divine) awaken(world)
-  if (world.year === packet.diplomacy) enableDiplomacy(world)
-}
+import { choices, validDecision, replay } from './engine.js'
 
 function requireMatch(ok) {
   if (!ok) throw Error('Recorded replay diverged. No comparison made.')
@@ -34,7 +18,7 @@ export function compare(packet, records, end, eventId) {
       requireMatch(choice && validDecision(choice, decisions[0]))
       actors.push(actual.gods[choice.god]?.uid ?? choice.god)
     } else actors.push(null)
-    year(actual, decisions, packet)
+    replay(actual, [decisions], packet)
     events.push(...actual.events.filter((e) => e.year === actual.year))
   }
   requireMatch(
@@ -73,7 +57,7 @@ export function compare(packet, records, end, eventId) {
           decisions = []
         }
       }
-      year(world, decisions, packet)
+      replay(world, [decisions], packet)
     }
     const changes = actual.towns.flatMap((t) => {
       const other = world.towns[t.id]

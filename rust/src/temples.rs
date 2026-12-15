@@ -162,12 +162,13 @@ fn petition(w: &mut World) {
     w.towns[t].records.fields["temple"]["next"] = json!(until + 12.0);
 }
 
-fn answers(god: &V, prayer: &V, action: &V) -> bool {
+pub(crate) fn answers(god: &V, prayer: &V, action: &V) -> bool {
     if !prayer.yes() || prayer["uid"].n() != god["uid"].n() {
         return false;
     }
     let kind = match action["kind"].s() {
         "gift" => domain_gift(god["domain"].s()),
+        "miracle" => "rain",
         kind => kind,
     };
     kind == prayer["kind"].s()

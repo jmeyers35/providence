@@ -36,6 +36,7 @@ export const upgrade = (w) => sync(w, simulate({ op: 'upgrade', w }))
 export const industrialize = (w) => sync(w, simulate({ op: 'industrialize', w }))
 export const awaken = (w) => sync(w, simulate({ op: 'awaken', w }))
 export const enableDiplomacy = (w) => sync(w, simulate({ op: 'diplomacy', w }))
+export const enablePantheon = (w) => sync(w, simulate({ op: 'pantheon', w }))
 export const recovery = (w, g) => simulate({ op: 'recovery', w, god: g.id })
 export const validDecision = (choice, decision) => run({ op: 'valid', choice, decision })
 export const cleanDecision = (choice, decision) => run({ op: 'cleanDecision', choice, decision })
@@ -48,8 +49,11 @@ export const step = (w, decisions = []) => sync(w, simulate({ op: 'step', w, dec
 export function advance(w, count) {
   return Object.assign(w, simulate({ op: 'advance', w, count }))
 }
-export function replay(w, tape) {
-  return Object.assign(w, simulate({ op: 'replay', w, tape }))
+export function replay(w, tape, { epoch, markets, divine, diplomacy, pantheon } = {}) {
+  return Object.assign(
+    w,
+    simulate({ op: 'replay', w, tape, epoch, markets, divine, diplomacy, pantheon }),
+  )
 }
 export function batch(w, count, decisions = [], spacing = 32) {
   const { world, rows } = simulate({ op: 'batch', w, count, decisions, spacing })

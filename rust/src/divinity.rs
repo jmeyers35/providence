@@ -38,7 +38,12 @@ fn actions(w: &World, id: usize) -> Vec<V> {
     let mut bids = vec![];
     for (i, t) in w.towns.iter().enumerate() {
         let kin = (t.realm == g["favorite"]) as u8 as f64;
-        let ally = if t.omen.yes() {
+        let ally = if w.extra["pantheon"].is_number() {
+            let credit = t.records.fields["claim"]["credit"].s();
+            w.extra["faiths"][credit]["patron"]
+                .as_u64()
+                .map_or(0., |patron| g["relations"][patron as usize].n())
+        } else if t.omen.yes() {
             g["relations"][t.omen["god"].i()].n()
         } else {
             0.
@@ -95,6 +100,7 @@ fn actions(w: &World, id: usize) -> Vec<V> {
         oracle::signature_bid(w, id, &mut bids);
         temples::temple_bids(w, id, &mut bids);
         voices::voice_bids(w, id, &mut bids);
+        ambitions::bids(w, id, &mut bids);
         for b in &mut bids {
             b["score"] = json!(b["score"].n() + bonus(b, w, g))
         }
@@ -116,6 +122,9 @@ fn actions(w: &World, id: usize) -> Vec<V> {
     best.truncate(limit);
     let target = best.first().map_or(0, |b| b["target"].i());
     let wait = json!({"kind":"wait","target":target,"cost":0,"effect":"save power"});
+    if best.iter().any(|a| a["kind"] == "wait") {
+        return best;
+    }
     if !modern && id == 1 && power < 4. {
         best.insert(0, wait)
     } else {
@@ -127,6 +136,7 @@ fn prompt(w: &World, id: usize, actions: &[V]) -> String {
     let g = &w.gods[id];
     let oracle = w.extra["oracle"].yes();
     let gain = if oracle { oracle::recovery(w, id) } else { 3. };
+    let pantheon = w.extra["pantheon"].is_number();
     let mut lines=vec![format!("Year {}. You are {}. {} Favorite realm {}.",w.year+1,g["name"].s(),g["intent"].s(),w.realms[g["favorite"].i()]["name"].s()),
  format!("Power {}/7. Gain {gain} after acting. Speak one short sentence. For whisper address the named god.",g["power"].n())];
     if oracle {
@@ -137,26 +147,32 @@ fn prompt(w: &World, id: usize, actions: &[V]) -> String {
             g["followers"].n(),
             g["vitality"].n()
         ));
+        if pantheon {
+            lines.push(ambitions::prompt(w, id));
+            lines.push(knowledge::prompt(w, id));
+        }
         lines.push(voices::voice_prompt(w, id));
         lines.push(temples::temple_prompt(w, id));
     }
     if w.extra["version"] == 2 {
         lines.push(strategy::strategy_prompt(w, id))
     }
-    for d in w.gods.iter().filter(|d| !d["died"].yes()) {
-        let last = d["memory"].arr().iter().rev().find(|m| {
-            !w.extra["diplomacy"].is_number()
-                || d["id"] == id
-                || !matches!(m["kind"].s(), "whisper" | "promise" | "decline")
-        });
-        let (kind, town) = last.map_or(("silent", "none"), |m| {
-            (m["kind"].s(), w.towns[m["site"].i()].name.as_str())
-        });
-        lines.push(format!(
-            "{} {kind} at {town} affinity {}",
-            d["name"].s(),
-            g["relations"][d["id"].i()].n()
-        ));
+    if !pantheon {
+        for d in w.gods.iter().filter(|d| !d["died"].yes()) {
+            let last = d["memory"].arr().iter().rev().find(|m| {
+                !w.extra["diplomacy"].is_number()
+                    || d["id"] == id
+                    || !matches!(m["kind"].s(), "whisper" | "promise" | "decline")
+            });
+            let (kind, town) = last.map_or(("silent", "none"), |m| {
+                (m["kind"].s(), w.towns[m["site"].i()].name.as_str())
+            });
+            lines.push(format!(
+                "{} {kind} at {town} affinity {}",
+                d["name"].s(),
+                g["relations"][d["id"].i()].n()
+            ));
+        }
     }
     let mut seen = vec![];
     for a in actions {
@@ -183,14 +199,16 @@ fn prompt(w: &World, id: usize, actions: &[V]) -> String {
             t.tech
         ));
     }
-    let events = w.events.as_slice();
-    lines.extend(
-        events
-            .iter()
-            .skip(events.len().saturating_sub(3))
-            .filter(|e| !w.extra["diplomacy"].is_number() || !e["private"].yes())
-            .map(|e| e["title"].s().to_string()),
-    );
+    if !pantheon {
+        let events = w.events.as_slice();
+        lines.extend(
+            events
+                .iter()
+                .skip(events.len().saturating_sub(3))
+                .filter(|e| !w.extra["diplomacy"].is_number() || !e["private"].yes())
+                .map(|e| e["title"].s().to_string()),
+        );
+    }
     let limit = if w.extra["version"] == 2 { 1550 } else { 1100 };
     String::from_utf16_lossy(
         &lines
@@ -257,6 +275,8 @@ fn speech(w: &World, id: usize, t: usize, a: &V) -> String {
         return line.to_owned();
     }
     let lines = match kind {
+        "miracle" => return format!("Let the wells of {name} run full for a generation."),
+        "abandon" => return format!("I release {name} from my unfinished work."),
         "whisper" | "promise" | "decline" | "anoint" | "usurp" | "mask" => {
             return voices::voice_line(w, id, t, a)
         }
@@ -339,6 +359,8 @@ pub fn intervene(w: &mut World, c: &V, d: &V) {
         }
         "command" => temples::temple_act(w, id, i, a, &line, source),
         "gift" => oracle::gift(w, id, i, a, &line, source),
+        "miracle" | "abandon" => ambitions::act(w, id, a, &line, source),
+        "wait" if a["saving"].yes() => ambitions::act(w, id, a, &line, source),
         "wait" => V::Null,
         _ if strategy::saying(kind).is_some() => strategy::special(w, id, i, a, &line, source),
         _ => sign(w, id, i, a, &line, source),
@@ -347,6 +369,9 @@ pub fn intervene(w: &mut World, c: &V, d: &V) {
         strategy::council(w, id, i, a, &reference);
         if oracle {
             temples::answer(w, id, i, a, &reference);
+            if a["spendVow"].yes() {
+                ambitions::sacrifice(w, id, i, &reference);
+            }
             voices::hear(w, id, i, a, &reference);
         }
     }
