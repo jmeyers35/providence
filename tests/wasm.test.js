@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { hash } from 'node:crypto'
 import { roll } from '../public/chronicle.js'
 import { wasm } from '../load-kernel.js'
-import { install } from '../public/kernel.js'
+import { install, kernel } from '../public/kernel.js'
 import { create, step, awaken, upgrade, industrialize } from '../public/engine.js'
 import { inkling } from '../inference.js'
 
@@ -12,18 +12,13 @@ const tape = JSON.parse(readFileSync(new URL('../research/oracle-tape.json', imp
 function history(seed, count, module) {
   install(module)
   const w = create(seed, { count })
+  const upgrades = seed === 714 ? { 128: awaken } : { 135: upgrade, 149: industrialize, 159: awaken }
   const trace = []
   for (let year = 0; year <= 640; year++) {
-    const decisions = seed === 714 ? tape[year - 129] ?? [] : []
+    const decisions = seed === 714 ? (tape[year - 129] ?? []) : []
     if (year) step(w, decisions)
-    if (seed === 714) {
-      if (year === 128) awaken(w)
-    } else {
-      if (year === 135) upgrade(w)
-      if (year === 149) industrialize(w)
-      if (year === 159) awaken(w)
-    }
-    const draws = w.towns.map((t) => roll(w, t.id, 2))
+    upgrades[year]?.(w)
+    const draws = w.towns.map((t) => (kernel ? kernel.roll(seed, year, t.id, 2) : roll(w, t.id, 2)))
     trace.push(hash('sha256', JSON.stringify([decisions, draws, w])))
   }
   return trace

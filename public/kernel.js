@@ -1,3 +1,5 @@
+export const seasonSize = 12
+
 // One instance per isolate. The simulation finishes an entire step without awaiting.
 export let kernel
 export function install(module) {
@@ -6,37 +8,40 @@ export function install(module) {
     return
   }
   const api = new WebAssembly.Instance(module, { math: { pow: Math.pow } }).exports
+  if (api.abi_version?.() !== 1) throw Error('Incompatible world.wasm. Rebuild with npm run wasm.')
   const limit = api.capacity()
   const buffer = (offset, stride) => new Float64Array(api.memory.buffer, offset, limit * stride)
-  const seasons = buffer(api.seasons(), 11),
+  const seasons = buffer(api.seasons(), seasonSize),
     markets = buffer(api.markets(), 16),
     cargo = buffer(api.shipments(), 72)
   kernel = {
     limit,
-    sow(t, weather, equipment, retention) {
-      const i = t.id * 11
+    roll: api.roll,
+    sow(t, equipment, retention) {
+      const i = t.id * seasonSize
       seasons[i] = t.pop
       seasons[i + 1] = t.base
       seasons[i + 2] = t.tech
       seasons[i + 3] = t.soil
       seasons[i + 4] = t.food
       seasons[i + 5] = t.plague
-      seasons[i + 6] = weather
-      seasons[i + 7] = equipment
-      seasons[i + 8] = retention
+      seasons[i + 6] = t.ward
+      seasons[i + 7] = t.stress
+      seasons[i + 8] = equipment
+      seasons[i + 9] = retention
     },
-    harvest(towns) {
-      api.harvest(towns.length)
+    harvest({ towns, seed, year }) {
+      api.harvest(towns.length, seed, year)
       for (const t of towns) {
-        const i = t.id * 11
+        const i = t.id * seasonSize
         t.food = seasons[i + 4]
         t.soil = seasons[i + 3]
-        if (t.market) t.market.harvest = seasons[i + 9]
+        if (t.market) t.market.harvest = seasons[i + 10]
       }
     },
     winter(towns) {
       for (const t of towns) {
-        const i = t.id * 11
+        const i = t.id * seasonSize
         seasons[i + 4] = t.food
         seasons[i + 5] = t.plague
       }
