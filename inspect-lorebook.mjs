@@ -45,6 +45,18 @@ try {
       assert.equal(await p.innerText('h1'), 'The Grain of the Gods')
       assert.equal(await p.locator('a[href="./?year=204&event=357"]').count(), 1)
     }
+    const first = await p.evaluate(async () => (await fetch('/api/lorebook')).json())
+    const chapter = { ...first.chapter, since: 1, until: 100 }
+    const pending = { since: 101, until: 200, lastAttempt: { year: 217, reason: 'rejected' } }
+    await p.route('**/api/lorebook', (route) =>
+      route.fulfill({ json: { chapter, contents: [chapter], sources: first.sources, pending } }),
+    )
+    await p.goto(base + '/lorebook.html')
+    await p.waitForSelector('article h1')
+    assert.equal(await p.innerText('#position'), 'Chapter 1 of 1')
+    assert.match(await p.innerText('#status'), /Years 101–200 .*year 217.*revision/)
+    assert.equal(await p.locator('a[rel="next"]').count(), 0)
+    await p.screenshot({ path: 'artifacts/lorebook-pending-' + width + '.png' })
     for (const size of [320, 360, 390, 761, 901, 1061, 1221, 1351]) {
       await p.setViewportSize({ width: size, height: 900 })
       const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)

@@ -36,7 +36,10 @@ function format({ actions, oracle, stories, lore, review }) {
       ),
       decode: (verdict) => {
         const approved = verdict.approved === true && verdict.issue === ''
-        return lore ? { approved } : approved ? [review[0].id] : []
+        if (!lore) return approved ? [review[0].id] : []
+        if (verdict.approved === false && typeof verdict.issue === 'string' && verdict.issue.trim())
+          return { approved: false, issue: verdict.issue.trim().slice(0, 500) }
+        return { approved }
       },
     }
   }

@@ -33,6 +33,7 @@ export class World extends DurableObject {
     this.archive = new Archive(
       {
         genesis,
+        log: (event) => console.log({ message: 'Providence', ...event }),
         editor: env.PROV_HISTORIAN === '1' ? model : null,
         sql: (query, ...params) => [...storage.sql.exec(query, ...params)],
         atomic: (fn) => storage.transactionSync(fn),
@@ -60,7 +61,13 @@ export class World extends DurableObject {
     const storage = this.ctx.storage
     // A fresh alarm survives a crash or a model timeout.
     await storage.setAlarm(Date.now() + 90000)
-    const due = await this.archive.advance(Date.now(), 8)
+    let due
+    try {
+      due = await this.archive.advance(Date.now(), 8)
+    } catch (error) {
+      console.error({ message: 'Providence', job: 'clock', outcome: 'failed' })
+      throw error
+    }
     await storage.setAlarm(Math.max(Date.now() + 100, due))
   }
 }
@@ -70,6 +77,7 @@ export default {
     const path = new URL(request.url).pathname
     if (
       path !== '/api/world' &&
+      path !== '/api/status' &&
       path !== '/api/events' &&
       path !== '/api/ledger' &&
       path !== '/api/gazette' &&

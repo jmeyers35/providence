@@ -1,5 +1,6 @@
 import { Historian, snapshotSpacing } from './historian.js'
-import { Lorebook } from './lorebook.js'
+import { Lorebook, nextLoreYear } from './lorebook.js'
+import { Diagnostics } from './diagnostics.js'
 import { writeEdition } from './newsroom.js'
 import { create, batch, cleanDecision, enablePantheon } from './public/engine.js'
 import { proposal, tick, replayState } from './public/kernel.js'
@@ -17,7 +18,7 @@ export function freshGenesis() {
 
 // Both adapters provide synchronous SQLite rows and atomic transactions.
 export class Archive {
-  constructor({ sql, atomic, genesis, editor }, interval, decide, now = Date.now()) {
+  constructor({ sql, atomic, genesis, editor, log }, interval, decide, now = Date.now()) {
     this.sql = sql
     this.atomic = atomic
     this.decide = decide
@@ -71,6 +72,7 @@ export class Archive {
       this.historian.recover(initial)
       this.lorebook = new Lorebook(sql)
       if (this.divine !== 0) this.lorebook.open(initial.year)
+      this.diagnostics = new Diagnostics(sql, log)
     })
   }
 
@@ -136,6 +138,8 @@ export class Archive {
     const [row] = this.sql('SELECT * FROM head')
     if (row.due > now) return row.due
     const count = Math.min(limit, 1 + Math.floor((now - row.due) / this.interval))
+    const year = row.year + count
+    const diagnostics = this.diagnostics
     let awaitedDecision = false
     const decisions = []
     // Only the current year may call the model. Never send a backlog after downtime.
@@ -144,14 +148,16 @@ export class Archive {
       if (choice && this.claimDecision(row.year + 1, now)) {
         try {
           awaitedDecision = true
-          const decision = cleanDecision(choice, await this.decide(choice))
+          const decide = diagnostics.model(this.decide, year)
+          const decision = cleanDecision(choice, await decide(choice))
           if (decision) decisions.push(decision)
         } catch {
           console.warn('Oracle unavailable. Using local policy.')
         }
       }
     }
-    let candidates, writeLore
+    let candidates,
+      committed = false
     const due = this.atomic(() => {
       const [latest] = this.sql(
         awaitedDecision ? 'SELECT year, due, state FROM head' : 'SELECT year, due FROM head',
@@ -170,26 +176,42 @@ export class Archive {
         JSON.parse(row.state),
         this.editor && count === 1,
       )
-      writeLore =
-        this.editor && count === 1 && !awaitedDecision && !candidates && (row.year + 1) % 6 === 1
       const due = row.due + count * this.interval
       this.sql('UPDATE head SET year=?,due=?,state=?', row.year + count, due, state)
+      committed = true
       return due
     })
+    if (!committed) {
+      diagnostics.record(year, 'clock', 'superseded')
+      return due
+    }
+    if (count > 1) diagnostics.record(year, 'clock', 'catchup', { years: count, lagMs: now - row.due })
+    if (awaitedDecision) diagnostics.record(year, 'decision', decisions.length ? 'accepted' : 'fallback')
+    if (!this.editor) return due
+    const editor = diagnostics.model(this.editor, year)
     if (candidates) {
       let plan
       try {
-        plan = await writeEdition(row.year + count, candidates, this.editor)
+        plan = await writeEdition(year, candidates, editor)
       } catch {
         console.warn('Historian unavailable. Publishing digest.')
       }
-      this.historian.publish(row.year + count, candidates, plan)
+      this.historian.publish(year, candidates, plan)
+      diagnostics.record(year, 'gazette', plan?.editor ?? 'digest')
     }
-    if (writeLore) {
+    if (nextLoreYear(row.year) <= year) {
       try {
-        await this.lorebook.extend(row.year + 1, this.editor)
+        if (count === 1 && !awaitedDecision && !candidates) {
+          const result = await this.lorebook.extend(year, editor)
+          if (result) diagnostics.record(year, 'lore', result.outcome, { until: result.until })
+        } else {
+          const lastSlot = nextLoreYear(year) - 6
+          const skipped = this.lorebook.assignment(lastSlot)
+          if (skipped)
+            diagnostics.record(lastSlot, 'lore', count > 1 ? 'catchup' : 'busy', { until: skipped.until })
+        }
       } catch {
-        console.warn('Lorebook unavailable. Retrying on a later turn.')
+        diagnostics.record(year, 'lore', 'error')
       }
     }
     return due
@@ -199,6 +221,28 @@ export class Archive {
     const { pathname, searchParams } = new URL(request.url)
     if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })
     const [head] = this.sql('SELECT year FROM head')
+    if (pathname === '/api/status') {
+      const year = head.year
+      const due = this.due()
+      const [press] = this.sql('SELECT through, (SELECT max(year) FROM editions) AS edition FROM press')
+      const [book] = this.sql('SELECT count(*) AS chapters, max(until) AS through FROM published_lore_v3')
+      const pending = this.lorebook.pending(year)
+      return Response.json(
+        {
+          clock: { year, due, intervalMs: this.interval, lagMs: Math.max(0, Date.now() - due) },
+          oracle: !!this.decide,
+          historian: !!this.editor,
+          gazette: press,
+          lorebook: {
+            ...book,
+            pending,
+            nextEligible: this.editor && pending ? nextLoreYear(year) : undefined,
+          },
+          ...this.diagnostics.read(),
+        },
+        { headers: { 'Cache-Control': 'no-store' } },
+      )
+    }
     const number = (key, fallback) => {
       const raw = searchParams.get(key)
       return raw == null ? fallback : /^-?\d+$/.test(raw) ? Number(raw) : NaN
@@ -235,7 +279,7 @@ export class Archive {
         tape: this.tape(start, until),
       })
     }
-    if (pathname === '/api/lorebook') return this.lorebook.read(searchParams)
+    if (pathname === '/api/lorebook') return this.lorebook.read(searchParams, this.editor && head.year)
     if (pathname === '/api/gazette') return this.historian.read(searchParams, head.year)
     if (pathname === '/api/events') {
       const until = number('until', head.year)
