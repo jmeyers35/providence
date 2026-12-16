@@ -8,6 +8,8 @@ The [Atlas](http://127.0.0.1:8791/) is the landing page. Choose **Find** or pres
 
 [Open the town survey](http://127.0.0.1:8791/classic.html) to explore the same world in a pixel-art window. Use the mini map to change towns or click the graph title to cycle measures. The map, census, flag color and bulletin come from the live archive. Streets and buildings illustrate the town. Run `node inspect-classic.mjs` with the local server running to check this view.
 
+Select a town in the Atlas to see [how local customs change decisions](docs/cultures.md). Follow the dated source of a custom, then choose **View live town** to see its emblem and roofs. **Find** recognizes earlier local names.
+
 Open [the Pantheon](http://127.0.0.1:8791/?view=gods) for prayers, rivalries and the next Oracle. Read about [the Oracle and mortality trials](docs/oracle.md).
 
 A god’s portrait tracks [sanctuary vows](docs/ambitions.md) and what the god gave up to answer a prayer. Open **Temple inquiries** to see which [witnesses](docs/knowledge.md) the court believed. **What the Oracle sees** shows the last 24 years of need. Open **Relics** to trace [a vacant seat](docs/succession.md) from the death of one god to a rival’s challenge.
@@ -54,7 +56,7 @@ One year elapses every five minutes. The clock persists in SQLite. The standalon
 
 ## Verify
 
-After editing Rust, run `npm run wasm` to rebuild the tracked module. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-navigation.mjs`, `node inspect-society.mjs`, `node inspect-ledger.mjs` `node inspect-heavens.mjs` and `node inspect-classic.mjs` for the desktop and mobile checks. The `LIVE_HISTORY=1` checks require the original timeline’s recorded events. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `node inspect-lorebook.mjs` to check chapter navigation and source links. Run `node inspect-gazette.mjs` to check the paper, including the recorded story on the mirror with `LIVE_HISTORY=1`. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
+After editing Rust, run `npm run wasm` to rebuild the tracked module. Run `npm test`, `node verify-morning.js` and `node inkling-trial.js`. These commands use recorded or algorithmic decisions. With the server running and Chrome installed, run `npm run inspect`, `node inspect-navigation.mjs`, `node inspect-society.mjs`, `node inspect-cultures.mjs`, `node inspect-ledger.mjs`, `node inspect-heavens.mjs` and `node inspect-classic.mjs` for the desktop and mobile checks. The `LIVE_HISTORY=1` checks require the original timeline’s recorded events. Screenshots go into `artifacts/`. The browser test uses an isolated profile. Run `node inspect-lorebook.mjs` to check chapter navigation and source links. Run `node inspect-gazette.mjs` to check the paper, including the recorded story on the mirror with `LIVE_HISTORY=1`. Run `npm run deploy -- --dry-run` to bundle the Worker locally.
 
 * [Runtime, recovery and deployment](docs/runtime.md)
 * [Cloudflare capacity and Tinker pricing](docs/capacity.md)

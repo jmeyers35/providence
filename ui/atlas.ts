@@ -2,6 +2,7 @@ import { gazette, illustrate, hypothetical, readFollows, follow, toggle, type Pa
 import { period } from './chronicle.js'
 import type { World, Town, ChronicleEvent } from './engine.js'
 import './browser.js'
+import { customs, emblem, localName, secondTradition } from './culture.js'
 import { directoryFor, matches } from './finder.js'
 import { menu } from './desktop.js'
 import { heaven, divinity, sanctuary, church } from './heavens.js'
@@ -66,7 +67,7 @@ const groups: Record<string, string[]> = {
   ],
   'Prayers and temples': ['prayer', 'command', 'church', 'evidence', 'prophecy', 'schism'],
   Markets: ['market', 'trade', 'famine', 'drought', 'invention'],
-  Livelihoods: ['market', 'migration', 'trade', 'invention'],
+  Livelihoods: ['custom', 'market', 'migration', 'trade', 'invention'],
   Calamities: ['plague', 'drought', 'famine'],
   Belief: ['divine', 'evidence', 'faith', 'prophecy', 'dispute', 'schism'],
 }
@@ -248,6 +249,32 @@ function kingdom(id: number) {
     list(world.events.filter((e) => e.realm === id || e.to === id).slice(-10))
   )
 }
+function customRecord(t: Town) {
+  const key = t.culture?.custom
+  const former = t.culture?.past.filter((k) => k !== key).map((k) => localName(t, k))
+  const names = former?.length ? '<p>Earlier names · ' + former.join(', ') + '</p>' : ''
+  if (!key) return names
+  const style = customs[key]
+  const { since, memories } = t.culture
+  const origin = memories[key]
+  const source = origin.id
+    ? 'visit:' + origin.year + ',' + origin.id
+    : 'record:' + origin.year + ',' + encodeURIComponent('town:' + origin.site)
+  const other = secondTradition(t)
+  const neighbor = other && world.towns[memories[other].site]
+  const influence = neighbor && neighbor !== t ? ' from ' + neighbor.name : ''
+  return `<div class="custom">
+    <h4>Local custom · Since year ${since}</h4>
+    <div class="bar">${emblem(key)}<div><h3>${style.name}</h3>
+      <small>Called ${localName(t, key)} · ${style.roof}</small></div></div>
+    <p>${style.effect}</p>
+    ${btn(source, style.memory + ' · ' + world.towns[origin.site].name + ', year ' + origin.year + icon('next'), 'inline')}
+    <p>The local greeting “${style.greeting}” means “${style.meaning}.” ${style.rite}</p>
+    ${other ? `<p>Some families also say “${customs[other].greeting}” and keep the ${customs[other].roof} of the ${customs[other].name}${influence}.</p>` : ''}
+    ${names}
+  </div>`
+}
+
 function settlement(id: number) {
   const t = world.towns[id],
     r = world.realms[t.realm]
@@ -280,6 +307,7 @@ function settlement(id: number) {
       .filter(Boolean)
       .join(' · ') +
     '</p>' +
+    customRecord(t) +
     (t.market
       ? '<h4>' +
         t.market.specialty +
@@ -293,6 +321,8 @@ function settlement(id: number) {
             ? ([
                 ['Grain price', t.market.price.toFixed(2) + ' silver'],
                 ['Harvest', num(t.market.harvest)],
+                ['Imports', t.market.imports.toFixed(2) + ' silver'],
+                ['Exports', t.market.exports.toFixed(2) + ' silver'],
               ] satisfies [string, string][])
             : []),
         ]) +

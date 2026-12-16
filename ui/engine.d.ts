@@ -62,7 +62,15 @@ export interface Realm extends Reign {
 }
 
 type Appeal = Memory & { uid: number; until: number; speaker?: string; name: string }
+export type Custom = 'scarcity' | 'invasion' | 'trade' | 'abandonment' | 'revolt' | 'isolation'
+type Tradition = { strength: number; site: number; year: number; id?: number | null }
 export interface Town {
+  culture?: {
+    custom: Custom | null
+    since: number
+    past: Custom[]
+    memories: Partial<Record<Custom, Tradition>>
+  }
   id: number
   name: string
   realm: number
@@ -85,6 +93,7 @@ export interface Town {
     debt: number
     specialty: string
     exports: number
+    imports: number
     timber: number
     tools: number
     harvest: number
@@ -186,6 +195,7 @@ export interface World {
   version?: number
   diplomacy?: number
   pantheon?: number
+  cultures?: number
   events: ChronicleEvent[]
   realms: Realm[]
   towns: Town[]

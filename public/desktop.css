@@ -652,3 +652,19 @@
     font-size: 14px;
   }
 }
+.index .custom .bar {
+  flex-wrap: nowrap;
+}
+.index .custom .bar svg {
+  flex: none;
+}
+.index .custom p {
+  margin: 7px 0;
+}
+.index .custom .inline {
+  display: inline-flex;
+  text-align: left;
+  font: bold 14px/1.35 var(--sans);
+  padding: 5px 0;
+  gap: 3px;
+}
