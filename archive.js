@@ -1,14 +1,14 @@
 import { Historian, snapshotSpacing } from './historian.js'
 import { Lorebook } from './lorebook.js'
 import { writeEdition } from './newsroom.js'
-import { create, batch, cleanDecision, enablePantheon } from './public/engine.js'
+import { create, batch, cleanDecision, enableCultures } from './public/engine.js'
 import { proposal, tick, replayState } from './public/kernel.js'
 
 const seed = 714
 
 // A new public timeline starts with all current systems active and no simulated years.
 export function freshGenesis() {
-  const world = enablePantheon(create(seed))
+  const world = enableCultures(create(seed))
   return {
     history: JSON.stringify([{ year: 0, events: JSON.stringify(world.events), decisions: '[]' }]),
     snapshots: JSON.stringify([{ year: 0, state: JSON.stringify(world) }]),
@@ -57,8 +57,8 @@ export class Archive {
       }
       if (!current) sql('INSERT INTO budget VALUES(1,-1,-1,0)')
       const initial = JSON.parse((current ?? sql('SELECT state FROM head')[0]).state)
-      if (initial.pantheon == null) {
-        const state = JSON.stringify(enablePantheon(initial))
+      if (initial.cultures == null) {
+        const state = JSON.stringify(enableCultures(initial))
         sql('INSERT OR REPLACE INTO snapshots(year,state) VALUES(?,?)', initial.year, state)
         sql('UPDATE head SET state=? WHERE id=1', state)
       }
@@ -67,6 +67,7 @@ export class Archive {
       this.divine = initial.oracle.since
       this.diplomacy = initial.diplomacy
       this.pantheon = initial.pantheon
+      this.cultures = initial.cultures
       this.historian = new Historian(sql)
       this.historian.recover(initial)
       this.lorebook = new Lorebook(sql)
@@ -213,6 +214,7 @@ export class Archive {
         this.divine,
         this.diplomacy,
         this.pantheon,
+        this.cultures,
       ].findLastIndex((since) => year >= since)
       const etag = `"${seed}-${year}${version < 0 ? '' : '-v' + (version + 2)}"`
       const headers = { 'content-type': 'application/json', etag, 'cache-control': 'no-cache' }
@@ -232,6 +234,7 @@ export class Archive {
         divine: this.divine,
         diplomacy: this.diplomacy,
         pantheon: this.pantheon,
+        cultures: this.cultures,
         tape: this.tape(start, until),
       })
     }

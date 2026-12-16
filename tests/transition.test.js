@@ -13,6 +13,7 @@ import {
   advance,
   enableDiplomacy,
   enablePantheon,
+  enableCultures,
   replay,
   readLedger,
 } from '../public/engine.js'
@@ -56,7 +57,7 @@ test('A mid-cycle upgrade preserves the old archive, decisions, head, budget and
   assert.equal(db.sql('SELECT used FROM budget')[0].used, 1)
   const again = new Archive(db, 1000, null, 5000)
   assert.deepEqual(JSON.parse(again.replay(133)), now)
-  const direct = enablePantheon(before)
+  const direct = enableCultures(before)
   await again.advance(150000)
   for (let y = 134; y <= 193; y++) {
     step(direct)
@@ -82,7 +83,7 @@ test('Version two records can be restored between every model turn', () => {
   assert.deepEqual(loaded, w)
 })
 
-test('Ledger and counterfactual replay cross successive diplomacy and Pantheon upgrades after an old council', async (t) => {
+test('Ledger and counterfactual replay cross successive diplomacy, Pantheon and culture upgrades after an old council', async (t) => {
   const db = database(':memory:')
   t.after(db.close)
   const old = new Archive(db, 1000, null, 0)
@@ -92,6 +93,9 @@ test('Ledger and counterfactual replay cross successive diplomacy and Pantheon u
   enableDiplomacy(w)
   db.sql('INSERT INTO snapshots VALUES(137,?)', JSON.stringify(w))
   old.append(w, 1, [])
+  enablePantheon(w)
+  db.sql('INSERT INTO snapshots VALUES(138,?)', JSON.stringify(w))
+  old.append(w, 2, [])
   db.sql('UPDATE head SET state=?,year=?', JSON.stringify(w), w.year)
   const archive = new Archive(db, 1000, null, 0)
   await archive.advance(12000)
@@ -99,13 +103,16 @@ test('Ledger and counterfactual replay cross successive diplomacy and Pantheon u
   assert.equal(get('world?year=136').headers.get('etag'), '"714-136-v4"')
   assert.equal(get('world?year=137').headers.get('etag'), '"714-137-v5"')
   assert.equal(get('world?year=138').headers.get('etag'), '"714-138-v6"')
+  assert.equal(get('world?year=139').headers.get('etag'), '"714-139-v6"')
+  assert.equal(get('world?year=140').headers.get('etag'), '"714-140-v7"')
   const earlier = await get('ledger?start=136&until=150').json()
   const packet = await get('ledger?start=137&until=150').json()
   const events = await get('events?since=137&until=150').json()
-  const end = await get('world').json()
+  const end = await get('world?year=150').json()
   assert.deepEqual(replay(earlier.initial, earlier.tape, earlier), end)
   assert.equal(packet.diplomacy, 137)
   assert.equal(packet.pantheon, 138)
+  assert.equal(packet.cultures, 140)
   assert.equal(packet.initial.pantheon, undefined)
   const act = events.find((e) => e.year === 138 && e.speech)
   assert.equal(compare(packet, events, end, act.id).eventId, act.id)

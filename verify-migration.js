@@ -1,5 +1,5 @@
 import './load-kernel.js'
-import { choices, enablePantheon, step } from './public/engine.js'
+import { choices, enableCultures, step } from './public/engine.js'
 import { Archive } from './archive.js'
 import { database } from './database.js'
 import assert from 'node:assert/strict'
@@ -28,7 +28,8 @@ async function capture() {
       epoch: 128,
       markets: 128,
       divine: 128,
-      diplomacy: old.enableDiplomacy ? 128 + tape.length : undefined,
+      diplomacy: 128 + tape.length,
+      pantheon: 148 + tape.length,
       tape: [...Array(128).fill([]), ...tape, ...Array(180).fill([])],
     }
   }
@@ -48,13 +49,14 @@ async function capture() {
     markets: head.economy.since,
     divine: head.oracle.since,
     diplomacy: head.diplomacy,
+    pantheon: head.pantheon,
     tape,
     head,
     events,
   }
 }
 
-const { seed, epoch, markets, divine, diplomacy, tape, head, events } = await capture()
+const { seed, epoch, markets, divine, diplomacy, pantheon, tape, head, events } = await capture()
 const world = old.create(seed)
 const history = []
 const snapshots = []
@@ -65,8 +67,9 @@ for (let year = 0; year <= tape.length; year++) {
   if (year === markets) old.industrialize(world)
   if (year === divine) old.awaken(world)
   if (year === diplomacy) old.enableDiplomacy(world)
+  if (year === pantheon) old.enablePantheon(world)
   history.push({ year, events: world.events.filter((e) => e.year === year), decisions })
-  if (year % 32 === 0 || [epoch, markets, divine, diplomacy, tape.length].includes(year)) {
+  if (year % 32 === 0 || [epoch, markets, divine, diplomacy, pantheon, tape.length].includes(year)) {
     snapshots.push({ year, state: JSON.stringify(world) })
   }
 }
@@ -101,12 +104,16 @@ const after = stored()
 assert.deepEqual(after.history, before.history)
 assert.deepEqual(after.snapshots.slice(0, -1), before.snapshots.slice(0, -1))
 assert.equal(migrated.due(), due)
-const upgraded = enablePantheon(structuredClone(world))
+const upgraded = enableCultures(structuredClone(world))
 assert.deepEqual(JSON.parse(after.head[0].state), upgraded)
-assert.equal(upgraded.pantheon, world.year)
+assert.equal(upgraded.cultures, world.year)
+assert.equal(upgraded.pantheon, world.pantheon)
 assert.deepEqual(upgraded.events, world.events)
 assert.equal(upgraded.serial, world.serial)
-assert.deepEqual(upgraded.towns, world.towns)
+assert.deepEqual(
+  upgraded.towns.map(({ culture, ...town }) => town),
+  world.towns,
+)
 assert.deepEqual(after.snapshots.at(-1).state, after.head[0].state)
 assert.deepEqual(budget(), { year: world.year, day: 0, used: 7 })
 for (let year = 0; year < world.year; year++) {
@@ -115,7 +122,7 @@ for (let year = 0; year < world.year; year++) {
 assert.equal(calls, 0)
 console.log('Replayed', world.year, 'years,', world.serial, 'events and', tape.flat().length, 'decisions')
 
-enablePantheon(world)
+enableCultures(world)
 while (!choices(world).length) {
   await migrated.advance(migrated.due())
   step(world)

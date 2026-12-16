@@ -216,7 +216,13 @@ fn succeed(w: &mut World, realm: usize, death: bool) {
     let candidate = &w.extra["people"][heir.to_string()];
     let age = (w.year as f64) - candidate["born"].n();
     let young = age < 16.;
-    let weak = r["legitimacy"].n() < 32. && old["ambition"] != "Secure the succession";
+    let threshold = if w.towns[seat].custom() == Some(Custom::Revolt) {
+        48.
+    } else {
+        32.
+    };
+    let weak = r["legitimacy"].n() < threshold && old["ambition"] != "Secure the succession";
+    let contested = weak && !young && age <= 65. && r["legitimacy"].n() >= 32.;
     let displaced = young || weak || age > 65.;
     let next = if displaced {
         person(w, realm, 32., None)
@@ -249,6 +255,8 @@ fn succeed(w: &mut World, realm: usize, death: bool) {
     };
     let manner = if young {
         format!("The heir {candidate_name} was only {age}. ")
+    } else if contested {
+        format!("The Voice of the Square required 48 legitimacy. The delegates rejected {candidate_name}. ")
     } else if weak {
         format!("The court rejected {candidate_name} after a loss of public trust. ")
     } else {
@@ -723,7 +731,12 @@ fn campaign(w: &mut World, site: usize, realm: usize) {
         let defense = n.pop
             * (if n.capital { 1.35 } else { 1. })
             * (if n.might != 0 { 1.6 } else { 1. })
-            * (1. + enemy["allies"].arr().len() as f64 * 0.15);
+            * (1. + enemy["allies"].arr().len() as f64 * 0.15)
+            * (if n.custom() == Some(Custom::Invasion) {
+                1.15
+            } else {
+                1.
+            });
         let odds = t.pop * (if t.might != 0 { 1.8 } else { 1. }) * (0.55 + roll(w, site, 60 + i))
             / defense;
         let priority = odds * if resents(p, rival) { 1.5 } else { 1. };

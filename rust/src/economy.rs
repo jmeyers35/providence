@@ -10,7 +10,7 @@ pub struct Market {
     cash: f64,
     debt: f64,
     can_borrow: bool,
-    merchant: f64,
+    grain_reserve: f64,
     legitimacy: f64,
     neighbors: Vec<usize>,
 }
@@ -48,8 +48,7 @@ impl Market {
     }
     fn spare(&self, k: usize) -> f64 {
         let reserve = match k {
-            0 if self.merchant > 0.0 => 1.08,
-            0 => 1.16,
+            0 => self.grain_reserve,
             1 => 0.055 + 0.038 * self.skill,
             _ => 0.089,
         };
@@ -400,7 +399,12 @@ pub fn clear(w: &mut World, consequences: bool) {
                 cash: m.cash,
                 debt,
                 can_borrow,
-                merchant: if court["trait"] == "Merchant" { 1. } else { 0. },
+                grain_reserve: match t.custom() {
+                    Some(Custom::Scarcity) => 1.25,
+                    Some(Custom::Trade) => 1.04,
+                    _ if court["trait"] == "Merchant" => 1.08,
+                    _ => 1.16,
+                },
                 legitimacy: court["legitimacy"].n(),
                 neighbors,
             };

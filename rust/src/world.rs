@@ -122,6 +122,7 @@ pub fn create(seed: i64, options: V) -> World {
             occupation: V::Null,
             omen: V::Null,
             disaster: V::Null,
+            culture: None,
             records: Default::default(),
         });
     }
