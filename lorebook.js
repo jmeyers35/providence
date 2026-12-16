@@ -31,7 +31,7 @@ export class Lorebook {
     this.sql = sql
     sql('CREATE TABLE IF NOT EXISTS lore (until INTEGER PRIMARY KEY, chapter TEXT NOT NULL)')
     sql(`CREATE TABLE IF NOT EXISTS lore_attempt (
-      id INTEGER PRIMARY KEY, since INTEGER, until INTEGER, year INTEGER, reason TEXT, revision TEXT
+      id INTEGER PRIMARY KEY, since INTEGER, until INTEGER, revision TEXT
     )`)
     sql(
       "CREATE VIEW IF NOT EXISTS published_lore_v3 AS SELECT * FROM lore WHERE chapter->>'author' IN ('Inkling','GLM 5.3','Gemini 4 Neon')",
@@ -99,27 +99,14 @@ export class Lorebook {
       this.sql('DELETE FROM lore_attempt')
       return { until, outcome: 'published' }
     }
-    this.sql(
-      'INSERT OR REPLACE INTO lore_attempt VALUES (1,?,?,?,?,?)',
-      since,
-      until,
-      year,
-      reason,
-      revision ? JSON.stringify(revision) : (last?.revision ?? null),
-    )
+    if (revision)
+      this.sql(
+        'INSERT OR REPLACE INTO lore_attempt VALUES (1,?,?,?)',
+        since,
+        until,
+        JSON.stringify(revision),
+      )
     return { until, outcome: reason }
-  }
-
-  pending(year) {
-    const pending = this.assignment(year)
-    if (!pending) return
-    const [attempt] = this.sql(
-      'SELECT year, reason FROM lore_attempt WHERE since=? AND until=?',
-      pending.since,
-      pending.until,
-    )
-    if (attempt) pending.lastAttempt = attempt
-    return pending
   }
 
   read(params, year) {
@@ -131,7 +118,7 @@ export class Lorebook {
         ? this.sql('SELECT chapter FROM published_lore_v3 ORDER BY until LIMIT 1')
         : this.sql('SELECT chapter FROM published_lore_v3 WHERE until=?', Number(value))
     if (!row && value !== null) return Response.json({ error: 'Chapter unavailable' }, { status: 404 })
-    const pending = year == null ? undefined : this.pending(year)
+    const pending = year == null ? undefined : this.assignment(year)
     if (!row) return Response.json({ contents: [], chapter: null, sources: [], pending })
     const chapter = JSON.parse(row.chapter)
     const contents = this.sql(

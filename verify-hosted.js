@@ -10,11 +10,6 @@ const get = async (path) => {
 const response = await get('world')
 const w = await response.json()
 assert.equal(response.headers.get('x-providence-engine'), 'rust-wasm')
-const status = await (await get('status')).json()
-assert.ok(status.clock.year >= w.year)
-assert.equal(status.gazette.through, status.clock.year)
-assert.ok(status.recent.length <= 64)
-console.log('Clock lag in ms', status.clock.lagMs, 'Lorebook', status.lorebook)
 console.log(
   'Hosted year',
   w.year,

@@ -56,7 +56,11 @@ async function local() {
     process.env.PROVIDENCE_DB || (routed ? 'data/openrouter.sqlite' : 'data/providence.sqlite')
   mkdirSync(dirname(filename), { recursive: true })
   const archive = new Archive(
-    { ...database(filename), editor },
+    {
+      ...database(filename),
+      editor,
+      log: process.env.PROV_DIAGNOSTICS === '1' ? (event) => console.log(JSON.stringify(event)) : null,
+    },
     Number(process.env.YEAR_MS || 300000),
     decide,
   )

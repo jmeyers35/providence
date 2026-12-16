@@ -33,6 +33,7 @@ export class World extends DurableObject {
     this.archive = new Archive(
       {
         genesis,
+        phaseClock: null,
         log: (event) => console.log({ message: 'Providence', ...event }),
         editor: env.PROV_HISTORIAN === '1' ? model : null,
         sql: (query, ...params) => [...storage.sql.exec(query, ...params)],
@@ -77,7 +78,6 @@ export default {
     const path = new URL(request.url).pathname
     if (
       path !== '/api/world' &&
-      path !== '/api/status' &&
       path !== '/api/events' &&
       path !== '/api/ledger' &&
       path !== '/api/gazette' &&

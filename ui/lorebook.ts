@@ -4,7 +4,7 @@ type Span = { since: number; until: number }
 type Entry = Span & { title: string }
 type Book = {
   contents: Entry[]
-  pending?: Span & { lastAttempt?: { year: number; reason: string } }
+  pending?: Span
   chapter: (Entry & { paragraphs: { text: string; events: number[] }[] }) | null
   sources: { id: number; year: number; title: string }[]
 }
@@ -18,13 +18,7 @@ const years = (e: Span) => `Years ${e.since}–${e.until}`
 
 function render({ chapter, contents: entries, sources, pending }: Book) {
   if (pending) {
-    const last = pending.lastAttempt
-    const message = !last
-      ? 'The Historian has yet to publish this chapter.'
-      : last.reason === 'rejected'
-        ? `The draft from year ${last.year} needs revision.`
-        : `The Historian will try again after an unsuccessful attempt in year ${last.year}.`
-    status.innerHTML = `<strong>${years(pending)}</strong> · ${message} <a href="./?view=gazette">Read the Gazette</a>`
+    status.innerHTML = `<strong>${years(pending)}</strong> · Awaiting publication. <a href="./?view=gazette">Read the Gazette</a>`
   } else if (!chapter) {
     status.innerHTML =
       'The first chapter is still unwritten. <a href="./?view=atlas">Read the Chronicle</a>'

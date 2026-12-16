@@ -188,7 +188,6 @@ test('A rejected second century stays private and returns for revision on a late
   assert.deepEqual(page.pending, {
     since: 101,
     until: 200,
-    lastAttempt: { year: 205, reason: 'rejected' },
   })
   assert.doesNotMatch(JSON.stringify(page), /Private draft|wrong house/)
   assert.equal(b.read(new Request('http://test/api/lorebook?chapter=200')).status, 404)

@@ -8,14 +8,12 @@ The [public world](https://providence-atlas.jacobmeyers065.workers.dev/) runs on
 
 ### Check the clock and the writers
 
-Open [the live status report](https://providence-atlas.jacobmeyers065.workers.dev/api/status) or request `GET /api/status` locally. Reading it never calls a model. The archive starts collecting metrics on upgrade. It cannot recover earlier failures.
+Open [Workers Observability](https://developers.cloudflare.com/workers/observability/query-builder/) in the Cloudflare account. Filter by script `providence-atlas` and message `Providence`. The Worker sends structured logs to Cloudflare. It omits prompts, responses, reviewer comments, credentials, and provider error text. The public API has no diagnostics endpoint.
 
-1. Compare `clock.year` with `gazette.through`, the last year indexed. Check `clock.lagMs` against `intervalMs` if the year stops advancing. The deadline `due` and event time `at` use Unix milliseconds.
-2. Check `oracle` and `historian` for enabled jobs. Look at `lorebook.pending` for the missing years and last failure. A council or catch-up batch can skip `nextEligible`.
-3. Find that year in `recent`. The archive keeps the latest 64 events, newest first. A Lorebook draft or review starts with `started`. A missing result can indicate an interrupted run. A model can return a draft that fails local checks. Look for the final `lore` outcome, such as `coverage`, `rejected`, or `published`. A `catchup` entry marks the last skipped slot in a batch.
-4. Check `totals` by job and outcome. Compare `decision` fallbacks with accepted proposals and `gazette` digests with writer editions on live turns. Each row sums elapsed milliseconds and reported input and output tokens. Only `reported` responses supplied token counts. These counters measure separate stages. Adding all rows double counts work.
-
-In Cloudflare Workers Logs, filter `Providence` by job and year. The Worker logs the same operational events and clock failures. Per-request logging is disabled. The report excludes prompts, drafts, reviewer comments, credentials, and provider error text.
+- Filter `job = clock`. Compare `year` and `lagMs` across scheduled turns. Each committed batch records its size in years, events, snapshots, serialized state bytes, and Wasm memory bytes. A catch-up batch skips inference. Check `oracleEnabled` and `historianEnabled` if calls stop.
+- Filter `job` by the `lore` prefix and `until` by the missing chapter's final year. A draft and review each log a start and a result. A missing result can indicate an interrupted run. A returned draft still needs local checks and review. The final `lore` outcome distinguishes a skipped slot, validation failure, rejection, or publication.
+- Group `elapsedMs` by job for model latency. Sum `input` and `output` for responses with reported token counts. Group `decision` and `gazette` by `outcome` to check fallbacks and digest editions on live turns.
+- Use Cloudflare's runtime metrics for CPU time. [Worker timers](https://developers.cloudflare.com/workers/runtime-apis/performance/) freeze during synchronous computation. The hosted logs leave those timings null. Locally, run `PROV_DIAGNOSTICS=1 PROVIDENCE_DB=:memory: npm start` to measure engine, archive write, and indexing time in milliseconds on a temporary world.
 
 ## Local
 
@@ -96,11 +94,11 @@ New chapters cover 100 years from the end of the last published chapter. A book 
 
 The Historian selects up to nine events about government, conflict, faith and daily life from each quarter of the chapter (25 years for a century). The writer receives those events and the previous chapter’s ending. It aims for 500 to 750 words. A draft needs at least 400 words in 8 to 14 paragraphs. The citations must include two events per interval when available and reach the first and last eight years when there are events to cite. Each paragraph must cite records from the assignment. The program checks length, citations, numerals and coverage. A separate reviewer sees the title and each paragraph alongside only its cited records. It checks claims such as who acted, who received credit and whether a stated cause has evidence. Review can miss factual errors. Follow a footnote to check the original event.
 
-When a chapter fails, `lore_attempt` records the year and reason. If the reviewer identifies an unsupported claim, the archive keeps one private draft with that objection for the next scheduled attempt on the same years. The writer gets this feedback when it fits within the existing input limit. This can increase input tokens per retry. The revised chapter goes through all checks again. Publication clears the working copy.
+If the reviewer identifies an unsupported claim, the archive keeps one private draft and objection in `lore_attempt` for the next scheduled attempt on the same years. The writer gets this feedback when it fits within the existing input limit. This can increase input tokens per retry. The revised chapter goes through all checks again. Publication clears the working copy.
 
 ## Read the archive
 
-- `GET /api/lorebook` returns the contents, first chapter and cited sources. Use `?chapter=128` for the chapter ending in year 128. A missing chapter returns 404. A book awaiting its first chapter returns empty contents and a null chapter. When the writer is enabled and a complete span awaits publication, `pending` gives its years and, if recorded, the last attempt’s year and reason. Drafts and reviewer comments stay private.
+- `GET /api/lorebook` returns the contents, first chapter and cited sources. Use `?chapter=128` for the chapter ending in year 128. A missing chapter returns 404. A book awaiting its first chapter returns empty contents and a null chapter. When the writer is enabled and a complete span awaits publication, `pending` gives its years. Drafts and reviewer comments stay private.
 - `GET /api/world` reads the latest state, including up to 120 recent events. Its ETag identifies the seed, year and rule version. Conditional requests can return 304.
 - `GET /api/world?year=115` replays the recorded decisions after the nearest snapshot. It makes zero inference calls.
 - `GET /api/events?since=80&until=120` returns events in years 81 through 120 in order. Use `since=-1` to include genesis. Page through at most 500 years per request. Missing bounds default to the latest year and up to 500 years before the end.
