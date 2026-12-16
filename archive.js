@@ -1,8 +1,9 @@
 import { Historian, snapshotSpacing } from './historian.js'
-import { Lorebook } from './lorebook.js'
+import { Lorebook, nextLoreYear } from './lorebook.js'
+import { Diagnostics } from './diagnostics.js'
 import { writeEdition } from './newsroom.js'
 import { create, batch, cleanDecision, enablePantheon } from './public/engine.js'
-import { proposal, tick, replayState } from './public/kernel.js'
+import { memoryBytes, proposal, tick, replayState } from './public/kernel.js'
 
 const seed = 714
 
@@ -17,11 +18,17 @@ export function freshGenesis() {
 
 // Both adapters provide synchronous SQLite rows and atomic transactions.
 export class Archive {
-  constructor({ sql, atomic, genesis, editor }, interval, decide, now = Date.now()) {
+  constructor(
+    { sql, atomic, genesis, editor, log, phaseClock = () => performance.now() },
+    interval,
+    decide,
+    now = Date.now(),
+  ) {
     this.sql = sql
     this.atomic = atomic
     this.decide = decide
     this.editor = editor
+    this.phaseClock = phaseClock
     if (!Number.isSafeInteger(interval) || interval < 100) throw new Error('Invalid YEAR_MS')
     this.interval = interval
     atomic(() => {
@@ -71,6 +78,7 @@ export class Archive {
       this.historian.recover(initial)
       this.lorebook = new Lorebook(sql)
       if (this.divine !== 0) this.lorebook.open(initial.year)
+      this.diagnostics = new Diagnostics(log)
     })
   }
 
@@ -136,6 +144,8 @@ export class Archive {
     const [row] = this.sql('SELECT * FROM head')
     if (row.due > now) return row.due
     const count = Math.min(limit, 1 + Math.floor((now - row.due) / this.interval))
+    const year = row.year + count
+    const diagnostics = this.diagnostics
     let awaitedDecision = false
     const decisions = []
     // Only the current year may call the model. Never send a backlog after downtime.
@@ -144,14 +154,16 @@ export class Archive {
       if (choice && this.claimDecision(row.year + 1, now)) {
         try {
           awaitedDecision = true
-          const decision = cleanDecision(choice, await this.decide(choice))
+          const decide = diagnostics.model(this.decide, year)
+          const decision = cleanDecision(choice, await decide(choice))
           if (decision) decisions.push(decision)
         } catch {
           console.warn('Oracle unavailable. Using local policy.')
         }
       }
     }
-    let candidates, writeLore
+    let candidates, sample
+    const clock = this.phaseClock
     const due = this.atomic(() => {
       const [latest] = this.sql(
         awaitedDecision ? 'SELECT year, due, state FROM head' : 'SELECT year, due FROM head',
@@ -162,34 +174,69 @@ export class Archive {
         (awaitedDecision && latest.state !== row.state)
       )
         return latest.due
+      const started = clock?.()
       const { rows, state } = tick(row.state, count, decisions, snapshotSpacing)
+      const simulated = clock?.()
       if (rows.at(-1)?.year !== row.year + count) throw new Error('Inconsistent archived head')
       for (const { year, events, snapshot } of rows) this.write(year, events, decisions, snapshot)
+      const written = clock?.()
       candidates = this.historian.index(
         JSON.parse(state),
         JSON.parse(row.state),
         this.editor && count === 1,
       )
-      writeLore =
-        this.editor && count === 1 && !awaitedDecision && !candidates && (row.year + 1) % 6 === 1
+      const indexed = clock?.()
       const due = row.due + count * this.interval
       this.sql('UPDATE head SET year=?,due=?,state=?', row.year + count, due, state)
+      sample = {
+        at: now,
+        years: count,
+        lagMs: now - row.due,
+        engineMs: clock ? simulated - started : null,
+        writeMs: clock ? written - simulated + (clock() - indexed) : null,
+        indexMs: clock ? indexed - written : null,
+        events: rows.reduce((sum, r) => sum + r.events.length, 0),
+        snapshots: rows.filter((r) => r.snapshot).length,
+        stateBytes: new TextEncoder().encode(state).length,
+        wasmBytes: memoryBytes(),
+      }
       return due
     })
+    if (!sample) {
+      diagnostics.record(year, 'clock', 'superseded')
+      return due
+    }
+    diagnostics.record(year, 'clock', count > 1 ? 'catchup' : 'advanced', {
+      ...sample,
+      oracleEnabled: !!this.decide,
+      historianEnabled: !!this.editor,
+    })
+    if (awaitedDecision) diagnostics.record(year, 'decision', decisions.length ? 'accepted' : 'fallback')
+    if (!this.editor) return due
+    const editor = diagnostics.model(this.editor, year)
     if (candidates) {
       let plan
       try {
-        plan = await writeEdition(row.year + count, candidates, this.editor)
+        plan = await writeEdition(year, candidates, editor)
       } catch {
         console.warn('Historian unavailable. Publishing digest.')
       }
-      this.historian.publish(row.year + count, candidates, plan)
+      this.historian.publish(year, candidates, plan)
+      diagnostics.record(year, 'gazette', plan?.editor ?? 'digest')
     }
-    if (writeLore) {
+    if (nextLoreYear(row.year) <= year) {
       try {
-        await this.lorebook.extend(row.year + 1, this.editor)
+        if (count === 1 && !awaitedDecision && !candidates) {
+          const result = await this.lorebook.extend(year, editor)
+          if (result) diagnostics.record(year, 'lore', result.outcome, { until: result.until })
+        } else {
+          const lastSlot = nextLoreYear(year) - 6
+          const skipped = this.lorebook.assignment(lastSlot)
+          if (skipped)
+            diagnostics.record(lastSlot, 'lore', count > 1 ? 'catchup' : 'busy', { until: skipped.until })
+        }
       } catch {
-        console.warn('Lorebook unavailable. Retrying on a later turn.')
+        diagnostics.record(year, 'lore', 'error')
       }
     }
     return due
@@ -235,7 +282,7 @@ export class Archive {
         tape: this.tape(start, until),
       })
     }
-    if (pathname === '/api/lorebook') return this.lorebook.read(searchParams)
+    if (pathname === '/api/lorebook') return this.lorebook.read(searchParams, this.editor && head.year)
     if (pathname === '/api/gazette') return this.historian.read(searchParams, head.year)
     if (pathname === '/api/events') {
       const until = number('until', head.year)

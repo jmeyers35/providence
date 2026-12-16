@@ -1,9 +1,11 @@
 import { menu, sprite } from './desktop.js'
 import { glossary, type Mention } from './glossary.js'
 
-type Entry = { since: number; until: number; title: string }
+type Span = { since: number; until: number }
+type Entry = Span & { title: string }
 type Book = {
   contents: Entry[]
+  pending?: Span
   chapter: (Entry & { paragraphs: { text: string; events: number[] }[] }) | null
   sources: { id: number; year: number; title: string }[]
 }
@@ -13,7 +15,7 @@ const status = document.querySelector<HTMLElement>('#status')
 const contents = document.querySelector<HTMLDetailsElement>('#contents')
 const article = document.querySelector('article')
 const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-const years = (e: Entry) => `Years ${e.since}–${e.until}`
+const years = (e: Span) => `Years ${e.since}–${e.until}`
 
 async function annotate({ chapter, sources }: Book) {
   const response = await fetch('/api/world?year=' + chapter.until)
@@ -102,12 +104,14 @@ async function annotate({ chapter, sources }: Book) {
   })
 }
 
-function render({ chapter, contents: entries, sources }: Book) {
-  if (!chapter) {
+function render({ chapter, contents: entries, sources, pending }: Book) {
+  if (pending) {
+    status.innerHTML = `<strong>${years(pending)}</strong> · Awaiting publication. <a href="./?view=gazette">Read the Gazette</a>`
+  } else if (!chapter) {
     status.innerHTML =
       'The first chapter is still unwritten. <a href="./?view=atlas">Read the Chronicle</a>'
-    return
   }
+  if (!chapter) return
   const index = entries.findIndex((entry) => entry.until === chapter.until)
   document.title = chapter.title + ' · Providence Lorebook'
   document.querySelector('#position').textContent = `Chapter ${index + 1} of ${entries.length}`
@@ -139,7 +143,7 @@ function render({ chapter, contents: entries, sources }: Book) {
       ${prev ? `<a rel="prev" href="?chapter=${prev.until}">‹ Previous chapter</a>` : ''}
       ${next ? `<a rel="next" href="?chapter=${next.until}">Next chapter ›</a>` : '<a href="./?view=gazette">Latest Gazette ›</a>'}
     </footer>`
-  status.hidden = true
+  status.hidden = !pending
   contents.hidden = article.hidden = false
   contents.open = matchMedia('(min-width: 761px)').matches
   const current = contents.querySelector<HTMLElement>('[aria-current]')

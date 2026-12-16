@@ -92,23 +92,33 @@ function plain(text, limit) {
   )
 }
 
-export async function writeChapter({ since, until, records, previous }, editor) {
+export async function writeChapter(assignment, editor) {
+  return (await attemptChapter(assignment, editor)).chapter ?? null
+}
+
+export async function attemptChapter({ since, until, records, previous, revision }, editor) {
   const lore = {
     since,
     until,
     previous: previous && { title: previous.title, ending: previous.paragraphs.at(-1).text },
     ...sources(since, until, records),
   }
-  return writeAssignedChapter(lore, editor)
+  if (revision) lore.revision = revision
+  return evaluateChapter(lore, editor)
 }
 
 // Trials can use the original assignment verbatim, including the previous ending.
 export async function writeAssignedChapter(lore, editor) {
+  return (await evaluateChapter(lore, editor)).chapter ?? null
+}
+
+async function evaluateChapter(lore, editor) {
   const { since, until } = lore
-  if (lore.records.length < 3) return null
+  if (lore.records.length < 3) return { reason: 'evidence' }
   const draft = await editor({ lore })
-  if (!plain(draft?.title, 80) || !Array.isArray(draft.paragraphs)) return null
-  if (draft.paragraphs.length < 8 || draft.paragraphs.length > 14) return null
+  if (!draft) return { reason: 'draft' }
+  if (!plain(draft?.title, 80) || !Array.isArray(draft.paragraphs)) return { reason: 'format' }
+  if (draft.paragraphs.length < 8 || draft.paragraphs.length > 14) return { reason: 'length' }
   const evidence = new Map(lore.records.map((e) => [e.id, [e.year, e.title, e.facts].join(' ')]))
   const paragraphs = []
   for (const paragraph of draft.paragraphs) {
@@ -121,23 +131,27 @@ export async function writeAssignedChapter(lore, editor) {
       new Set(events).size !== events.length ||
       events.some((id) => !evidence.has(id))
     )
-      return null
+      return { reason: 'citations' }
     const cited = events.map((id) => evidence.get(id)).join(' ')
     const figures = new Set(cited.match(/\d+/g))
-    if (text.match(/\d+/g)?.some((n) => !figures.has(n))) return null
+    if (text.match(/\d+/g)?.some((n) => !figures.has(n))) return { reason: 'numbers' }
     paragraphs.push({ text, events })
   }
-  if (paragraphs.reduce((n, p) => n + p.text.split(/\s+/).length, 0) < 400) return null
+  if (paragraphs.reduce((n, p) => n + p.text.split(/\s+/).length, 0) < 400) return { reason: 'length' }
   const ids = new Set(paragraphs.flatMap((p) => p.events))
-  if (ids.size < 3) return null
+  if (ids.size < 3) return { reason: 'citations' }
   const cited = lore.records.filter((e) => ids.has(e.id))
   for (const range of lore.coverage) {
     const count = cited.filter((e) => e.year >= range.since && e.year <= range.until).length
-    if (count < range.minimum) return null
+    if (count < range.minimum) return { reason: 'coverage' }
   }
   const review = { title: draft.title, paragraphs }
   const verdict = await editor({ lore, review })
-  return verdict?.approved === true
-    ? { since, until, ...review, author: editor.chapterAuthor ?? 'Inkling' }
-    : null
+  if (verdict?.approved === true)
+    return { chapter: { since, until, ...review, author: editor.chapterAuthor ?? 'Inkling' } }
+  if (verdict?.approved === false) {
+    const revision = verdict.issue ? { draft: review, issue: verdict.issue } : undefined
+    return { reason: 'rejected', revision }
+  }
+  return { reason: 'review' }
 }
