@@ -1,4 +1,5 @@
 import type { World, ChronicleEvent } from './engine.js'
+import { customs, localName } from './culture.js'
 
 type Result = {
   group: string
@@ -28,6 +29,12 @@ export function directoryFor(w: World, events: ChronicleEvent[]) {
       w.realms[t.realm].name + ' · ' + t.pop.toLocaleString('en-US') + ' people',
       'town:' + t.id,
       'town',
+      t.culture
+        ? [...t.culture.past, t.culture.custom]
+            .filter(Boolean)
+            .map((key) => localName(t, key) + ' ' + customs[key].name)
+            .join(' ')
+        : '',
     )
   for (const r of w.realms)
     add(

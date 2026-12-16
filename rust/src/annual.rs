@@ -45,6 +45,14 @@ pub fn enable_pantheon(w: &mut World) {
     }
 }
 
+pub fn enable_cultures(w: &mut World) {
+    enable_pantheon(w);
+    if w.extra["cultures"].is_null() {
+        w.extra["cultures"] = json!(w.year);
+        culture::init(w);
+    }
+}
+
 fn sow(w: &mut World, i: usize) {
     let t = &w.towns[i];
     let r = t.realm;
@@ -212,7 +220,7 @@ pub fn deliver(w: &mut World, j: usize, i: usize, sent: f64) {
     }
 }
 
-fn winter(w: &mut World, i: usize) {
+fn winter(w: &mut World, i: usize, migrations: &mut Vec<(usize, usize, f64)>) {
     let t = &w.towns[i];
     let pop = t.pop;
     let hunger = (1. - t.food / pop).max(0.);
@@ -247,10 +255,18 @@ fn winter(w: &mut World, i: usize) {
     t.pop = pop + births.round() - lost;
     if hunger > 0.14 || t.plague != 0 {
         let towns = &w.towns;
+        let crowding = |town: &Town| {
+            let density = town.pop / town.base;
+            if town.id != i && town.custom() == Some(Custom::Isolation) {
+                density * 0.9
+            } else {
+                density
+            }
+        };
         let mut refuge = i;
         for j in towns[i].near.iter().copied() {
             let (n, r) = (&towns[j], &towns[refuge]);
-            if n.stress == 0 && n.plague == 0 && n.pop / n.base < r.pop / r.base {
+            if n.stress == 0 && n.plague == 0 && crowding(n) < crowding(r) {
                 refuge = j
             }
         }
@@ -261,6 +277,7 @@ fn winter(w: &mut World, i: usize) {
             towns[refuge].records.fields["incoming"] =
                 json!(towns[refuge].records.fields["incoming"].n() + leaving);
             if w.extra["version"] == 2 && leaving > 0. {
+                migrations.push((i, refuge, leaving));
                 religion::migrate_faith(w, i, refuge, leaving)
             }
             if leaving > fields * 0.035 {
@@ -310,8 +327,9 @@ pub fn step(w: &mut World, decisions: &V) {
     for t in &mut w.towns {
         t.records.fields["incoming"] = json!(0)
     }
+    let mut migrations = Vec::new();
     for i in 0..count {
-        winter(w, i)
+        winter(w, i, &mut migrations)
     }
     for t in &mut w.towns {
         t.pop += t.records.fields["incoming"].n();
@@ -332,6 +350,9 @@ pub fn step(w: &mut World, decisions: &V) {
         }
     } else {
         world::politics(w)
+    }
+    if w.extra["cultures"].is_number() {
+        culture::year(w, &migrations);
     }
     let events = &mut w.events;
     if events.len() > 120 {

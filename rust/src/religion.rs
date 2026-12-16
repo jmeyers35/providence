@@ -631,7 +631,9 @@ fn ministry(w: &mut World, site: usize) {
     let p = &t.records.fields["priest"];
     let share = t.records.fields["beliefs"][p["faith"].s()].n();
     let difficulty = t.shortage.yes() || t.stress != 0 || t.plague != 0;
-    let change = if difficulty {
+    let change = if difficulty && t.custom() == Some(Custom::Abandonment) {
+        -10.
+    } else if difficulty {
         -7.
     } else if share >= 0.45 {
         1.
