@@ -200,3 +200,58 @@ footer a:hover {
     padding: 10px 7px;
   }
 }
+
+p .mention {
+  color: inherit;
+  text-decoration: underline dotted #9a7952 1px;
+  text-underline-offset: 0.16em;
+}
+p .mention.preview,
+p .mention:focus-visible {
+  color: var(--navy);
+  background: #ffe7a8;
+  text-decoration: underline solid 1px;
+}
+#gloss {
+  position: fixed;
+  z-index: 11;
+  width: min(252px, calc(100vw - 20px));
+  background: #fff9e7;
+  border: 2px solid #302519;
+  box-shadow:
+    var(--edge),
+    3px 4px #13233266;
+  padding: 12px 14px;
+  font: 14px/1.35 var(--sans);
+  color: #302519;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+#gloss canvas {
+  float: right;
+  width: 28px;
+  image-rendering: pixelated;
+}
+#gloss small {
+  color: #923d24;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+#gloss strong {
+  display: block;
+  margin: 3px 0;
+  font:
+    600 23px/1.1 'EB Garamond',
+    Georgia,
+    serif;
+}
+#gloss b {
+  display: block;
+  margin-top: 9px;
+  font-size: 13px;
+  color: var(--navy);
+}
+#gloss:hover b {
+  text-decoration: underline;
+}

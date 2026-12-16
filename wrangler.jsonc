@@ -3,6 +3,10 @@
   "name": "providence-atlas",
   "main": "worker.js",
   "workers_dev": true,
+  "observability": {
+    "logs": { "enabled": true, "invocation_logs": false },
+    "redact_query_string": true
+  },
   "vars": {
     "PROV_WORLD": "providence-v2",
     "PROV_LLM": "openrouter",
@@ -12,7 +16,7 @@
   "compatibility_date": "2026-04-01",
   "build": {
     "command": "node seed-worker.js",
-    "watch_dir": ["public", "archive.js", "historian.js", "newsroom.js", "lorebook.js", "lore-writer.js", "opening-lore.js", "seed-worker.js", "worker.js", "inference.js", "openrouter.js"],
+    "watch_dir": ["public", "archive.js", "diagnostics.js", "historian.js", "newsroom.js", "lorebook.js", "lore-writer.js", "opening-lore.js", "seed-worker.js", "worker.js", "inference.js", "openrouter.js"],
   },
   "assets": { "directory": "./public" },
   "durable_objects": { "bindings": [{ "name": "WORLD", "class_name": "World" }] },
