@@ -6,10 +6,11 @@ import { create, batch, cleanDecision, enablePantheon } from './public/engine.js
 import { memoryBytes, proposal, tick, replayState } from './public/kernel.js'
 
 const seed = 714
+const currentRules = { production: 1 }
 
 // A new public timeline starts with all current systems active and no simulated years.
 export function freshGenesis() {
-  const world = enablePantheon(create(seed))
+  const world = enablePantheon(create(seed, currentRules))
   return {
     history: JSON.stringify([{ year: 0, events: JSON.stringify(world.events), decisions: '[]' }]),
     snapshots: JSON.stringify([{ year: 0, state: JSON.stringify(world) }]),
@@ -19,7 +20,7 @@ export function freshGenesis() {
 // Both adapters provide synchronous SQLite rows and atomic transactions.
 export class Archive {
   constructor(
-    { sql, atomic, genesis, editor, log, phaseClock = () => performance.now() },
+    { sql, atomic, genesis, rules = currentRules, editor, log, phaseClock = () => performance.now() },
     interval,
     decide,
     now = Date.now(),
@@ -57,7 +58,7 @@ export class Archive {
           now + interval,
         )
       } else if (!current) {
-        const world = create(seed)
+        const world = create(seed, rules)
         this.record(world, [])
         this.append(world, 128, [])
         sql('INSERT INTO head VALUES(1,?,?,?)', world.year, now + interval, JSON.stringify(world))

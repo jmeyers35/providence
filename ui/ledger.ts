@@ -212,6 +212,10 @@ function inspect(index: number) {
 }
 
 const glyph = {
+  ore: '<path fill="#874628" d="M3 22v-7h5V9h6V5h8v6h5v6h3v8H3z"/><path fill="#dc9456" d="M5 16h6v5H5zm10-9h6v5h-6zm3 11h7v5h-7z"/>',
+  charcoal:
+    '<path fill="#34323a" d="M3 16h7v-6h5V6h8v8h5v12H3z"/><path fill="#716772" d="M5 18h7v3H5zm12-10h5v3h-5zm1 8h7v4h-7z"/>',
+  iron: '<path fill="#566b80" d="M2 18 13 8h14l3 7-10 10H2z"/><path fill="#b4c9d3" d="M2 18 13 8h14L17 18z"/><path fill="#8596a9" d="M2 18h15l3 7H2z"/>',
   grain:
     '<path d="M13 4h6v4h-6zm-1 7h8l6 8v7H6v-7z" fill="#c88849"/><path d="M12 3h3v4h-3zm3 8h4v3h-4zm-4 4h4v4h-4zm-3 5h4v4H8z" fill="#ffe4a1"/><path d="M11 8h10v3H11zM7 25h18v3H7zm15-8h2v7h-4v-3h2z" fill="#865637"/><path d="M14 17h4v6h-4z" fill="#eec56f"/>',
   timber:
@@ -219,6 +223,24 @@ const glyph = {
   tools:
     '<path d="M7 25L22 8l3 3-15 17z" fill="#d19352"/><path d="M6 5h11l8 7-5 6L9 8H6z" fill="#899da9"/><path d="M7 4h11l8 7-2 2-8-7H7z" fill="#d1e4e7"/>',
   alms: '<path d="M4 15h15v11H4zm11-7h13v17H15z" fill="#9c743b"/><path d="M5 15h14v3H5zm0 5h12v2H5zm11-8h11v3H16zm0 6h11v3H16zm0 5h11v2H16z" fill="#e4b660"/><ellipse fill="#fff0a4" cx="21" cy="8" rx="7" ry="3"/>',
+}
+function workshop(t: LedgerRow['towns'][number]) {
+  const f = t.forge
+  if (!f || t.forged == null) return ''
+  const row = (good: string, made: number, stock: number, price: number) =>
+    `<tr><th scope="row">${good}</th><td>${format(made)}</td><td>${format(stock)}</td><td>${format(price, 2)}</td></tr>`
+  return `<table class="forge">
+    <caption>Farm tools · Prices in silver</caption>
+    <thead><tr><th>Good</th><th>Made</th><th>Stock</th><th>Price</th></tr></thead>
+    <tbody>
+    ${row('Timber', t.logged, t.timber, t.woodPrice)}
+    ${row('Charcoal', f.burned, f.charcoal, f.charcoalPrice)}
+    ${row('Ore', f.mined, f.ore, f.orePrice)}
+    ${row('Iron', f.smelted, f.iron, f.ironPrice)}
+    ${row('Tools', t.forged, t.tools, t.toolPrice)}
+    </tbody></table>
+    ${f.limit ? `<div>Bottleneck · <b>${f.limit}</b></div>` : ''}
+    ${f.repaired ? `<div>Repaired with timber · <b>${format(f.repaired)}</b></div>` : ''}`
 }
 function register(r: LedgerRow) {
   const selected = r.towns[town]
@@ -252,6 +274,7 @@ function register(r: LedgerRow) {
         : 'No shipments or shrine gifts this year.'
   $('#register').innerHTML =
     balance +
+    (selected ? workshop(selected) : '') +
     (list.length
       ? list.slice(0, 3).join('') +
         (list.length > 3
@@ -407,6 +430,10 @@ async function load() {
     return
   }
   historyRows = readLedger(packet)
+  if (historyRows.at(-1).towns[0]?.forge) {
+    measures.toolPrice[3] = 'Local price per bundle. Select a town to see input prices in the register.'
+    measures.forged[3] = 'Charcoal and ore yield iron for farm tools. Tools wear out over time.'
+  }
   if (!historyRows[0].towns[town]) town = -1
   metric ??= end - opening >= 15 ? 'price' : 'reserve'
   $<HTMLSelectElement>('#place').innerHTML =

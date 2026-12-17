@@ -291,6 +291,26 @@ select option {
 #register {
   margin-bottom: 20px;
 }
+.forge {
+  width: 100%;
+  margin: 8px 0;
+  font: 13px var(--sans);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  border-collapse: collapse;
+}
+.forge caption,
+.forge th:first-child {
+  text-align: left;
+}
+.forge caption {
+  font-weight: bold;
+  padding-bottom: 4px;
+}
+.forge :is(th, td) {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--grid);
+}
 .cargo,
 .note,
 .account {

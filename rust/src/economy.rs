@@ -1,11 +1,11 @@
 use super::*;
 use std::cmp::Ordering;
-const GOODS: usize = 3;
+const GOODS: [&str; 6] = ["grain", "timber", "tools", "ore", "charcoal", "iron"];
 #[derive(Default)]
 pub struct Market {
     pop: f64,
-    stock: [f64; GOODS],
-    price: [f64; GOODS],
+    stock: [f64; GOODS.len()],
+    price: [f64; GOODS.len()],
     skill: f64,
     cash: f64,
     debt: f64,
@@ -20,7 +20,7 @@ fn cents(x: f64) -> f64 {
 }
 
 impl Market {
-    fn quote(&mut self) {
+    fn quote(&mut self, industrial: bool) {
         let wealth = ((self.cash - self.debt) / self.pop).clamp(0.0, 1.75);
         let purse = 0.78 + 0.38 * wealth;
         let scarcity = (1.32 - self.stock[0] / self.pop).clamp(-0.55, 0.95);
@@ -30,6 +30,23 @@ impl Market {
             0.42 * self.price[1]
                 + 0.58 * 1.3 * purse * (1.5 - 6.0 * self.stock[1] / self.pop).clamp(0.42, 1.6),
         );
+        if industrial {
+            let scarcity = |stock: f64| (1.5 - 20. * stock / self.pop).clamp(0.45, 1.5);
+            self.price[3] = cents(0.42 * self.price[3] + 0.58 * purse * scarcity(self.stock[3]));
+            self.price[4] =
+                cents(0.42 * self.price[4] + 0.58 * 2. * self.price[1] * scarcity(self.stock[4]));
+            self.price[5] = cents(
+                0.42 * self.price[5]
+                    + 0.58 * (self.price[3] + self.price[4]) * scarcity(self.stock[5]),
+            );
+            self.price[2] = cents(
+                0.42 * self.price[2]
+                    + 0.58
+                        * (self.price[5]
+                            + purse * (1.85 - 10. * self.stock[2] / self.pop).clamp(0.35, 1.85)),
+            );
+            return;
+        }
         self.price[2] = cents(
             0.42 * self.price[2]
                 + 0.58
@@ -43,7 +60,8 @@ impl Market {
             * match k {
                 0 => 1.0,
                 1 => 0.048 + 0.038 * self.skill,
-                _ => 0.081,
+                2 => 0.081,
+                _ => 0.01 + 0.017 * self.skill,
             }
     }
     fn spare(&self, k: usize) -> f64 {
@@ -51,7 +69,8 @@ impl Market {
             0 if self.merchant > 0.0 => 1.08,
             0 => 1.16,
             1 => 0.055 + 0.038 * self.skill,
-            _ => 0.089,
+            2 => 0.089,
+            _ => 0.014 + 0.017 * self.skill,
         };
         self.stock[k] - (self.pop * reserve).ceil()
     }
@@ -67,10 +86,10 @@ pub struct Shipment {
     loan: f64,
 }
 
-fn match_orders(towns: &mut [Market]) -> Vec<Shipment> {
+fn match_orders(towns: &mut [Market], industrial: bool) -> Vec<Shipment> {
     let mut out = Vec::new();
     let mut buyers = Vec::new();
-    for k in 0..GOODS {
+    for k in 0..if industrial { GOODS.len() } else { 3 } {
         buyers.clear();
         for (id, t) in towns.iter().enumerate() {
             if t.stock[k] < t.needs(k).floor() {
@@ -154,6 +173,7 @@ fn match_orders(towns: &mut [Market]) -> Vec<Shipment> {
 }
 pub fn init_markets(w: &mut World) {
     let seed = w.seed;
+    let industrial = w.rules["production"] == 1;
     let mut silver = 0.;
     for t in &mut w.towns {
         let pop = t.pop;
@@ -163,6 +183,8 @@ pub fn init_markets(w: &mut World) {
         let skill = cents(draw(seed, 0, t.id, 3002));
         let specialty = if grove > 0.63 {
             "Timber"
+        } else if industrial && grove < 0.3 {
+            "Ore"
         } else if skill > 0.51 {
             "Tools"
         } else {
@@ -170,6 +192,12 @@ pub fn init_markets(w: &mut World) {
         };
         t.records.open(model::Accounts {
             specialty: specialty.to_owned(),
+            forge: industrial.then(|| model::Forge {
+                ore_price: 1.,
+                charcoal_price: 2.6,
+                iron_price: 3.6,
+                ..Default::default()
+            }),
             cash,
             grove,
             skill,
@@ -195,10 +223,60 @@ pub fn produce(t: &mut Town) -> f64 {
     m.exports = 0.;
     let (wood, grain, tools) = (m.wood_price, m.price, m.tool_price);
     let cutting = unsafe { pow(wood / grain, 0.45) }.clamp(0.63, 1.45);
-    let crafting = unsafe { pow(tools / (2. * wood + grain), 0.55) }.clamp(0.5, 1.65);
     let (grove, skill) = (m.grove, m.skill);
     let logged = (workers * (0.023 + 0.065 * grove) * cutting).round();
     let timber = (0.84 * m.timber).floor() + logged;
+    if let Some(f) = &mut m.forge {
+        let deposit = 1. - grove;
+        let mine = workers * (0.004 + 0.042 * deposit) * (f.ore_price / grain).clamp(0.6, 1.35);
+        let kiln =
+            workers * (0.005 + 0.04 * grove) * (f.charcoal_price / (2. * wood)).clamp(0.6, 1.35);
+        let furnace = workers
+            * (0.009 + 0.03 * skill)
+            * (f.iron_price / (f.ore_price + f.charcoal_price)).clamp(0.6, 1.35);
+        let demand =
+            (workers * (0.006 + 0.025 * skill) * (tools / (f.iron_price + grain)).clamp(0.5, 1.65))
+                .round();
+        let room = |stock: f64| ((0.085 * pop).ceil() - stock).max(0.);
+        f.mined = mine.round().min(room(f.ore));
+        f.burned = kiln
+            .round()
+            .min(room(f.charcoal))
+            .min((timber / 2.).floor());
+        f.ore += f.mined;
+        f.charcoal += f.burned;
+        f.smelted = furnace.round().min(room(f.iron)).min(f.ore).min(f.charcoal);
+        f.ore -= f.smelted;
+        f.charcoal -= f.smelted;
+        f.iron += f.smelted;
+        m.forged = f.iron.min(demand);
+        f.iron -= m.forged;
+        m.logged = logged;
+        m.timber = (timber - 2. * f.burned - (0.013 * pop).round()).max(0.);
+        let kept = (m.tools * 0.76).floor();
+        f.repaired = (demand - m.forged)
+            .min(m.timber)
+            .min(((m.tools - kept) / 2.).floor());
+        m.timber -= f.repaired;
+        m.tools = kept + m.forged + f.repaired;
+        f.limit = if m.forged == demand {
+            "Smiths"
+        } else if f.ore == 0. {
+            "Ore"
+        } else if f.charcoal == 0. {
+            "Charcoal"
+        } else {
+            "Smelting"
+        }
+        .into();
+        let labor = (logged / (1. + grove)
+            + f.mined / (1. + deposit)
+            + 0.3 * f.burned
+            + (0.5 * f.smelted + m.forged + f.repaired) / (1. + skill))
+            / pop;
+        return 0.94 + 0.14 * (m.tools / (0.1 * pop)).min(1.) - 0.76 * labor;
+    }
+    let crafting = unsafe { pow(tools / (2. * wood + grain), 0.55) }.clamp(0.5, 1.65);
     let forged = (timber / 2.)
         .floor()
         .min((workers * (0.006 + 0.025 * skill) * crafting).round());
@@ -323,7 +401,7 @@ fn ship(w: &mut World, shipment: Shipment, consequences: bool) {
         value,
         loan,
     } = shipment;
-    let good = ["grain", "timber", "tools"][k];
+    let good = GOODS[k];
     transfer(&mut w.towns, i, j, value - loan);
     w.towns[i].market_mut().imports += value;
     w.towns[j].market_mut().exports += value;
@@ -360,18 +438,13 @@ fn ship(w: &mut World, shipment: Shipment, consequences: bool) {
             towns[i].food += units;
             towns[j].food -= units;
         }
-    } else if k == 1 {
-        towns[i].market_mut().timber += units;
-        towns[j].market_mut().timber -= units;
-    } else {
-        towns[i].market_mut().tools += units;
-        towns[j].market_mut().tools -= units;
     }
 }
 pub fn clear(w: &mut World, consequences: bool) {
     w.extra["economy"]["shipments"] = json!([]);
     w.extra["economy"]["gifts"] = json!([]);
     let trade = w.rules["trade"].yes();
+    let industrial = w.rules["production"] == 1;
     if trade && w.rules["alms"] != false {
         tithe(w)
     }
@@ -394,8 +467,8 @@ pub fn clear(w: &mut World, consequences: bool) {
                 .collect();
             let mut row = Market {
                 pop: t.pop,
-                stock: [t.food, m.timber, m.tools],
-                price: [m.price, m.wood_price, m.tool_price],
+                stock: [t.food, m.timber, m.tools, 0., 0., 0.],
+                price: [m.price, m.wood_price, m.tool_price, 0., 0., 0.],
                 skill: m.skill,
                 cash: m.cash,
                 debt,
@@ -404,17 +477,26 @@ pub fn clear(w: &mut World, consequences: bool) {
                 legitimacy: court["legitimacy"].n(),
                 neighbors,
             };
-            row.quote();
+            if let Some(f) = &m.forge {
+                row.stock[3..].copy_from_slice(&[f.ore, f.charcoal, f.iron]);
+                row.price[3..].copy_from_slice(&[f.ore_price, f.charcoal_price, f.iron_price]);
+            }
+            row.quote(industrial);
             row
         })
         .collect();
+    if trade {
+        for shipment in match_orders(&mut rows, industrial) {
+            ship(w, shipment, consequences)
+        }
+    }
     for (t, row) in w.towns.iter_mut().zip(&rows) {
         let m = t.market_mut();
-        [m.price, m.wood_price, m.tool_price] = row.price;
-    }
-    if trade {
-        for shipment in match_orders(&mut rows) {
-            ship(w, shipment, consequences)
+        [_, m.timber, m.tools, ..] = row.stock;
+        [m.price, m.wood_price, m.tool_price, ..] = row.price;
+        if let Some(f) = &mut m.forge {
+            [.., f.ore, f.charcoal, f.iron] = row.stock;
+            [.., f.ore_price, f.charcoal_price, f.iron_price] = row.price;
         }
     }
 }

@@ -49,7 +49,25 @@ pub struct Town {
 
 #[derive(Deserialize, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
+pub struct Forge {
+    pub ore: f64,
+    pub charcoal: f64,
+    pub iron: f64,
+    pub ore_price: f64,
+    pub charcoal_price: f64,
+    pub iron_price: f64,
+    pub mined: f64,
+    pub burned: f64,
+    pub smelted: f64,
+    pub repaired: f64,
+    pub limit: String,
+}
+
+#[derive(Deserialize, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct Accounts {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forge: Option<Forge>,
     pub alms: f64,
     pub specialty: String,
     pub cash: f64,
