@@ -148,6 +148,7 @@ mod ledger;
 mod oracle;
 mod religion;
 mod rules;
+mod society;
 mod strategy;
 mod succession;
 mod temples;

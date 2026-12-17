@@ -38,7 +38,7 @@ A buyer seeks the cheapest eligible seller first. A grain shortage can force a p
 
 ## Limits and tests
 
-These rules model a town as a pooled economy. They omit household inequality, wages, banks and separate public treasuries. Wood supply renews at a fixed productivity. Shrine gifts can cross rival territory without transport costs. Processing order can affect whom a town reaches first. The opening stocks, bargaining weights and deadlines are design choices.
+Markets pool town silver. Class accounts omit inequality within groups, banks and separate public treasuries. Wood supply renews at a fixed productivity. Shrine gifts can cross rival territory without transport costs. Processing order can affect whom a town reaches first. The opening stocks, bargaining weights and deadlines are design choices.
 
 Run `node --test tests/economy.test.js` for controlled shortages, succession of debt after conquest, cross-border alms, workshop inputs, account reconciliation and deterministic replay. See [the matched trials](market-trials.json) for the comparison across worlds.
 
@@ -63,3 +63,40 @@ The script reports minimum, median and maximum milliseconds per annual engine ti
 | Timber and ore to farm tools | Shortages affect the next harvest through the existing tool bonus. | Implement first. |
 | Grain to flour to bread | Milling and baking could change the edible share of a harvest. | Defer until grain stocks distinguish seed from edible rations. Counting both grain and bread risks feeding people twice. |
 | Wool to cloth to luxury goods | Exports could finance grain imports if wealthy households buy cloth. | Revisit with household demand and class income in #14. |
+
+## Who benefits from trade?
+
+New archives use `rules.classes = 1` and property voting. Existing saves keep their recorded rules. After the first year with temples, inspect `town.society.groups` in the world response. Each town keeps five accounts in this order: peasants, artisans, merchants, nobility and clergy.
+
+The temple reserves part of town cash. The clergy's personal wealth excludes that reserve. Each year the groups divide the remaining cash in proportion to their previous wealth. This spreads net trade, debt payments, gifts and changes in the reserve across all owners. Each group spends a fifth of its opening balance, rounded to whole silver. Population, occupation, forging and trade determine how much of that spending each group earns.
+
+For each group, closing wealth equals opening silver minus spending plus income minus taxes plus benefits. The town distributes all taxes in the same year. The sum of closing wealth and temple reserves equals town cash.
+
+### How a coalition takes power
+
+Towns choose a coalition in their first year and every fifth world year. Under property voting, wealth determines 90% of the base vote. Under popular voting, population determines 80%. Grievances mobilize extra votes. Foreign suppliers add up to 45 votes to local merchants according to invoice value and the sellers' previous merchant wealth per resident.
+
+| Coalition | Members | Use of tax revenue |
+|---|---|---|
+| Commons | Peasants and artisans | Grain relief |
+| Guilds | Artisans and merchants | Workshop contracts |
+| Estates | Nobility and clergy | Court stipends |
+
+The estates start with ten extra votes. Each coalition sets tax rates unless the trial fixes them. Its policy transfers silver between groups. It creates no grain or tools.
+
+A change of coalition adds one point of court legitimacy. When population-weighted grievances reach 45 from below, a crisis costs two points instead. Follow `society.last` to the reform event for the previous coalition, votes, tax schedule, payments and legitimacy change. A shortage or the previous decision supplies the event's cause when available.
+
+### Compare tax and voting rules
+
+Run `node class-trials.js` against the tracked Wasm. Each row covers the same six seeds for 40 years, or 5,760 town-years. Flat taxes take 20% of income. The progressive schedule takes 5%, 15%, 25%, 40% and 20% in group order.
+
+| Tax | Vote | Mean town wealth Gini | Moves per 1,000 resident-years | Coalition changes | Town-years in crisis |
+|---|---|---:|---:|---:|---:|
+| Flat | Popular | 0.2527 | 1.353 | 0 | 1 |
+| Flat | Property | 0.2751 | 1.296 | 186 | 5 |
+| Progressive | Popular | 0.2103 | 1.442 | 0 | 1 |
+| Progressive | Property | 0.2300 | 1.392 | 194 | 4 |
+
+The Gini assigns each resident their group's mean wealth and weights each town-year equally. A town without private silver scores zero. Moves count entry into crafts when peasants can afford apprenticeships and workshops have demand, plus returns to farming during shortages. Turnover counts changes of governing coalition. Crisis years count unrest at or above 45. Crises were rare in these runs, so a difference of one crisis year says little about long-term stability.
+
+Run `node --test tests/classes.test.js` for the matched election in year five of seed 714. Giving the seller's combined noble and merchant fortune to merchants changes the buyer's policy from grain relief to workshop contracts. Both runs ship the same goods at the same prices.

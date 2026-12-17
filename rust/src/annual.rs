@@ -354,6 +354,9 @@ pub fn step(w: &mut World, decisions: &V) {
     if w.extra["cultures"].is_number() {
         culture::year(w, &migrations);
     }
+    if w.rules["classes"] == 1 && w.extra["oracle"].yes() {
+        society::settle(w);
+    }
     let events = &mut w.events;
     if events.len() > 120 {
         events.drain(..events.len() - 120);
