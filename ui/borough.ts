@@ -1,4 +1,5 @@
 import type { Realm, Town } from './engine.js'
+import { customs, secondTradition } from './culture.js'
 import { random, noise } from './kernel.js'
 
 // One tile is 40×20 pixels. These streets illustrate a town's census.
@@ -109,14 +110,58 @@ export function district(t: Town, realm: Realm, seed: number) {
   const red = ['#ffc667', '#cb5633', '#803337'],
     slate = ['#b9d8ed', '#6182ab', '#31446c'],
     hay = ['#ffe47b', '#dc982d', '#975325']
+  const custom = t.culture?.custom
+  const other = custom && secondTradition(t)
   function house(i: number, j: number, r = 8, top = red) {
+    const style = other && r === 6 ? other : custom
+    const timber = style && t.market.specialty === 'Timber'
     const h = 6 + int(6)
     shadow(i + 3, j, r + 2)
-    box(i, j, r, h, '#f5db9e', '#b38a63')
+    box(i, j, r, h, timber ? '#d09e5e' : '#f5db9e', timber ? '#875234' : '#b38a63')
+    if (timber) {
+      for (const k of [-1, 1]) rect(i + k * (r - 1), j - h, 2, h, '#583a2f')
+    }
     rect(i, j - h + 2, 1, h + r / 2 - 2, '#67422c')
     rect(i - r + 2, j - 4, 3, 6, '#583a2f')
     rect(i + r - 4, j - 4, 2, 3, dark)
     rect(i - 3, j - 3, 2, 2, blue)
+    if (style) {
+      const palette = customs[style].colors
+      const [sun, mid, shade] = palette
+      const base = j - h
+      if (t.tech >= 3) {
+        rect(i + r - 5, j - 5, 4, 1, light)
+        rect(i + r - 4, j - 4, 1, 2, '#ffc14d')
+      }
+      switch (style) {
+        case 'invasion':
+          box(i, base + 2, r + 1, 4, mid, shade)
+          for (let k = -r; k <= r; k += 4) {
+            const y = base - 5 + (r - Math.abs(k)) / 2
+            rect(i + k - 1, y, 3, 4, dark)
+            rect(i + k - 1, y, 2, 3, sun)
+          }
+          return
+        case 'revolt':
+          for (let tier = 0; tier < 3; tier++) box(i, base - tier * 3, r + 1 - tier * 2, 3, mid, shade)
+          return
+        case 'abandonment':
+          roof(i, base, r + 1, 2 * r, palette)
+          rect(i - 1, base - 2 * r - 2, 3, 3, '#ffdb65')
+          return
+        case 'trade':
+          roof(i, base, r + 3, r - 1, palette)
+          for (let k = -r - 2; k <= r + 2; k++)
+            rect(i + k, base + (r + 2 - Math.abs(k)) / 2, 1, 3, Math.abs(k) % 4 < 2 ? light : mid)
+          return
+        case 'isolation':
+          roof(i, base, r + 3, r - 1, palette)
+          roof(i, base - 4, r - 1, r, palette)
+          return
+        case 'scarcity':
+          top = palette
+      }
+    }
     roof(i, j - h, r + 2, r + 1, top)
     if (int(3)) {
       rect(i + 3, j - h - r, 3, 5, dark)
@@ -157,6 +202,15 @@ export function district(t: Town, realm: Realm, seed: number) {
     rect(-2, 10, 5, 7, dark)
     rect(-1, 9, 3, 2, dark)
     rect(-1, 12, 3, 5, '#774231')
+    if (custom) {
+      const style = customs[custom]
+      rect(-5, -16, 11, 11, dark)
+      rect(-4, -15, 9, 9, style.colors[2])
+      style.glyph.forEach((row, v) => {
+        for (let u = 0; u < row.length; u++)
+          if (row[u] === '#') rect(u - 3, v - 14, 1, 1, style.colors[0])
+      })
+    }
   }
   function mill() {
     box(0, 0, 8, 19, '#fcf2d9', '#bbad99')

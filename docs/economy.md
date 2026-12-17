@@ -44,17 +44,17 @@ Run `node --test tests/economy.test.js` for controlled shortages, succession of 
 
 ## Compare production chains
 
-Run `node production-trials.js` with the checked-in Wasm. The trial pairs the original recipe with the forge across six seeds for 40 years each. It checks each town's materials against recipes, wear, repairs and shipments. It also checks total silver and net ore exports from mining towns.
+Run `node production-trials.js` with the checked-in Wasm. With town cultures active, the trial pairs the original recipe with the forge across six seeds for 40 years each. It checks each town's materials against recipes, wear, repairs and shipments. It also checks total silver and net ore exports from mining towns.
 
 The drought sets three years of stress in every town at year 11. The closure suspends all market trade, including grain and shrine transfers, for years 11 through 15. Harvest totals cover those five years in all scenarios. Recovery counts towns at or above their year 10 population in year 25, out of 144. It includes towns that never declined.
 
 | Scenario | Original harvest | Forge harvest | Original recovery | Forge recovery |
 |---|---:|---:|---:|---:|
-| No intervention | 3,012,031 | 2,969,143 | 133 | 130 |
-| Drought | 2,118,818 | 2,082,923 | 115 | 117 |
-| Trade closure | 3,006,850 | 2,968,164 | 130 | 128 |
+| No intervention | 3,012,020 | 2,969,148 | 133 | 129 |
+| Drought | 2,114,771 | 2,079,896 | 117 | 114 |
+| Trade closure | 3,006,848 | 2,968,156 | 129 | 127 |
 
-Mining towns exported more ore than they imported in all 18 forge runs. In seed 102 during the closure trial, they mined slightly less per resident than other towns over the full run. Production can slow when storage fills. The closure affects the entire market, so the comparison cannot isolate the effect of blocking iron alone.
+Mining towns exported more ore than they imported in all 18 forge runs. Production can slow when storage fills. The closure affects the entire market, so the comparison cannot isolate the effect of blocking iron alone.
 
 The script reports minimum, median and maximum milliseconds per annual engine tick across the six seeds. It includes state serialization and excludes database writes, model calls and the inventory audit. The local timings cannot establish hosted cost.
 

@@ -29,6 +29,7 @@ test('New hosted worlds start at zero with current rules and resume their own cl
   assert.equal(initial.oracle.since, 0)
   assert.equal(initial.diplomacy, 0)
   assert.equal(initial.pantheon, 0)
+  assert.equal(initial.cultures, 0)
   assert.ok(initial.gods.every((g) => g.ambition.since === 0))
   assert.deepEqual(JSON.parse(JSON.parse(freshGenesis().snapshots)[0].state), initial)
   assert.deepEqual(initial.events, [])

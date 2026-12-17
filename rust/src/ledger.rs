@@ -219,7 +219,9 @@ fn observe(w: &World) -> Observation<'_> {
 
 fn recorded_year(w: &mut World, decisions: &V, q: &V) {
     annual::step(w, decisions);
-    if q["pantheon"] == w.year {
+    if q["cultures"] == w.year {
+        annual::enable_cultures(w)
+    } else if q["pantheon"] == w.year {
         annual::enable_pantheon(w)
     } else if q["diplomacy"] == w.year {
         annual::enable_diplomacy(w)

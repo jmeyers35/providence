@@ -1,4 +1,5 @@
 import type { Terrain, Town, World } from './engine.js'
+import { customs, secondTradition } from './culture.js'
 import { heights, moisture, noise, random } from './kernel.js'
 
 type Point = [number, number]
@@ -296,6 +297,8 @@ function borders(land: Uint8Array, colors: string[], towns: Town[]) {
 
 function village(town: Town, color: string) {
   const rng = random(town.id * 550091)
+  const custom = town.culture?.custom
+  const other = custom && secondTradition(town)
   const ink = '#302634'
   // Use a fixed scale across years, bounded for legibility and spacing.
   const width = clamp(8 + town.pop / 150, 17, 52)
@@ -311,6 +314,8 @@ function village(town: Town, color: string) {
     c.fillRect(x, y, w, h)
   }
   const house = (x: number, y: number, width: number, height: number, roof: number) => {
+    const style = other && x < 0 ? other : custom
+    const tiles = style ? customs[style].colors[1] : color
     const w = width * 2 + 1
     rect(x - width - 1, y - height - 1, w + 2, height + 2, ink)
     rect(x - width, y - height, w, height, '#fce3ae')
@@ -323,7 +328,7 @@ function village(town: Town, color: string) {
     for (let i = 0; i <= roof; i++) {
       const r = Math.round((1 - i / roof) * (width + 1))
       rect(x - r - 1, y - height - i - 1, r * 2 + 3, 2, ink)
-      rect(x - r, y - height - i, r * 2 + 1, 1, color)
+      rect(x - r, y - height - i, r * 2 + 1, 1, tiles)
       rect(x - r, y - height - i, 1, 1, '#ffe5ac')
       rect(x + 1, y - height - i, r, 1, '#2b182e66')
     }

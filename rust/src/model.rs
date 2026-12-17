@@ -43,6 +43,8 @@ pub struct Town {
     pub occupation: V,
     pub omen: V,
     pub disaster: V,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub culture: Option<crate::culture::Culture>,
     #[serde(flatten)]
     pub records: Records,
 }

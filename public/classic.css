@@ -235,6 +235,17 @@ select {
 .city canvas {
   width: 44px;
 }
+#dialect:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  color: #233777;
+}
+#dialect svg {
+  width: 22px;
+  height: 22px;
+}
 .city strong {
   font-size: 21px;
   line-height: 1.22;
@@ -319,7 +330,7 @@ dialog form button {
   width: 85px;
   height: 29px;
 }
-@media (max-height: 720px) {
+@media (max-height: 750px) {
   #report {
     top: auto;
     bottom: 10px;

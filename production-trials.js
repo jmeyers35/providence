@@ -1,7 +1,7 @@
 import './load-kernel.js'
 import assert from 'node:assert/strict'
 import { tick } from './public/kernel.js'
-import { create, enablePantheon } from './public/engine.js'
+import { create, enableCultures } from './public/engine.js'
 
 const inputs = ['ore', 'charcoal', 'iron']
 const sum = (towns, f) => towns.reduce((n, t) => n + f(t), 0)
@@ -38,7 +38,7 @@ function audit(w, before) {
 }
 
 function run(seed, production, shock) {
-  let w = enablePantheon(create(seed, production ? { production } : {}))
+  let w = enableCultures(create(seed, production ? { production } : {}))
   let state = JSON.stringify(w)
   let elapsed = 0,
     shipments = 0,

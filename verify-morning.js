@@ -2,7 +2,7 @@ import './load-kernel.js'
 import { Archive } from './archive.js'
 import { database } from './database.js'
 import { localDecide } from './local-model.js'
-import { create, step, enablePantheon } from './public/engine.js'
+import { create, step, enableCultures } from './public/engine.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const tape = JSON.parse(readFileSync('docs/inkling.json'))
@@ -16,7 +16,7 @@ const final = await read('world')
 assert.equal(final.year, initial.year + 96)
 const baseline = create(initial.seed, initial.rules)
 while (baseline.year < initial.year) step(baseline)
-enablePantheon(baseline)
+enableCultures(baseline)
 while (baseline.year < final.year) step(baseline)
 assert.deepEqual(final, baseline)
 const events = await read('events?since=' + initial.year)

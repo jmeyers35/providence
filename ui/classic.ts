@@ -2,6 +2,7 @@ import type { World } from './engine.js'
 import type { LedgerRow } from './accounts.js'
 import './browser.js'
 import { menu } from './desktop.js'
+import { emblem, localName } from './culture.js'
 import { district, animate } from './borough.js'
 import { heights } from './kernel.js'
 import { generate } from './engine.js'
@@ -220,6 +221,8 @@ $('#more').onclick = () => {
 function render() {
   const t = w.towns[id],
     realm = w.realms[t.realm]
+  const key = t.culture?.custom
+  $('#dialect').innerHTML = key ? emblem(key) + localName(t, key) : ''
   $('#place').textContent = t.name
   $('#realm').textContent = realm.name + ' · ' + t.market.specialty
   townSelector.value = String(id)

@@ -1,6 +1,6 @@
 import './load-kernel.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { enablePantheon } from './public/engine.js'
+import { enableCultures } from './public/engine.js'
 import { Archive, freshGenesis } from './archive.js'
 import { database } from './database.js'
 import { DatabaseSync } from 'node:sqlite'
@@ -21,7 +21,7 @@ if (process.env.PROV_OPENING) {
   seed = { history: JSON.stringify(history), snapshots: JSON.stringify(snapshots) }
   const check = database(':memory:')
   const archive = new Archive({ ...check, genesis: seed }, 300000, null, 0)
-  assert.deepEqual(JSON.parse(archive.replay(head.year)), enablePantheon(JSON.parse(head.state)))
+  assert.deepEqual(JSON.parse(archive.replay(head.year)), enableCultures(JSON.parse(head.state)))
   for (const row of history)
     assert.deepEqual(
       JSON.parse(archive.replay(row.year)).events.filter((e) => e.year === row.year),
