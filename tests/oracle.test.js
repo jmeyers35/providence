@@ -63,7 +63,7 @@ test('Oracle selects bounded traits and birthplace. Foreign powers, injection an
 test('A market-era world restarts across two Oracle births without rewriting a year or charging replay', async (t) => {
   const db = database(':memory:')
   t.after(() => db.close())
-  const first = new Archive(db, 1000, null, 0)
+  const first = new Archive({ ...db, rules: {} }, 1000, null, 0)
   const prior = create(714)
   while (prior.year < 128) step(prior)
   upgrade(prior)

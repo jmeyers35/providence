@@ -24,13 +24,14 @@ export interface LedgerRow {
     creditor?: number | null
     due?: number | null
     specialty?: string
+    forge?: Town['market']['forge']
   })[]
   all: Balances
   realms: Pick<Realm, 'id' | 'name' | 'color'>[]
   shipments: {
     from: number
     to: number
-    good: 'timber' | 'grain' | 'tools'
+    good: 'timber' | 'grain' | 'tools' | 'ore' | 'charcoal' | 'iron'
     units: number
     value: number
     credit: number

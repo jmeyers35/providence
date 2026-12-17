@@ -59,6 +59,8 @@ struct Market<'a> {
     creditor: Option<usize>,
     due: Option<f64>,
     specialty: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    forge: Option<&'a model::Forge>,
 }
 
 #[derive(Serialize)]
@@ -132,6 +134,7 @@ fn observe(w: &World) -> Observation<'_> {
             creditor: m.creditor,
             due: m.due,
             specialty: &m.specialty,
+            forge: m.forge.as_ref(),
         });
         if let Some(b) = &market {
             balances.cash += b.cash;

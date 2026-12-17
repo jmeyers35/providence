@@ -18,9 +18,13 @@ A town keeps stocks of grain, timber, tool bundles and silver. Each town starts 
 
 ## The trading year
 
-**Workshops and fields.** Two endowments generated from the seed and town identifier determine woodland productivity and craft skill. A town with productive groves specializes in timber. Skilled towns with less woodland specialize in tools. Others favor grain. A specialty describes an advantage. All towns can work in all three industries.
+**Workshops and fields.** New archives start with `rules.production = 1`. Select a town in the Market Ledger to see its workshop. **Made** counts new output before local use. **Stock** shows what remains after trade. The bottleneck describes production before caravans arrive. A town can run out of ore in spring and finish the year with imported ore.
 
-When timber grows dear relative to grain, more people cut wood. When tools command a premium over timber and grain, workshops take on extra hands. War damage and plague reduce output. Each tool bundle consumes two logs. Households burn wood, 16% of stored timber spoils each year and 24% of older tools wear out. Working in the woods and workshops takes people away from the fields. Tools improve harvests up to one bundle per ten residents. Imported inputs can affect the following harvest.
+Two logs yield one unit of charcoal. A furnace uses one charcoal and one ore to make one iron. A smith turns one iron into one bundle of farm tools. If iron runs short, each spare log can repair one worn bundle, up to half the year's worn tools. The Ledger lists repairs separately. Older saves keep the original recipe of two logs per bundle.
+
+Woodland productivity and craft skill come from the world seed. Sparse woodland favors mining. Dense woodland favors logging and charcoal. Skilled towns can smelt and forge more. Workshops respond to last year's prices and stop adding to an input stock once it reaches about 8.5 units per 100 residents. Ore, charcoal and iron can travel on the same routes as timber and tools. Rivals can block those imports.
+
+War damage and plague reduce available labor. Households burn wood, 16% of stored timber spoils each year and 24% of older tools wear out. Work in mines, woods and workshops takes people away from the fields. Tools improve harvests up to one bundle per ten residents. Imports can affect the following harvest.
 
 **Shrines.** A debt-free town can give 8% of coin above 0.38 silver per person. Hospitality raises that rate to 12%. The shrine seeks the greatest need among towns where somebody follows the donor town's majority faith. It weighs the shortfall in net cash by that congregation's share of the population. The shrine sends no more than the resulting amount rounded up. Gifts cross political borders. They move existing coin before debts come due.
 
@@ -37,3 +41,25 @@ A buyer seeks the cheapest eligible seller first. A grain shortage can force a p
 These rules model a town as a pooled economy. They omit household inequality, wages, banks and separate public treasuries. Wood supply renews at a fixed productivity. Shrine gifts can cross rival territory without transport costs. Processing order can affect whom a town reaches first. The opening stocks, bargaining weights and deadlines are design choices.
 
 Run `node --test tests/economy.test.js` for controlled shortages, succession of debt after conquest, cross-border alms, workshop inputs, account reconciliation and deterministic replay. See [the matched trials](market-trials.json) for the comparison across worlds.
+
+## Compare production chains
+
+Run `node production-trials.js` with the checked-in Wasm. With town cultures active, the trial pairs the original recipe with the forge across six seeds for 40 years each. It checks each town's materials against recipes, wear, repairs and shipments. It also checks total silver and net ore exports from mining towns.
+
+The drought sets three years of stress in every town at year 11. The closure suspends all market trade, including grain and shrine transfers, for years 11 through 15. Harvest totals cover those five years in all scenarios. Recovery counts towns at or above their year 10 population in year 25, out of 144. It includes towns that never declined.
+
+| Scenario | Original harvest | Forge harvest | Original recovery | Forge recovery |
+|---|---:|---:|---:|---:|
+| No intervention | 3,012,020 | 2,969,148 | 133 | 129 |
+| Drought | 2,114,771 | 2,079,896 | 117 | 114 |
+| Trade closure | 3,006,848 | 2,968,156 | 129 | 127 |
+
+Mining towns exported more ore than they imported in all 18 forge runs. Production can slow when storage fills. The closure affects the entire market, so the comparison cannot isolate the effect of blocking iron alone.
+
+The script reports minimum, median and maximum milliseconds per annual engine tick across the six seeds. It includes state serialization and excludes database writes, model calls and the inventory audit. The local timings cannot establish hosted cost.
+
+| Candidate | What changes for food security | Decision |
+|---|---|---|
+| Timber and ore to farm tools | Shortages affect the next harvest through the existing tool bonus. | Implement first. |
+| Grain to flour to bread | Milling and baking could change the edible share of a harvest. | Defer until grain stocks distinguish seed from edible rations. Counting both grain and bread risks feeding people twice. |
+| Wool to cloth to luxury goods | Exports could finance grain imports if wealthy households buy cloth. | Revisit with household demand and class income in #14. |

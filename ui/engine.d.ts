@@ -88,6 +88,19 @@ export interface Town {
   identity?: number
   beliefs?: Record<string, number>
   market?: {
+    forge?: {
+      ore: number
+      charcoal: number
+      iron: number
+      orePrice: number
+      charcoalPrice: number
+      ironPrice: number
+      mined: number
+      burned: number
+      smelted: number
+      limit: string
+      repaired: number
+    }
     price: number
     cash: number
     debt: number

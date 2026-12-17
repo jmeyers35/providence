@@ -10,7 +10,7 @@ import { readLedger } from '../public/accounts.js'
 test('An old court joins the market without rewriting its history and the ledger matches every year', async (t) => {
   const db = database(':memory:')
   t.after(() => db.close())
-  const previous = new Archive(db, 1000, null, 0)
+  const previous = new Archive({ ...db, rules: {} }, 1000, null, 0)
   const w = create(714)
   while (w.year < 128) step(w)
   upgrade(w)
