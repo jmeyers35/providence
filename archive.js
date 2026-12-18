@@ -6,7 +6,7 @@ import { create, batch, cleanDecision, enableCultures } from './public/engine.js
 import { memoryBytes, proposal, tick, replayState } from './public/kernel.js'
 
 const seed = 714
-const currentRules = { production: 1, classes: 1, representation: 'property' }
+const currentRules = { banks: 1, production: 1, classes: 1, representation: 'property' }
 
 // A new public timeline starts with all current systems active and no simulated years.
 export function freshGenesis() {

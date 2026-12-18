@@ -137,6 +137,7 @@ fn first(values: &[&V]) -> V {
 }
 mod ambitions;
 mod annual;
+mod banks;
 mod bridge;
 mod courts;
 mod culture;

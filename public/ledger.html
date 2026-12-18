@@ -33,15 +33,27 @@
             </div>
             <div id="when"></div>
           </div>
+          <div id="series">
+            <b id="primary"></b>
+            <label for="compare">Compare</label>
+            <select id="compare"></select>
+            <b id="secondary"></b>
+          </div>
           <div id="plot" role="slider" tabindex="0" aria-label="Chart year" aria-describedby="how"></div>
           <div id="how">
-            <span>Point or use arrow keys to inspect a year. Click to pin it.</span
-            ><button id="reset">Latest year</button>
+            <span>Click or use arrow keys to pin a year.</span><button id="reset">Latest year</button>
+          </div>
+          <div id="shocks">
+            <button id="previous" aria-label="Previous shock">◀ Prev</button>
+            <span>Shocks</span>
+            <button id="next" aria-label="Next shock">Next ▶</button>
+            <a href="#accounts" id="records">Register ↓</a>
           </div>
           <div id="minis"></div>
           <div id="legend"></div>
+          <div id="dates"></div>
         </div>
-        <section class="side">
+        <section class="side" id="accounts" tabindex="-1">
           <div class="sub">
             <h2>Trade register</h2>
             <span class="cap" id="stamp"></span>

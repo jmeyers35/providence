@@ -66,8 +66,29 @@ pub struct Forge {
 }
 
 #[derive(Deserialize, Serialize, Default)]
+pub struct Bank {
+    pub reserves: f64,
+    pub loans: f64,
+    pub deposits: f64,
+    pub equity: f64,
+    pub loss: f64,
+    pub issued: f64,
+    pub rate: f64,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct Share {
+    pub bank: usize,
+    pub amount: f64,
+}
+
+#[derive(Deserialize, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Accounts {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bank: Option<Bank>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub funding: Vec<Share>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forge: Option<Forge>,
     pub alms: f64,

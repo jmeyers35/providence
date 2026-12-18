@@ -16,7 +16,7 @@ A god’s portrait tracks [sanctuary vows](docs/ambitions.md) and what the god g
 
 In the Pantheon, choose a god and open **Private letters**. A request for rain can bring two gods together against a stronger rival. Open a promise to trace [the bargain and its consequences](docs/voices.md#promises-of-rain).
 
-Open [the market ledger](http://127.0.0.1:8791/ledger.html) to chart the economy, follow grain loans and compare winters. [See how to read the charts](docs/ledger.md) and [the five experimental scenarios](docs/markets-measured.md).
+Open the [Market Ledger](http://127.0.0.1:8791/ledger.html) to compare towns, realms and the world. Pin a year to trace a change in [output, wages or inequality](docs/indicators.md) to the [trade register and chronicle](docs/ledger.md). New worlds use [banks and public grain bonds](docs/banks.md). See the [currency trials](docs/bank-trials.md) and [five market experiments](docs/markets-measured.md).
 
 ## Lorebook
 

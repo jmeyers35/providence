@@ -44,10 +44,22 @@ struct TownRow<'a> {
     pop: f64,
     food: f64,
     reserve: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    temple: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    households: Option<Households>,
     #[serde(flatten)]
     market: Option<Market<'a>>,
     #[serde(flatten)]
     trade: Option<Trade>,
+}
+
+#[derive(Serialize)]
+struct Households {
+    groups: Vec<(f64, f64)>,
+    workers: f64,
+    earnings: f64,
+    unrest: f64,
 }
 
 #[derive(Serialize)]
@@ -61,6 +73,10 @@ struct Market<'a> {
     specialty: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     forge: Option<&'a model::Forge>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bank: Option<&'a model::Bank>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    funding: Option<&'a [model::Share]>,
 }
 
 #[derive(Serialize)]
@@ -135,6 +151,8 @@ fn observe(w: &World) -> Observation<'_> {
             due: m.due,
             specialty: &m.specialty,
             forge: m.forge.as_ref(),
+            bank: m.bank.as_ref(),
+            funding: (!m.funding.is_empty()).then_some(&m.funding),
         });
         if let Some(b) = &market {
             balances.cash += b.cash;
@@ -169,6 +187,20 @@ fn observe(w: &World) -> Observation<'_> {
             totals.wood_price += d.wood_price;
             totals.tool_price += d.tool_price;
         }
+        let society = &t.records.fields["society"];
+        let households = society["groups"].as_object().map(|groups| {
+            let peasants = &groups["peasants"];
+            let artisans = &groups["artisans"];
+            Households {
+                groups: groups
+                    .values()
+                    .map(|g| (g["pop"].n(), g["wealth"].n()))
+                    .collect(),
+                workers: peasants["pop"].n() + artisans["pop"].n(),
+                earnings: peasants["income"].n() + artisans["income"].n(),
+                unrest: society["unrest"].n(),
+            }
+        });
         towns.push(TownRow {
             id: t.id,
             name: &t.name,
@@ -176,6 +208,8 @@ fn observe(w: &World) -> Observation<'_> {
             pop: t.pop,
             food: t.food,
             reserve: t.food * 12. / t.pop,
+            temple: t.records.fields["temple"]["treasury"].as_f64(),
+            households,
             market,
             trade,
         });

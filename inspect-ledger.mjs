@@ -43,6 +43,36 @@ try {
   await page.selectOption('#metric', 'toolPrice')
   await click('[data-years="160"]')
   await shot('workshops')
+  await page.selectOption('#metric', 'realGdp')
+  await page.selectOption('#compare', '-2')
+  await page.locator('#plot').press('End')
+  await page.locator('#previous').press('Enter')
+  const pinned = await page.locator('#plot').getAttribute('aria-valuenow')
+  assert.match(await page.locator('#plot').getAttribute('aria-valuetext'), /Real GDP, Whole world.*realm/)
+  assert.match(await page.locator('#news .note').first().innerText(), new RegExp(pinned))
+  await shot('observatory')
+  await click('#records')
+  assert.equal(await page.locator('#stamp').textContent(), 'Year ' + pinned)
+  const [entry] = await Promise.all([page.waitForEvent('popup'), click('#news .note')])
+  await entry.waitForSelector('#panel [data-do^="watch:"]')
+  assert.equal(new URL(entry.url()).searchParams.get('year'), pinned)
+  await entry.close()
+  assert.equal(new URL(page.url()).searchParams.get('until'), latest.match(/\d+/)[0])
+  await page.reload()
+  await page.waitForSelector('#plot[aria-valuenow]')
+  assert.equal(await page.locator('#plot').getAttribute('aria-valuenow'), pinned)
+  assert.equal(await page.locator('#compare').inputValue(), '-2')
+  assert.equal(await page.locator('#metric').inputValue(), 'realGdp')
+  await page.selectOption('#place', '7')
+  for (const measure of ['gdp', 'netTrade', 'gini', 'temple', 'wage', 'realWage']) {
+    await page.selectOption('#metric', measure)
+    assert.equal(await page.locator('#stamp').textContent(), 'Year ' + pinned)
+    assert.doesNotMatch(await page.locator('#plot').innerHTML(), /NaN|Infinity/)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await shot('mobile-observatory')
+  await page.setViewportSize({ width: 1440, height: 930 })
   await page.locator('#heat').scrollIntoViewIfNeeded()
   await shot('winters')
   await click('#heat button:nth-child(3) .bands')
@@ -56,7 +86,50 @@ try {
   await shot('mobile-ledger')
   await page.setViewportSize({ width: 320, height: 690 })
   await shot('narrow-ledger')
-  await page.goto(base + '/ledger.html?until=80')
+  const opening = Number((await page.innerText('#archive')).match(/\d+/)[0])
+  const end = Number(latest.match(/\d+/)[0])
+  if (end > opening) {
+    await page.goto(base + '/ledger.html?metric=realGdp&year=' + opening + '&until=' + (opening + 1))
+    await ready()
+    assert.match(await page.locator('#plot').getAttribute('aria-valuetext'), /no data/)
+    assert.ok(await page.locator('#plot .trace').evaluate((path) => path.getTotalLength() > 0))
+    await page.locator('#plot').press('ArrowRight')
+    assert.doesNotMatch(await page.locator('#plot').getAttribute('aria-valuetext'), /no data/)
+  }
+  const events = await (
+    await page.request.get(base + '/api/events?since=' + Math.max(0, end - 160) + '&until=' + end)
+  ).json()
+  const loss = events.find((e) => e.kind === 'bankLoss')
+  if (loss) {
+    await page.goto(
+      base +
+        '/ledger.html?metric=loss&compare=-1&town=' +
+        loss.site +
+        '&year=' +
+        loss.year +
+        '&until=' +
+        end,
+    )
+    await ready()
+    const world = await (await page.request.get(base + '/api/world?year=' + loss.year)).json()
+    const bank = world.towns[loss.site].market.bank
+    assert.equal(
+      await page.locator('#reading').evaluate((el) => el.firstChild.textContent.trim()),
+      bank.loss.toLocaleString('en-US'),
+    )
+    await click('#register summary')
+    assert.match(await page.innerText('#register'), /Losses this year/)
+    const bond = page.locator(`#news .bond[href$="event=${loss.cause}"]`).first()
+    const [origin] = await Promise.all([page.waitForEvent('popup'), bond.click()])
+    await origin.waitForSelector(`[data-do="watch:${loss.cause}"]`)
+    await origin.close()
+    assert.equal(await page.locator('#compare').inputValue(), '-1')
+    await page.setViewportSize({ width: 1440, height: 930 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await shot('bank-loss')
+    assert.match(await page.innerText('#register'), /Losses this year/)
+  }
+  await page.goto(base + '/ledger.html?until=' + Math.min(80, opening))
   await ready()
   await click('[data-measure="price"]')
   assert.match(await page.locator('#plot').innerText(), /No observations/)

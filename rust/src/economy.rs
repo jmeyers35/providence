@@ -3,6 +3,8 @@ use std::cmp::Ordering;
 const GOODS: [&str; 6] = ["grain", "timber", "tools", "ore", "charcoal", "iron"];
 #[derive(Default)]
 pub struct Market {
+    rate: f64,
+    solvent: bool,
     pop: f64,
     stock: [f64; GOODS.len()],
     price: [f64; GOODS.len()],
@@ -118,7 +120,8 @@ fn match_orders(towns: &mut [Market], industrial: bool) -> Vec<Shipment> {
                 if ask > bid && k != 0 {
                     break;
                 }
-                let unit = cents(0.65 * ask + 0.35 * bid);
+                let spread = (b.rate / s.rate - 1.).clamp(0., 0.5);
+                let unit = cents((0.65 * ask + 0.35 * bid) * (1. + spread));
                 let cash = if k == 0 {
                     b.cash
                 } else {
@@ -126,6 +129,7 @@ fn match_orders(towns: &mut [Market], industrial: bool) -> Vec<Shipment> {
                 };
                 let allowance = if k == 0
                     && b.can_borrow
+                    && s.solvent
                     && b.stock[0] < b.pop * 0.88
                     && s.cash > 0.2 * s.pop
                 {
@@ -207,6 +211,9 @@ pub fn init_markets(w: &mut World) {
             wood_price: 1.3,
             ..Default::default()
         });
+        if w.rules["banks"] == 1 {
+            banks::open(t.market_mut(), w.rules["currency"] == "local");
+        }
     }
     w.extra["economy"] = json!({"since":w.year,"silver":silver,"shipments":[],"gifts":[]})
 }
@@ -337,6 +344,12 @@ fn settle(w: &mut World, i: usize) {
     transfer(&mut w.towns, i, j, payment);
     let loss = debt - payment;
     w.towns[i].market_mut().debt = loss;
+    let banked = w.rules["banks"] == 1;
+    let supplier_loss = if banked {
+        banks::service(w, i, j, payment, due)
+    } else {
+        loss
+    };
     if loss > 0. && !due {
         return;
     }
@@ -351,19 +364,21 @@ fn settle(w: &mut World, i: usize) {
         let penalty = support.min((6. * (loss / (t.pop * 0.08)).min(1.)).ceil());
         let embargo = w.year + 9;
         let title = format!("{name} defaults on its grain debt");
-        let text = format!("{from} wrote off {loss} silver. {ruler} lost {penalty} legitimacy. Merchants will demand cash until year {embargo}.");
+        let mut text = format!("{from} wrote off {supplier_loss} silver. {ruler} lost {penalty} legitimacy. Merchants will demand cash until year {embargo}.");
+        let mut details = json!({"kind":"default","other":j});
+        if banked {
+            details["supplierLoss"] = json!(supplier_loss);
+            if supplier_loss < loss {
+                text.push_str(&format!(
+                    " Banks lost another {} silver.",
+                    loss - supplier_loss
+                ));
+            }
+        }
         w.realms[a]["legitimacy"] = json!(support - penalty);
         w.towns[i].market_mut().embargo = embargo;
         world::tie(w, a, b, -2.);
-        record(
-            w,
-            i,
-            "market",
-            title,
-            text,
-            note,
-            json!({"kind":"default","other":j}),
-        );
+        record(w, i, "market", title, text, note, details);
     } else {
         let alms = m.alms;
         let shrines = if alms > 0. {
@@ -408,16 +423,44 @@ fn ship(w: &mut World, shipment: Shipment, consequences: bool) {
         .list()
         .push(json!({"from":j,"to":i,"good":good,"units":units,"value":value,"credit":loan}));
     if loan > 0. {
+        let banked = w.rules["banks"] == 1;
+        if banked {
+            banks::fund(w, i, j, loan);
+        }
         let term = &w.rules["term"];
         let due = (w.year as f64) + term.as_f64().unwrap_or(6.);
         let t = &w.towns[i];
         let (from, to) = (w.towns[j].name.as_str(), t.name.as_str());
+        let mut details = json!({"kind":"loan","other":j});
+        let mut text = format!(
+            "{from} sent {units} rations. {to} must pay the remaining {loan} silver by year {due}."
+        );
+        if banked {
+            details["funding"] = json!(t.market().funding);
+            text.push_str(&format!(
+                " The court of {} guarantees the bond.",
+                w.realms[t.realm]["name"].s()
+            ));
+            for share in &t.market().funding {
+                text.push_str(&format!(
+                    " The bank of {} advanced {} silver.",
+                    w.towns[share.bank].name, share.amount
+                ));
+            }
+        }
         let note = event!(
-            w,i,"market",
+            w,
+            i,
+            "market",
             format!("{from} extends grain credit to {to}"),
-            format!("{from} sent {units} rations. {to} must pay the remaining {loan} silver by year {due}."),
-            first(&[&t.disaster,&t.records.fields["infection"],&t.shortage,if t.scar != 0{&t.occupation}else{&V::Null}]),
-            json!({"kind":"loan","other":j}),
+            text,
+            first(&[
+                &t.disaster,
+                &t.records.fields["infection"],
+                &t.shortage,
+                if t.scar != 0 { &t.occupation } else { &V::Null }
+            ]),
+            details,
         );
         let m = w.towns[i].market_mut();
         m.debt = loan;
@@ -444,11 +487,17 @@ pub fn clear(w: &mut World, consequences: bool) {
     w.extra["economy"]["gifts"] = json!([]);
     let trade = w.rules["trade"].yes();
     let industrial = w.rules["production"] == 1;
+    if w.rules["banks"] == 1 {
+        banks::renew(w);
+    }
     if trade && w.rules["alms"] != false {
         tithe(w)
     }
     for i in 0..w.towns.len() {
         settle(w, i)
+    }
+    if w.rules["banks"] == 1 && w.rules["currency"] == "local" {
+        banks::exchange(w);
     }
     let mut rows: Vec<_> = w
         .towns
@@ -465,6 +514,8 @@ pub fn clear(w: &mut World, consequences: bool) {
                 .filter(|&j| court["ties"][w.towns[j].realm].n() >= 0.)
                 .collect();
             let mut row = Market {
+                rate: m.bank.as_ref().map_or(1., |b| b.rate),
+                solvent: m.bank.as_ref().is_none_or(|b| b.equity > 0.),
                 pop: t.pop,
                 stock: [t.food, m.timber, m.tools, 0., 0., 0.],
                 price: [m.price, m.wood_price, m.tool_price, 0., 0., 0.],
