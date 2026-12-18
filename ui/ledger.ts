@@ -1,4 +1,5 @@
 import type { LedgerRow, LedgerPacket } from './accounts.js'
+import { balances, includesTown } from './indicators.js'
 import './browser.js'
 import { menu } from './desktop.js'
 import { readLedger } from './accounts.js'
@@ -11,6 +12,49 @@ const atlas = './?'
 const format = (n: number, d = 0) =>
   n == null ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d })
 const measures = {
+  gdp: ['Nominal GDP', 'silver', 0, 'Annual output less intermediate inputs, valued at local prices.'],
+  realGdp: [
+    'Real GDP',
+    'base silver',
+    0,
+    'Annual output less inputs at fixed opening prices. Changes reflect production and border shifts.',
+  ],
+  gini: [
+    'Cash inequality',
+    'Gini',
+    3,
+    'Inequality in private cash per person across class groups. Zero means equal shares. Deposits and temple funds are excluded.',
+  ],
+  wage: [
+    'Nominal wage',
+    'silver / person',
+    3,
+    'Estimated annual earnings per peasant or artisan before taxes.',
+  ],
+  realWage: [
+    'Real wage',
+    'rations / person',
+    3,
+    'Peasant and artisan earnings before taxes, measured in grain at each town’s price.',
+  ],
+  netTrade: [
+    'Trade balance',
+    'silver',
+    0,
+    'Exports less imports, including credit. Internal trade cancels out.',
+  ],
+  temple: ['Temple wealth', 'silver', 0, 'Silver reserved by temples within town treasuries.'],
+  unrest: [
+    'Grievances',
+    'out of 100',
+    1,
+    'Average grievance across residents. Higher values indicate more discontent.',
+  ],
+  reserves: ['Bank reserves', 'silver', 0, 'Silver held by banks, outside the town purse.'],
+  deposits: ['Bank deposits', 'silver', 0, 'Claims on banks after losses.'],
+  loans: ['Public loans', 'silver', 0, 'Outstanding grain debt held by banks in this area.'],
+  loss: ['Bank losses', 'silver', 0, 'Principal written off by banks this year.'],
+
   reserve: [
     'Grain reserves',
     'months',
@@ -21,7 +65,7 @@ const measures = {
     'Grain price',
     'silver / ration',
     2,
-    'Local grain quote before trade. The world line averages the 24 towns equally.',
+    'Local grain quote before trade. Each town has equal weight in a realm or world average.',
   ],
   toolPrice: [
     'Tool price',
@@ -47,14 +91,9 @@ const measures = {
     'Shrine alms',
     'silver',
     0,
-    'World totals count gifts once. Towns show gifts received less gifts sent.',
+    'World totals count gifts once. Towns and realms show gifts received less gifts sent.',
   ],
-  cash: [
-    'Treasury',
-    'silver',
-    0,
-    'Silver held by local merchants and households. The world supply is fixed.',
-  ],
+  cash: ['Town cash', 'silver', 0, 'Town silver including temple funds. Bank reserves are separate.'],
   harvest: [
     'Grain harvest',
     'rations',
@@ -75,108 +114,151 @@ type Metric = keyof typeof measures
 function isMetric(key: string | null | undefined): key is Metric {
   return key != null && Object.hasOwn(measures, key)
 }
-const minis: Metric[] = ['price', 'trade', 'debt', 'reserve', 'pop', 'alms']
+let minis: Metric[]
 const requested = params.get('metric')
 let metric = isMetric(requested) ? requested : null
-let town = params.has('town') ? Number(params.get('town')) : -1
+let place = params.has('town') ? Number(params.get('town')) : -1
+let compare = params.has('compare') ? Number(params.get('compare')) : place < 0 ? null : -1
+const periods = [25, 50, 100, 160]
 let historyRows: LedgerRow[] = [],
-  span = 100,
+  span = periods.find((n) => n === Number(params.get('span'))) ?? 100,
   shown: LedgerRow[] = [],
-  pins = Number(params.get('year')) || null,
+  shocks: number[] = [],
+  pins = params.has('year') ? Number(params.get('year')) : null,
   active: number,
   axes: {
     x: (n: number) => number
     y: (n: number) => number
-    width: number
     left: number
     right: number
   },
   opening: number
-const scope = (r: LedgerRow) => (town < 0 ? r.all : r.towns[town])
-const val = (r: LedgerRow, k = metric) => scope(r)[k]
-const line = (arr: number[], x: (i: number) => number, y: (v: number) => number) =>
-  arr.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')
+const placeName = (id: number) =>
+  $<HTMLSelectElement>('#place').querySelector<HTMLOptionElement>(`option[value="${id}"]`).text
+const val = (r: LedgerRow, k = metric, id = place) => balances(r, id)?.[k]
+function line(values: number[], x: (index: number) => number, y: (v: number) => number) {
+  return values
+    .map((v, i) => {
+      if (!Number.isFinite(v)) return ''
+      const start = !Number.isFinite(values[i - 1])
+      const point = start && !Number.isFinite(values[i + 1])
+      return (start ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + (point ? 'h0.1' : '')
+    })
+    .join('')
+}
+const recordTypes = new Set([
+  'market',
+  'trade',
+  'famine',
+  'drought',
+  'plague',
+  'war',
+  'founding',
+  'reform',
+  'migration',
+  'invention',
+  'alliance',
+  'prophecy',
+  'dispute',
+])
+function shock(e: LedgerRow['events'][number]) {
+  return (
+    ['default', 'bankLoss'].includes(e.kind) || ['famine', 'plague', 'war', 'drought'].includes(e.type)
+  )
+}
+function localEvents(r: LedgerRow) {
+  return r.events.filter(
+    (e) =>
+      recordTypes.has(e.type) &&
+      (includesTown(r, place, e.site) || (e.other != null && includesTown(r, place, e.other))),
+  )
+}
 function spark(k: Metric) {
-  const values = shown.map((r) => val(r, k)).filter(Number.isFinite)
-  if (values.length < 2) return ''
-  const low = Math.min(...values),
-    high = Math.max(...values)
+  const values = shown.map((r) => val(r, k))
+  const observed = values.filter(Number.isFinite)
+  if (!observed.length) return ''
+  const low = Math.min(...observed),
+    high = Math.max(...observed)
   return `<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="${line(
     values,
-    (i) => 2 + (i * 96) / (values.length - 1),
+    (i) => (values.length === 1 ? 50 : 2 + (i * 96) / (values.length - 1)),
     (v) => (high === low ? 17 : 30 - ((v - low) * 26) / (high - low)),
-  )}" stroke="${['debt', 'price'].includes(k) ? '#a34b16' : '#007465'}" fill="none" stroke-linejoin="round" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`
+  )}" stroke="${['debt', 'price'].includes(k) ? '#a34b16' : '#007465'}" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`
 }
 function plot() {
   const el = $('#plot'),
     width = el.clientWidth,
     height = el.clientHeight
-  const compare = town >= 0 && ['price', 'toolPrice', 'woodPrice', 'reserve'].includes(metric)
-  const values = shown.map((r) => val(r)),
-    avg = compare ? shown.map((r) => r.all[metric]) : []
-  const min = Math.min(...values, ...avg),
-    max = Math.max(...values, ...avg)
-  const [label, unit, d, about] = measures[metric]
+  const values = shown.map((r) => val(r))
+  const other = compare == null ? [] : shown.map((r) => val(r, metric, compare))
+  const samples = [...values, ...other].filter(Number.isFinite)
+  const [label, , d, about] = measures[metric]
+  const first = shown[0].year,
+    last = shown.at(-1).year
+  el.setAttribute('aria-valuemin', String(first))
+  el.setAttribute('aria-valuemax', String(last))
+  shocks = shown.flatMap((r, i) => (localEvents(r).some(shock) ? [i] : []))
+  $('#legend').textContent =
+    about +
+    (shocks.length ? ' ◆ marks defaults, bank losses, famine, plague, war or drought.' : '') +
+    (samples.length < values.length + other.length
+      ? ' Gaps indicate missing records or years without a town in that realm.'
+      : '')
+  const series = (id: number, v: number[]) => {
+    const years = shown.filter((_, i) => Number.isFinite(v[i]))
+    return (
+      placeName(id) +
+      (years.length ? ' · ' + years[0].year + ' to ' + years.at(-1).year : ' · no records')
+    )
+  }
+  $('#dates').textContent =
+    series(place, values) + (compare == null ? '' : ' / ' + series(compare, other))
+  if (!samples.length) {
+    el.innerHTML =
+      '<p class="empty">No observations for this measure in these years. Try another market or <button class="bordered" data-measure="pop">show population</button>.</p>'
+    axes = null
+    return
+  }
+  const min = Math.min(...samples),
+    max = Math.max(...samples)
   const range = max - min || Math.abs(max) * 0.08 || 1
   const lo = min >= 0 ? Math.max(0, min - range * 0.14) : min - range * 0.14,
     hi = max + range * 0.16
   const tick = (v: number) => format(v, d || (hi - lo < 6 ? 1 : 0))
   const left = Math.max(42, Math.max(tick(lo).length, tick(hi).length) * 7 + 13)
-  const right = width - 14,
+  const right = width - 20,
     base = height - 28
   const x = (i: number) => left + (right - left) * (shown.length === 1 ? 0.5 : i / (shown.length - 1))
   const y = (v: number) => base - ((base - 18) * (v - lo)) / (hi - lo)
-  axes = { x, y, width, left, right }
+  axes = { x, y, left, right }
   const ticks = Array.from({ length: 5 }, (_, i) => lo + ((hi - lo) * i) / 4)
   const xcount = Math.min(shown.length, width < 460 ? 4 : 7)
   const years = Array.from({ length: xcount }, (_, j) =>
     Math.round((j * (shown.length - 1)) / Math.max(1, xcount - 1)),
   )
-  const trace = line(values, x, y)
-  const important = ['market', 'famine', 'drought', 'plague', 'war', 'founding', 'trade']
-  const dots = shown
-    .map((r, i) =>
-      r.events.some(
-        (e) =>
-          important.includes(e.type) &&
-          (town < 0 ? e.type === 'market' : e.site === town || e.other === town),
-      )
-        ? `<path fill="#e58969" transform="translate(${x(i)} ${base})" d="M-3 0l3-3 3 3-3 3z"/>`
-        : '',
-    )
+  const markers = shocks
+    .map((i) => `<path fill="#e58969" transform="translate(${x(i)} ${base})" d="M-3 0l3-3 3 3-3 3z"/>`)
     .join('')
   el.innerHTML = `<svg role="img" aria-label="${label} from year ${shown[0].year} through ${shown.at(-1).year}">
  <defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--ink)" stop-opacity=".35"/><stop offset="1" stop-color="var(--ink)" stop-opacity=".01"/></linearGradient></defs>
  ${ticks.map((v) => `<path class="guide" d="M${left} ${y(v)}H${right}"/><text text-anchor="end" x="${left - 10}" y="${y(v) + 4}">${tick(v)}</text>`).join('')}
  ${years.map((i) => `<path class="guide" d="M${x(i)} 18V${base}"/><text text-anchor="middle" x="${x(i)}" y="${height - 5}">${shown[i].year}</text>`).join('')}
- <path class="fill" d="${trace}L${x(shown.length - 1)} ${base}H${x(0)}Z"/>
- ${compare ? `<path class="other" d="${line(avg, x, y)}"/>` : ''}
- <path class="trace" d="${trace}"/>${dots}
- <g id="cursor"><path class="hair" d="M0 18V${base}"/><circle class="point" r="5"/></g>
+ ${values.every(Number.isFinite) ? `<path class="fill" d="${line(values, x, y)}L${x(shown.length - 1)} ${base}H${x(0)}Z"/>` : ''}
+ <path class="trace" d="${line(values, x, y)}"/>
+ <path class="other" d="${line(other, x, y)}"/>${markers}
+ <g id="cursor"><path class="hair" d="M0 18V${base}"/><circle class="point" r="5"/><circle class="peer" r="4"/></g>
  </svg>`
-  el.setAttribute('aria-valuemin', String(shown[0].year))
-  el.setAttribute('aria-valuemax', String(shown.at(-1).year))
-  $('#legend').innerHTML =
-    about +
-    (compare ? ' The dashed line shows the world value.' : '') +
-    (dots
-      ? ' ◆ marks ' +
-        (town >= 0 ? 'local market events and shocks.' : 'grain bonds, defaults and repayments.')
-      : '')
 }
 function chart() {
   const end = historyRows.at(-1).year
-  shown = historyRows.filter((r) => r.year >= end - span && val(r) != null)
-  if (!shown.length) {
-    $('#plot').innerHTML =
-      `<p class="empty">No observations for this measure yet. Markets open in year ${opening}. Annual flows and prices begin the following year.</p><button class="bordered" data-measure="pop">Show population</button>`
-    $('#legend').textContent = ''
-    shown = historyRows.filter((r) => r.year >= end - span)
-    axes = null
-  } else plot()
+  shown = historyRows.filter((r) => r.year >= end - span)
+  plot()
   $<HTMLSelectElement>('#metric').value = metric
-  $<HTMLSelectElement>('#place').value = String(town)
-  $('#periods').innerHTML = [25, 50, 100, 160]
+  $<HTMLSelectElement>('#place').value = String(place)
+  const second = $<HTMLSelectElement>('#compare')
+  second.value = compare == null ? '' : String(compare)
+  for (const option of Array.from(second.options)) option.disabled = option.value === String(place)
+  $('#periods').innerHTML = periods
     .map((n) => `<button data-years="${n}" aria-pressed="${n === span}">${n}y</button>`)
     .join('')
   $('#minis').innerHTML = minis
@@ -190,25 +272,61 @@ function chart() {
   inspect(i < 0 ? shown.length - 1 : i)
   heat()
 }
+function drawCursor(n: number, peer: number) {
+  if (!axes) return
+  $('#cursor').setAttribute('transform', 'translate(' + axes.x(active) + ' 0)')
+  for (const [key, value] of [
+    ['point', n],
+    ['peer', peer],
+  ] as const) {
+    const dot = $('#cursor .' + key)
+    dot.style.display = value == null ? 'none' : ''
+    if (value != null) dot.setAttribute('cy', String(axes.y(value)))
+  }
+}
 function inspect(index: number) {
   const row = shown[index]
   active = index
   const n = val(row),
-    [, unit, d] = measures[metric],
-    start = val(shown[0])
-  const diff = start && n != null ? ((n - start) / Math.abs(start)) * 100 : null
+    peer = compare == null ? null : val(row, metric, compare)
+  const [label, unit, d] = measures[metric]
+  const start = val(shown[0])
+  const diff = start > 0 && n != null ? ((n - start) / start) * 100 : null
   $('#reading').innerHTML =
     `${format(n, d)} <span>${unit}</span>${diff != null && index > 0 ? `<em>${diff > 0 ? '+' : ''}${format(diff, 1)}% since ${shown[0].year}</em>` : ''}`
+  $('#primary').textContent = placeName(place)
+  $('#secondary').textContent = compare == null ? '' : format(peer, d) + ' ' + unit
   $('#when').innerHTML =
-    `<span>${pins != null ? '◆ ' : ''}Year ${row.year}</span><a href="${atlas}year=${row.year}${town >= 0 ? '&town=' + town : ''}">View on atlas ↗</a>`
-  if (axes) {
-    $('#cursor').setAttribute('transform', 'translate(' + axes.x(index) + ' 0)')
-    $('#cursor circle').setAttribute('cy', String(axes.y(n)))
-    $('#plot').setAttribute('aria-valuenow', String(row.year))
-    $('#plot').setAttribute('aria-valuetext', `Year ${row.year}, ${format(n, d)} ${unit}`)
-  }
+    `<span>${pins != null ? '◆ ' : ''}Year ${row.year}</span><a href="${atlas}year=${row.year}${place >= 0 ? '&town=' + place : ''}" target="_blank" rel="noopener">View on atlas ↗</a>`
+  drawCursor(n, peer)
+  const say = (id: number, value: number) =>
+    placeName(id) + ' ' + (value == null ? 'no data' : format(value, d) + ' ' + unit)
+  $('#plot').setAttribute('aria-valuenow', String(row.year))
+  $('#plot').setAttribute(
+    'aria-valuetext',
+    `Year ${row.year}, ${label}, ${say(place, n)}` + (compare == null ? '' : ', ' + say(compare, peer)),
+  )
   for (const k of minis) $('#v-' + k).textContent = format(val(row, k), measures[k][2])
+  $<HTMLButtonElement>('#previous').disabled = !shocks.length || index <= shocks[0]
+  $<HTMLButtonElement>('#next').disabled = !shocks.length || index >= shocks.at(-1)
   register(row)
+  if (pins != null || params.has('year') || params.has('until')) {
+    params.set('town', String(place))
+    params.set('compare', compare == null ? 'none' : String(compare))
+    params.set('metric', metric)
+    params.set('span', String(span))
+    if (pins == null) params.delete('year')
+    else params.set('year', String(pins))
+    const link = new URLSearchParams(params)
+    if (pins != null) link.set('until', String(historyRows.at(-1).year))
+    const search = '?' + link
+    if (search !== location.search) history.replaceState(null, '', search)
+    if (params.has('until')) {
+      link.delete('year')
+      link.delete('until')
+      $<HTMLAnchorElement>('#era a').href = 'ledger.html?' + link
+    }
+  }
 }
 
 const glyph = {
@@ -243,21 +361,35 @@ function workshop(t: LedgerRow['towns'][number]) {
     ${f.repaired ? `<div>Repaired with timber · <b>${format(f.repaired)}</b></div>` : ''}`
 }
 function register(r: LedgerRow) {
-  const selected = r.towns[town]
-  const t = selected ?? r.all
-  const related = (s: { from: number; to: number }) => town < 0 || s.from === town || s.to === town
+  const selected = r.towns[place]
+  const t = balances(r, place)
+  const related = (s: { from: number; to: number }) =>
+    includesTown(r, place, s.from) || includesTown(r, place, s.to)
   const shipments = r.shipments.filter(related).sort((a, b) => b.value - a.value)
   const gifts = r.gifts.filter(related).sort((a, b) => b.value - a.value)
   const city = (i: number) => `<button data-town="${i}">${r.towns[i].name}</button>`
   const account = (label: string, v: string) => `<div class="account">${label}<b>${v}</b></div>`
   let balance =
-    town < 0 ? '' : account(r.realms[selected.realm].name, selected.specialty ?? 'Year ' + r.year)
-  if (t.cash != null) balance += account('Silver on hand', format(t.cash))
-  if (t.debt > 0)
+    place < 0 ? '' : account(r.realms[selected.realm].name, selected.specialty ?? 'Year ' + r.year)
+  if (t?.cash != null) balance += account('Silver on hand', format(t.cash))
+  if (t?.debt > 0)
     balance += account(
-      town < 0 ? 'Grain debt' : `Owed to ${r.towns[selected.creditor].name} by ${selected.due}`,
+      place < 0 ? 'Grain debt' : `Owed to ${r.towns[selected.creditor].name} by ${selected.due}`,
       format(t.debt),
     )
+  if (selected?.funding) {
+    for (const part of selected.funding)
+      balance += account('Held by ' + r.towns[part.bank].name + ' bank', format(part.amount))
+  }
+  if (t?.reserves != null) {
+    balance +=
+      `<details><summary>Bank accounts · ${format(t.reserves)} in reserve</summary>` +
+      account('Public loans', format(t.loans)) +
+      account('Deposits', format(t.deposits)) +
+      account('Equity', format(t.reserves + t.loans - t.deposits)) +
+      account('Losses this year', format(t.loss)) +
+      '</details>'
+  }
   const list = [...shipments, ...gifts].map(
     (
       s,
@@ -266,8 +398,9 @@ function register(r: LedgerRow) {
  <div class="invoice">${format(s.value)} silver${s.credit ? '<br>' + format(s.credit) + ' on credit' : ''}</div></div>`,
   )
   $('#stamp').textContent = 'Year ' + r.year
-  const message =
-    r.year < opening
+  const message = !t
+    ? 'This realm held no towns in this year.'
+    : r.year < opening
       ? 'Trade invoices begin in year ' + (opening + 1) + '.'
       : r.year === opening
         ? 'Opening balances. The first harvest under market rules is next year.'
@@ -281,34 +414,20 @@ function register(r: LedgerRow) {
           ? `<details><summary>${list.length - 3} more transfers</summary>${list.slice(3).join('')}</details>`
           : '')
       : `<p class="empty">${message}</p>`)
-  const nearby = historyRows
-    .filter((x) => x.year <= r.year)
-    .flatMap((x) => x.events)
-    .filter(
-      (e) =>
-        (town < 0 || e.site === town || e.other === town) &&
-        [
-          'market',
-          'trade',
-          'plague',
-          'drought',
-          'famine',
-          'war',
-          'migration',
-          'invention',
-          'alliance',
-          'prophecy',
-          'dispute',
-        ].includes(e.type),
-    )
-    .reverse()
-  const items = [...nearby.filter((e) => e.year === r.year || e.type === 'market'), ...nearby]
+  const items = localEvents(r).sort((a, b) => Number(shock(b)) - Number(shock(a)))
+  if (!items.length) {
+    for (let i = historyRows.indexOf(r) - 1; i >= 0 && items.length < 2; i--) {
+      items.push(...localEvents(historyRows[i]).slice(0, 2 - items.length))
+    }
+  }
   $('#news').innerHTML =
-    [...new Set(items)]
-      .slice(0, 2)
+    items
       .map(
         (e) =>
-          `<a class="note" href="${atlas}year=${e.year}&event=${e.id}">${seal(e.type)}<div><small>Year ${e.year} · ${category(e.type)}</small><b>${e.title}</b>${e.type === 'market' ? e.text : ''}</div></a>`,
+          `<a class="note" target="_blank" rel="noopener" href="${atlas}year=${e.year}&event=${e.id}">${seal(e.type)}<div><small>Year ${e.year} · ${category(e.type)} ↗</small><b>${e.title}</b>${e.type === 'market' || e.type === 'reform' ? e.text : ''}</div></a>` +
+          (e.type === 'market' && e.cause != null && ['bankLoss', 'default', 'repaid'].includes(e.kind)
+            ? `<a class="bond" target="_blank" rel="noopener" href="${atlas}year=${e.causeYear}&event=${e.cause}">Original grain bond · Year ${e.causeYear} ↗</a>`
+            : ''),
       )
       .join('') || '<p class="empty">No local records for this period.</p>'
 }
@@ -330,10 +449,17 @@ function heat() {
               `<rect x="${i}" width=".98" height="1" fill="${scale[Math.min(7, Math.floor(r.towns[t.id].reserve))]}"><title>${t.name}, year ${r.year} · ${format(r.towns[t.id].reserve, 1)} months</title></rect>`,
           )
           .join('')
-        return `<button data-town="${t.id}" class="${town === t.id ? 'chosen' : ''}">${crest(last.realms[t.realm])}${t.name}<svg class="bands" viewBox="0 0 ${shown.length} 1" preserveAspectRatio="none">${rects}</svg></button>`
+        return `<button data-town="${t.id}" class="${place === t.id ? 'chosen' : ''}">${crest(last.realms[t.realm])}${t.name}<svg class="bands" viewBox="0 0 ${shown.length} 1" preserveAspectRatio="none">${rects}</svg></button>`
       })
       .join('')
 }
+function pin(index: number) {
+  pins = shown[index].year
+  inspect(index)
+}
+$('#previous').onclick = () => pin(shocks.filter((i) => i < active).at(-1))
+$('#next').onclick = () => pin(shocks.find((i) => i > active))
+$('#records').onclick = () => pin(active)
 function pointer(e: MouseEvent) {
   const pos = e.clientX - $('#plot').getBoundingClientRect().left
   return Math.max(
@@ -353,22 +479,19 @@ target.onpointerleave = () => {
 }
 target.onclick = (e) => {
   if (axes) {
-    const i = pointer(e)
-    pins = shown[i].year
-    inspect(i)
+    pin(pointer(e))
   }
 }
 target.onkeydown = (e) => {
   const next = { ArrowLeft: active - 1, ArrowRight: active + 1, End: shown.length - 1, Home: 0 }[e.key]
-  if (next == null || !axes) return
+  if (next == null || !shown.length) return
   e.preventDefault()
-  const i = Math.max(0, Math.min(next, shown.length - 1))
-  pins = shown[i].year
-  inspect(i)
+  pin(Math.max(0, Math.min(next, shown.length - 1)))
 }
 $('#reset').onclick = () => {
   pins = null
   inspect(shown.length - 1)
+  if (!params.has('until')) refresh()
 }
 $<HTMLSelectElement>('#metric').onchange = (e) => {
   if (!(e.target instanceof HTMLSelectElement) || !isMetric(e.target.value)) return
@@ -377,7 +500,16 @@ $<HTMLSelectElement>('#metric').onchange = (e) => {
 }
 $<HTMLSelectElement>('#place').onchange = (e) => {
   if (!(e.target instanceof HTMLSelectElement)) return
-  town = Number(e.target.value)
+  selectPlace(Number(e.target.value))
+  chart()
+}
+function selectPlace(id: number) {
+  if (id === compare) compare = place
+  place = id
+}
+$<HTMLSelectElement>('#compare').onchange = (e) => {
+  if (!(e.target instanceof HTMLSelectElement)) return
+  compare = e.target.value === '' ? null : Number(e.target.value)
   chart()
 }
 document.addEventListener('click', (e) => {
@@ -395,7 +527,7 @@ document.addEventListener('click', (e) => {
     return
   }
   if (d.town !== undefined) {
-    town = Number(d.town)
+    selectPlace(Number(d.town))
     if (b.closest('#heat')) {
       const box = b.querySelector('.bands').getBoundingClientRect()
       const pos = (e.clientX - box.left) / box.width
@@ -414,7 +546,12 @@ document.addEventListener('click', (e) => {
 let resizeTimer: number
 window.onresize = () => {
   clearTimeout(resizeTimer)
-  if (shown.length) resizeTimer = setTimeout(chart, 150)
+  if (shown.length)
+    resizeTimer = setTimeout(() => {
+      plot()
+      const row = shown[active]
+      drawCursor(val(row), compare == null ? null : val(row, metric, compare))
+    }, 150)
 }
 async function load() {
   const res = await fetch(
@@ -434,14 +571,32 @@ async function load() {
     measures.toolPrice[3] = 'Local price per bundle. Select a town to see input prices in the register.'
     measures.forged[3] = 'Charcoal and ore yield iron for farm tools. Tools wear out over time.'
   }
-  if (!historyRows[0].towns[town]) town = -1
+  const last = historyRows.at(-1)
+  minis = last.towns[0].households
+    ? ['realGdp', 'gini', 'realWage', 'price', 'trade', 'temple']
+    : ['price', 'trade', 'debt', 'reserve', 'pop', 'alms']
+  const valid = (id: number) =>
+    Number.isInteger(id) && (id === -1 || (id >= 0 ? !!last.towns[id] : !!last.realms[-2 - id]))
+  if (!valid(place)) place = -1
+  if (!valid(compare) || compare === place) compare = null
+  if (pins != null && end - pins > span) span = 160
   metric ??= end - opening >= 15 ? 'price' : 'reserve'
-  $<HTMLSelectElement>('#place').innerHTML =
+  const options =
     '<option value="-1">Whole world</option>' +
-    [...historyRows[0].towns]
+    '<optgroup label="Realms">' +
+    [...last.realms]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((r) => `<option value="${-2 - r.id}">${r.name} realm</option>`)
+      .join('') +
+    '</optgroup>' +
+    '<optgroup label="Towns">' +
+    [...last.towns]
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((t) => `<option value="${t.id}">${t.name}</option>`)
-      .join('')
+      .join('') +
+    '</optgroup>'
+  $<HTMLSelectElement>('#place').innerHTML = options
+  $<HTMLSelectElement>('#compare').innerHTML = '<option value="">None</option>' + options
   $<HTMLSelectElement>('#metric').innerHTML = Object.entries(measures)
     .map(([k, v]) => `<option value="${k}">${v[0]}</option>`)
     .join('')
@@ -470,5 +625,5 @@ function refresh() {
 refresh()
 if (!params.has('until'))
   setInterval(() => {
-    if (!document.hidden) refresh()
+    if (!document.hidden && pins == null) refresh()
   }, 300000)
