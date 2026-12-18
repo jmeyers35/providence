@@ -4,7 +4,7 @@ When a town runs out of silver and grain, a neighboring merchant can supply food
 
 ## Read the accounts
 
-A town keeps stocks of grain, timber, tool bundles and silver. Each town starts with about 0.56 silver per resident, 8 tool bundles per 100 people and 9 logs per 100 people. Its granary retains the food it already had. The opening year shows initial balances. Reference prices stay hidden until the first annual quotes. The first actual trades occur a year later. Earlier years have no market quotes.
+A town keeps stocks of grain, timber, tool bundles and silver. Each town starts with about 0.56 silver per resident, 8 tool bundles per 100 people and 9 logs per 100 people. New timelines put 18% of starting cash in the town bank. Its granary retains the food it already had. The opening year shows initial balances. Reference prices stay hidden until the first annual quotes. The first actual trades occur a year later. Earlier years have no market quotes.
 
 | Measure | Meaning |
 |---|---|
@@ -34,11 +34,11 @@ War damage and plague reduce available labor. Households burn wood, 16% of store
 
 A buyer seeks the cheapest eligible seller first. A grain shortage can force a purchase even above the buyer's local quote. An industrial buyer can wait and keeps a cash cushion. The invoice blends 65% of the seller's quote with 35% of the buyer's, then rounds the bill to whole silver. Grain caravans can also carry infection, religion and diplomacy.
 
-**New credit.** A town below 88% of a full ration can seek a supplier's bond if it has no unpaid bond or embargo. A lender must hold over 0.2 silver per resident. Credit depends on the buyer's legitimacy and population, with a cap of 32% of the seller's cash per invoice. A bond must cover about 0.04 silver per borrower resident or more. Deferred payment creates a claim for the seller. No coin changes hands on the deferred part until the buyer pays.
+**New credit.** A town below 88% of a full ration can seek a supplier's bond if it has no unpaid bond or embargo. A lender must hold over 0.2 silver per resident. Credit depends on the buyer's legitimacy and population, with a cap of 32% of the seller's cash per invoice. A bond must cover about 0.04 silver per borrower resident or more. Deferred payment creates a claim for the seller. In older worlds the seller waits for the buyer to pay. In new worlds [banks](banks.md) can advance silver against part of that claim. The supplier and banks share the risk of default. A supplier with an insolvent bank requires cash.
 
 ## Limits and tests
 
-Markets pool town silver. Class accounts omit inequality within groups, banks and separate public treasuries. Wood supply renews at a fixed productivity. Shrine gifts can cross rival territory without transport costs. Processing order can affect whom a town reaches first. The opening stocks, bargaining weights and deadlines are design choices.
+Markets pool town silver. Class accounts exclude bank claims and differences within a group. Courts draw on town purses. Wood supply renews at a fixed productivity. Shrine gifts can cross rival territory without transport costs. Processing order can affect whom a town reaches first. The opening stocks, bargaining weights and deadlines are design choices.
 
 Run `node --test tests/economy.test.js` for controlled shortages, succession of debt after conquest, cross-border alms, workshop inputs, account reconciliation and deterministic replay. See [the matched trials](market-trials.json) for the comparison across worlds.
 

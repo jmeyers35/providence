@@ -26,6 +26,7 @@ test('New hosted worlds start at zero with current rules and resume their own cl
   assert.equal(initial.seed, 714)
   assert.equal(initial.epoch, 0)
   assert.equal(initial.economy.since, 0)
+  assert.equal(initial.rules.banks, 1)
   assert.equal(initial.oracle.since, 0)
   assert.equal(initial.diplomacy, 0)
   assert.equal(initial.pantheon, 0)
